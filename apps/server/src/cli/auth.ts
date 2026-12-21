@@ -100,6 +100,15 @@ const tokenOnlyFlag = Flag.Boolean("token-only").pipe(
   Flag.withDefault(false),
 );
 
+// Natron: a person's ssh key sets NATRON_PERSON (authorized_keys environment=), so a
+// credential issued over their ssh session, as the desktop app's pairing is, carries their name.
+const labelOrSshPerson = (label: Option.Option<string>) =>
+  Option.isSome(label)
+    ? { label: label.value }
+    : process.env.NATRON_PERSON
+      ? { label: process.env.NATRON_PERSON }
+      : {};
+
 const pairingCreateCommand = Command.make("create", {
   ...authLocationFlags,
   scopes: authScopesFlag(AuthStandardClientScopes),
@@ -118,7 +127,7 @@ const pairingCreateCommand = Command.make("create", {
             scopes: flags.scopes,
             subject: "one-time-token",
             ...(Option.isSome(flags.ttl) ? { ttl: flags.ttl.value } : {}),
-            ...(Option.isSome(flags.label) ? { label: flags.label.value } : {}),
+            ...labelOrSshPerson(flags.label),
           });
           const output = formatIssuedPairingCredential(issued, {
             json: flags.json,
@@ -308,7 +317,7 @@ const sessionIssueCommand = Command.make("issue", {
           const issued = yield* environmentAuth.issueSession({
             scopes: flags.scopes,
             ...(Option.isSome(flags.ttl) ? { ttl: flags.ttl.value } : {}),
-            ...(Option.isSome(flags.label) ? { label: flags.label.value } : {}),
+            ...labelOrSshPerson(flags.label),
             ...(Option.isSome(flags.subject) ? { subject: flags.subject.value } : {}),
           });
           yield* Console.log(
