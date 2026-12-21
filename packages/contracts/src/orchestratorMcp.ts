@@ -551,6 +551,8 @@ export const OrchestratorMcpThreadDetail = Schema.Struct({
   readOnly: OrchestratorMcpThreadReadOnly,
   /** The linked environment's thread that delegated this one; absent otherwise. */
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
+  /** Natron: the pairing label of the client that started the thread; absent when unknown. */
+  createdByClient: Schema.optional(Schema.Struct({ label: Schema.String })),
   runCount: NonNegativeInt,
   itemCount: NonNegativeInt,
   pendingRequestCount: NonNegativeInt,
