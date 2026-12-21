@@ -2990,6 +2990,14 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac") {
     const path = yield* Path.Path;
     const repoRoot = yield* RepoRoot;
+    // Natron: without Apple's certificate, sign with N5's fixed self-signed identity so the next
+    // build meets this one's designated requirement (an ad hoc build's is its own cdhash).
+    // electron-builder calls the sign script only with an identity: "-", which sign-macos.ts swaps.
+    // Hardened runtime stays off, as for ad hoc builds; only notarization needs it.
+    const selfSignIdentity = yield* Config.String("N5_MAC_SIGN_IDENTITY").pipe(
+      Config.withDefault(""),
+    );
+    const selfSigned = !signed && selfSignIdentity.trim().length > 0;
     buildConfig.afterPack = path.join(repoRoot, "scripts/macos-after-pack.ts");
     buildConfig.mac = {
       target: target === "dmg" ? [target, "zip"] : [target],
@@ -3039,6 +3047,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         },
       ],
       ...(signed ? { sign: path.join(repoRoot, "scripts/sign-macos.ts") } : {}),
+      ...(selfSigned
+        ? {
+            sign: path.join(repoRoot, "scripts/sign-macos.ts"),
+            identity: "-",
+            hardenedRuntime: false,
+          }
+        : {}),
       ...(macPasskeySigning
         ? {
             entitlements: macPasskeySigning.entitlementsPath,
