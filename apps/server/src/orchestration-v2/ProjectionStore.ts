@@ -1,5 +1,6 @@
 import type { ProjectThreadAwarenessV2Input } from "@t3tools/shared/agentAwareness";
 import {
+  clientOriginFields,
   isIntermediateCheckpointBaseline,
   isOrchestrationV2WorkActive,
   findProviderHandoffAtRewindBoundary,
@@ -2381,6 +2382,7 @@ export function threadShellFromProjection(
   return {
     createdBy: projection.thread.createdBy,
     creationSource: projection.thread.creationSource,
+    ...clientOriginFields(projection.thread),
     id: projection.thread.id,
     projectId: projection.thread.projectId,
     title: projection.thread.title,
@@ -2691,6 +2693,7 @@ function shellFromState(input: {
   return {
     createdBy: input.state.thread.createdBy,
     creationSource: input.state.thread.creationSource,
+    ...clientOriginFields(input.state.thread),
     id: input.state.thread.id,
     projectId: input.state.thread.projectId,
     title: input.state.thread.title,
@@ -13099,6 +13102,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               id: state.thread.id,
               projectId: state.thread.projectId,
               creationSource: state.thread.creationSource,
+              ...clientOriginFields(state.thread),
               archivedAt: state.thread.archivedAt,
               snoozedUntil: state.thread.snoozedUntil ?? null,
               snoozedAt: state.thread.snoozedAt ?? null,

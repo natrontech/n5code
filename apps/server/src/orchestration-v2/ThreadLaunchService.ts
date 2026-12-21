@@ -15,6 +15,8 @@ import {
   type OrchestrationV2DelegatedFrom,
   type OrchestrationV2WorkflowOrigin,
   type OrchestrationV2LinkOrigin,
+  type OrchestrationV2ClientOrigin,
+  clientOriginFields,
   type OrchestrationV2LinkedSender,
   type OrchestrationV2ProviderThreadNativeMetadata,
   type OrchestrationV2ThreadProjection,
@@ -138,6 +140,8 @@ export interface ThreadLaunchInput {
   };
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
+  /** The client connection that launched it, set by the server. */
+  readonly createdByClient?: OrchestrationV2ClientOrigin;
   /** The linked environment this launch is for, if one asked for it. */
   readonly linkOrigin?: OrchestrationV2LinkOrigin;
   /** The parent there, when that environment's agent delegated this as a task. */
@@ -1702,6 +1706,7 @@ const make = Effect.gen(function* () {
               ...(input.workflowRun === undefined ? {} : { workflowRun: input.workflowRun }),
               createdBy: input.createdBy,
               creationSource: input.creationSource,
+              ...clientOriginFields(input),
               ...(initialMessage === undefined
                 ? {}
                 : { initialMessage: { ...initialMessage, workspaceStrategy } }),
@@ -1745,6 +1750,7 @@ const make = Effect.gen(function* () {
               dispatchMode: { type: "defer_start", workspaceStrategy },
               createdBy: input.createdBy,
               creationSource: input.creationSource,
+              ...clientOriginFields(input),
             })
             .pipe(
               // An agent's launch can land on a thread that a replay, or a concurrent

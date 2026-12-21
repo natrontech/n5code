@@ -23,6 +23,7 @@ import { useQuietThreadShellSelector } from "../../state/entities";
 import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { useEnvironmentQuery } from "../../state/query";
+import { useEnvironmentSessionId } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
@@ -682,8 +683,17 @@ function UserTimelineRow({
     (attachment) => !isImageAttachment(attachment) && !isFileAttachment(attachment),
   );
   const userMessage = resolveUserMessagePresentation(row.message);
+  // Several people can share one environment: a message sent from another connection names it.
+  const ownSessionId = useEnvironmentSessionId(ctx.activeThreadEnvironmentId);
+  const sender = row.message.createdByClient;
+  const otherSender =
+    sender !== undefined && ownSessionId !== null && sender.sessionId !== ownSessionId
+      ? sender.label
+      : undefined;
   const ownerAuthor =
-    use(OwnerMessageAuthorContext) ?? gt({ context: "author of the user's own message" })`You`;
+    use(OwnerMessageAuthorContext) ??
+    otherSender ??
+    gt({ context: "author of the user's own message" })`You`;
   const author = userMessage.attribution === "t3code" ? "T3 Code" : ownerAuthor;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
@@ -1144,6 +1154,15 @@ function UserTimelineRow({
           data-user-message-attribution="t3code"
         >
           <T>Sent by T3 Code</T>
+        </p>
+      ) : null}
+      {otherSender !== undefined && userMessage.attribution !== "t3code" ? (
+        <p
+          aria-hidden
+          className="me-1 text-2xs text-muted-foreground/70"
+          data-user-message-sender=""
+        >
+          {otherSender}
         </p>
       ) : null}
       {/* The row's heading already names the guest for screen readers. */}

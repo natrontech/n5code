@@ -3148,6 +3148,19 @@ export const layerOrchestrationDispatchWsRpc = (options: {
   OrchestrationDispatchWsRpcGroup.toLayer(
     Effect.gen(function* () {
       const { currentSession, clientAnalyticsProps: originProps } = options;
+      const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+      // ponytail: read once per connection; a label renamed mid-connection shows after a reconnect.
+      const clientOrigin = yield* Effect.cached(
+        serverAuth.listClientSessions(currentSession.sessionId).pipe(
+          Effect.map((sessions) => ({
+            sessionId: currentSession.sessionId,
+            label: EnvironmentAuth.clientSessionLabel(
+              sessions.find((session) => session.current)?.client,
+            ),
+          })),
+          Effect.orElseSucceed(() => undefined),
+        ),
+      );
       const intakeContext = yield* Effect.context<
         | ThreadManagementService.ThreadManagementService
         | ThreadLaunchService.ThreadLaunchService
@@ -3196,6 +3209,11 @@ export const layerOrchestrationDispatchWsRpc = (options: {
               : {}),
           }).pipe(
             Effect.andThen(
+              command.type === "thread.create" || command.type === "message.dispatch"
+                ? clientOrigin
+                : Effect.undefined,
+            ),
+            Effect.flatMap((createdByClient) =>
               startup
                 .enqueueCommand(
                   (command.type === "prepared-run.retry"
@@ -3206,6 +3224,7 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                           creationSource:
                             ("creationSource" in command ? command.creationSource : undefined) ??
                             "web",
+                          ...(createdByClient === undefined ? {} : { createdByClient }),
                         }),
                         {
                           managesProviders:
@@ -3762,6 +3781,17 @@ const layerWsRpc = (
                 startup
                   .enqueueCommand(
                     Effect.gen(function* () {
+                      const createdByClient = yield* serverAuth
+                        .listClientSessions(currentSession.sessionId)
+                        .pipe(
+                          Effect.map((sessions) => ({
+                            sessionId: currentSession.sessionId,
+                            label: EnvironmentAuth.clientSessionLabel(
+                              sessions.find((session) => session.current)?.client,
+                            ),
+                          })),
+                          Effect.orElseSucceed(() => undefined),
+                        );
                       const projectCheckStartedAt =
                         input.workspaceStrategy.type === "worktree" &&
                         input.workspaceStrategy.baseRef === undefined
@@ -3807,6 +3837,7 @@ const layerWsRpc = (
                             }),
                         createdBy: "user",
                         creationSource: input.creationSource ?? "web",
+                        ...(createdByClient === undefined ? {} : { createdByClient }),
                       });
                     }).pipe(Effect.provide(intakeContext)),
                   )

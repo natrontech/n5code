@@ -116,9 +116,28 @@ export type OrchestrationV2CreationSource = typeof OrchestrationV2CreationSource
 export const OrchestrationV2ThreadHistoryOrigin = Schema.Literals(["native", "v1_import"]);
 export type OrchestrationV2ThreadHistoryOrigin = typeof OrchestrationV2ThreadHistoryOrigin.Type;
 
+/**
+ * The client connection that created this: its auth session and label, as the server saw it.
+ * Lets people who share one environment see who started a thread or sent a message. Unset for
+ * agents, the server and older records. A label names a paired device, not a verified person.
+ */
+export const OrchestrationV2ClientOrigin = Schema.Struct({
+  sessionId: TrimmedNonEmptyString,
+  label: Schema.String,
+});
+export type OrchestrationV2ClientOrigin = typeof OrchestrationV2ClientOrigin.Type;
+
+/** Copies a record's client origin onto another one, when it has one. */
+export const clientOriginFields = (source: {
+  readonly createdByClient?: OrchestrationV2ClientOrigin | undefined;
+  readonly creationSource: unknown;
+}): { readonly createdByClient?: OrchestrationV2ClientOrigin } =>
+  source.createdByClient === undefined ? {} : { createdByClient: source.createdByClient };
+
 const OrchestrationV2CreationFields = {
   createdBy: OrchestrationV2Actor,
   creationSource: OrchestrationV2CreationSource,
+  createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
 } as const;
 
 /**
@@ -2833,6 +2852,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   ),
   historyOrigin: OrchestrationV2ThreadShell.fields.historyOrigin,
   linkOrigin: OrchestrationV2ThreadShell.fields.linkOrigin,
+  createdByClient: OrchestrationV2ThreadShell.fields.createdByClient,
   delegatedFrom: OrchestrationV2ThreadShell.fields.delegatedFrom,
   workflowRun: OrchestrationV2ThreadShell.fields.workflowRun,
   handoff: OrchestrationV2ThreadShell.fields.handoff,

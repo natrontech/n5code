@@ -6,6 +6,7 @@ import type {
   OrchestrationV2ThreadProjection,
   OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
+import { clientOriginFields } from "@t3tools/contracts";
 import { isOrchestrationV2TurnItemVisible } from "@t3tools/shared/orchestrationV2Timeline";
 import * as DateTime from "effect/DateTime";
 import * as Base64Url from "effect/encoding/Base64Url";
@@ -328,6 +329,7 @@ function messageFromHistoryTurnItem(
       streaming: false,
       createdBy: item.createdBy,
       creationSource: item.creationSource,
+      ...clientOriginFields(item),
       createdAt: item.startedAt ?? item.updatedAt,
       updatedAt: item.updatedAt,
       ...(item.context === undefined ? {} : { context: item.context }),

@@ -412,6 +412,11 @@ function SidebarThreadTooltip({
             </div>
           </div>
         ) : null}
+        {thread.createdByClient ? (
+          <div className="min-w-0 truncate text-muted-foreground" data-thread-started-by="">
+            {gt`Started by ${{ who: thread.createdByClient.label }}`}
+          </div>
+        ) : null}
         {thread.branch ? (
           <div className="flex min-w-0 items-center gap-2">
             <GitBranchIcon className="size-3 shrink-0 stroke-muted-foreground" />
