@@ -1232,6 +1232,9 @@ function threadDetail(
     ...(projection.thread.delegatedFrom == null
       ? {}
       : { delegatedFrom: projection.thread.delegatedFrom }),
+    ...(shell.createdByClient === undefined
+      ? {}
+      : { createdByClient: { label: shell.createdByClient.label } }),
     runCount,
     itemCount,
     pendingRequestCount: projection.runtimeRequests.filter(
