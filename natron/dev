@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# natron/dev: develop the fork against a devbox. The laptop edits; the box
+# installs, runs and checks, so no dependency of this repo runs on the laptop.
+#
+#   natron/dev init    once per person: a checkout of your own on the box, installed
+#   natron/dev sync    put your working tree (committed or not) on the box; the dev server reloads
+#   natron/dev up      start your dev server on the box and tunnel it here; prints the pairing link
+#   natron/dev check   sync, then on the box: format, regenerate the i18n catalogs, run T3's
+#                      checks for everything the fork changes; formatted and generated files come back
+#   natron/dev down    stop your dev server
+#
+# Each person gets their own checkout, data folder and ports on the box, so
+# several people can work on one box. Never the users' ~/.t3.
+set -euo pipefail
+
+BOX=${NATRON_BOX:?set NATRON_BOX to the ssh host alias of your devbox}
+NAME=${NATRON_DEV_NAME:-$(id -un)}
+DIR=work/$NAME/t3                                         # under the box user's home
+# ponytail: ports from a hash of the name, 10 apart; set NATRON_DEV_PORT_OFFSET on a clash.
+OFFSET=${NATRON_DEV_PORT_OFFSET:-$(( $(printf %s "$NAME" | cksum | cut -d' ' -f1) % 50 * 10 + 10 ))}
+WEB=$((5733 + OFFSET))
+
+# Stops your dev server on the box: pnpm and every process under it.
+STOP="tree() { for c in \$(pgrep -P \$1); do tree \$c; done; echo \$1; }
+  p=\$(cat ~/.t3-dev/$NAME/dev.pid 2>/dev/null) && kill \$(tree \$p) 2>/dev/null; rm -f ~/.t3-dev/$NAME/dev.pid"
+cd "$(git rev-parse --show-toplevel)"
+on_box() { ssh "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
+
+# The working tree as a commit on HEAD, untracked files included, index untouched.
+snapshot() {
+  local idx tree
+  idx=$(mktemp); cp "$(git rev-parse --git-path index)" "$idx"
+  GIT_INDEX_FILE=$idx git add -A
+  tree=$(GIT_INDEX_FILE=$idx git write-tree); rm -f "$idx"
+  git commit-tree "$tree" -p HEAD -m "natron/dev snapshot"
+}
+
+# A checkout on the box: upstream's history from GitHub, so a push sends only ours.
+clone() {
+  ssh "$BOX" "[ -d $1/.git ] || git clone -q --filter=blob:none https://github.com/pingdotgg/t3code.git $1
+    git -C $1 config receive.denyCurrentBranch ignore"
+}
+
+sync() {
+  snap=$(snapshot)
+  git push -qf "$BOX:$DIR" "$snap:refs/heads/natron-dev"
+  on_box "git checkout -qf --detach natron-dev && git clean -fdq"
+  echo "box at $(git rev-parse --short "$snap") ($DIR)"
+}
+
+case ${1:-} in
+init)
+  clone "$DIR"
+  sync
+  on_box "pnpm install --frozen-lockfile --prefer-offline 2>&1 | tail -2"
+  ;;
+sync) sync ;;
+up)
+  sync
+  on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
+    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET \
+      nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
+    echo \$! > ~/.t3-dev/$NAME/dev.pid
+    for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
+    grep -o 'pairingUrl: .*' ~/.t3-dev/$NAME/dev.log | tail -1"
+  pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  ssh -fN -L "$WEB:127.0.0.1:$WEB" "$BOX"
+  echo "open http://localhost:$WEB (pair with the link above, once per browser)"
+  ;;
+down)
+  on_box "$STOP; echo stopped"
+  pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  ;;
+check)
+  sync
+  # The fork point: the upstream release this branch is built on.
+  base=$(git rev-parse "$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)")
+  on_box "pnpm install --frozen-lockfile --prefer-offline >/dev/null 2>&1
+    git diff --name-only $base HEAD -- '*.ts' '*.tsx' | xargs pnpm exec vp fmt >/dev/null 2>&1
+    for app in web mobile; do (cd apps/\$app && pnpm run -s i18n:generate >/dev/null 2>&1); done
+    pnpm exec vp fmt apps/web/src/i18n/translations apps/mobile/src/i18n/translations >/dev/null 2>&1
+    git add -A && git commit -qm 'natron/dev generated' >/dev/null 2>&1
+    pnpm run check:changed $base > /tmp/natron-check-$NAME.log 2>&1; rc=\$?
+    grep -E '^ +x |^ +,-\\[|error TS' /tmp/natron-check-$NAME.log | sed -E 's/^ +//' | head -40
+    grep -E '^ +(FAIL|pass)  |Tests +[0-9]| × ' /tmp/natron-check-$NAME.log | head -30
+    exit \$rc" && rc=0 || rc=$?
+  # Bring back what the box formatted or generated, as changes in this working tree.
+  git fetch -q "$BOX:$DIR" HEAD
+  git diff "$snap" FETCH_HEAD | git apply --allow-empty && echo "formatted and generated files applied here"
+  # A changed source string drops its existing translations: compare the
+  # catalogs in the diff before committing.
+  exit $rc
+  ;;
+*) sed -n '2,13p' "$0"; exit 2 ;;
+esac

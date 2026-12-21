@@ -1,0 +1,34 @@
+name: N5 check
+
+# T3's own checks (format, knip, i18n, lint, types, tests) for everything N5
+# changes since the upstream release it is built on. Upstream's ci.yml stays
+# disabled in this repository: it needs upstream's runners.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: n5-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/setup-ci-deps
+      - run: node apps/web/node_modules/playwright/cli.js install --only-shell --with-deps chromium
+      - name: Check what N5 changes
+        run: vp run check:changed "$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)"

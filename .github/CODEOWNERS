@@ -1,0 +1,4 @@
+# Checks, releases and the fork's own tooling need a maintainer's review,
+# so a pull request can't change the rules it is checked by.
+/.github/ @janlauber
+/natron/ @janlauber
