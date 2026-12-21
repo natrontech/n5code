@@ -156,7 +156,8 @@ jobs:
         run: |
           shopt -s nullglob
           gh release create "$TAG" --target "$GITHUB_SHA" --title "N5 Code $TAG" --generate-notes --latest \
-            release-assets/*.{dmg,zip,AppImage,deb,exe,blockmap,yml,tar.gz} release-assets/SHA256SUMS
+            release-assets/*.{dmg,zip,AppImage,deb,exe,blockmap,tar.gz} release-assets/latest*.yml \
+            release-assets/SHA256SUMS
 
   # GitHub cancels a job no hosted runner picks up within about 15 minutes,
   # which often hits macOS arm64. A run can't rerun itself while in progress,
