@@ -197,20 +197,20 @@ export function RunsPage() {
                     <col className="w-24" />
                   </colgroup>
                   <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="px-3 text-muted-foreground">
+                    <TableRow>
+                      <TableHead>
                         <T>Status</T>
                       </TableHead>
-                      <TableHead className="px-3 text-muted-foreground">
+                      <TableHead>
                         <T context="runs table column: the thread and its project">Run</T>
                       </TableHead>
-                      <TableHead className="px-3 text-muted-foreground">
+                      <TableHead>
                         <T>Started by</T>
                       </TableHead>
-                      <TableHead className="px-3 text-muted-foreground">
+                      <TableHead>
                         <T>Environment</T>
                       </TableHead>
-                      <TableHead className="px-3 text-muted-foreground">
+                      <TableHead>
                         <T context="runs table column: time of the latest activity">When</T>
                       </TableHead>
                     </TableRow>
@@ -254,32 +254,34 @@ function RunRow(props: { readonly run: Run }) {
   const by = startedBy(gt, thread, schedule);
   return (
     <TableRow>
-      <TableCell className="px-3">
+      <TableCell>
         {status ? (
           <span className={cn("text-xs font-medium", status.className)}>{status.label}</span>
         ) : null}
       </TableCell>
-      <TableCell className="px-3">
+      <TableCell>
         <Link
           to="/$environmentId/$threadId"
           params={{ environmentId: thread.environmentId, threadId: thread.id }}
-          className="block truncate rounded-sm text-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="block truncate rounded-sm text-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {thread.title}
         </Link>
         <span className="block truncate text-muted-foreground">{project}</span>
       </TableCell>
-      <TableCell className="px-3">
+      <TableCell>
         <span className="flex min-w-0 items-center gap-2">
           {by.mark}
           <span className={cn("truncate", by.muted && "text-muted-foreground")}>{by.text}</span>
         </span>
       </TableCell>
-      <TableCell className="px-3">
+      <TableCell>
         <span className="block truncate">{environment}</span>
       </TableCell>
-      <TableCell className="px-3 text-muted-foreground tabular-nums">
-        <RelativeTimeLabel timestamp={at} />
+      <TableCell>
+        <span className="text-muted-foreground tabular-nums">
+          <RelativeTimeLabel timestamp={at} />
+        </span>
       </TableCell>
     </TableRow>
   );
