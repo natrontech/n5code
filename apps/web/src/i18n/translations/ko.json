@@ -284,6 +284,7 @@
   "ecc6d3027eee509d": "보통",
   "4d4fa2e9cff279f9": [["label"], " 켜짐"],
   "c3ebf54d06929c29": [["label"], " 꺼짐"],
+  "22e0e3e507d81726": "Team",
   "b6bcd5a674924f68": "풀 리퀘스트",
   "b1b6544a2908aef6": "이슈",
   "883cb1fd1467ce6f": "사용량",
@@ -7461,6 +7462,8 @@
   "5e26a7ec14a66804": ["스레드 \"", ["title"], "\"을(를) 삭제할까요?"],
   "58be89b53188dea6": "이 스레드의 대화 기록이 영구적으로 삭제됩니다.",
   "2713f967f437f01d": "스레드를 삭제하지 못했습니다",
+  "dc1d2186dbe22d35": "Showing threads started here. Show everyone's",
+  "f6298ed54ac69cd0": "Showing everyone's threads. Show only threads started here",
   "2a75a0477e58f02c": ["프로젝트: ", ["projects"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "985e9f1dac7c604e": "프로젝트 검색",
@@ -7493,6 +7496,8 @@
   "08ff4b5e32bc46b8": "일치하는 프로젝트가 없습니다.",
   "6392f9e0f61ae70c": "아직 프로젝트가 없습니다",
   "19df05d390e2c3ae": "모든 프로젝트 표시",
+  "e7d5d7e9f388c103": "No threads started from this client",
+  "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "아직 스레드가 없습니다",
   "5a1318ba39deca58": [
     {
@@ -17799,6 +17804,7 @@
   "3fd00c81db91d7e3": ["필터 ", ["number"], " 제거"],
   "0b55e124bf2b5da8": ["필터 ", ["number"], " 테스트"],
   "19b2368587d9f9dc": ["필터 ", ["number"], " 값"],
+  "cc2af843670c578f": "Scheduled tasks breadcrumb",
   "73bdcde8e15c5551": "사용할 수 없는 선택",
   "6127c8cf5b30f592": "작업을 사용할 수 없음",
   "3061e50bc3dcb4ed": "이 작업은 삭제되었거나 다른 프로젝트에 속해 있습니다. 프로젝트 필터를 확인하세요.",
@@ -17935,6 +17941,7 @@
   "732147fca729ea83": "작업 만들기",
   "5baf27d764acc26d": "모든 필터가 일치할 때만 실행합니다. 다른 요청은 필터링됨으로 기록됩니다. “다음 중 하나” 값은 쉼표로 구분하며, 값에는 쉼표를 넣을 수 없습니다.",
   "1abe7fdace9bed26": "필터 추가",
+  "df1fb90eb9a77fbf": "Scheduled tasks",
   "ce5c81a41b72193a": "새 작업",
   "58d9625d53534eab": "사용 가능한 환경이 없습니다",
   "5a8eb023f363e0d8": "예약된 작업을 관리하려면 환경을 연결하세요.",
@@ -18382,6 +18389,8 @@
   "6d59e1e516e53d17": "라이선스 보기",
   "717fd012104018c8": "보관됨",
   "d797fbfe831c7e34": "모든 환경 열기",
+  "3bab0a3c468baafe": "Showing tasks for",
+  "5c66cf231d27b233": "설정 적용 대상:",
   "f8b3f2e302dc515d": "환경 범위",
   "6cecf6b05caea42f": "환경 없음",
   "51bac5d7ec223674": "모든 환경",
@@ -18392,7 +18401,7 @@
   "acceecbca182eb36": "체크아웃 검색",
   "5e169fb3b957638c": "프로젝트 범위",
   "3a062e698b951ddc": "사용할 수 없는 프로젝트",
-  "4621c679ba854397": [
+  "6a6cb5f0e6a125a1": [
     {
       "t": "span",
       "i": 1,
@@ -18400,46 +18409,49 @@
         {
           "t": "span",
           "i": 2,
-          "c": "설정 적용 대상:"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "환경:"
-        },
-        {
           "i": 6,
+          "c": "on"
+        },
+        {
+          "i": 7,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 7,
+      "i": 8,
       "c": [
         {
           "t": "span",
-          "i": 8,
-          "c": "체크아웃:"
-        },
-        {
           "i": 9,
+          "c": "in"
+        },
+        {
+          "i": 10,
           "v": "v"
         }
       ]
     }
   ],
-  "351f6930c132a3fc": [
+  "8d54221923b355cc": [
     {
       "t": "span",
       "i": 1,
@@ -18447,31 +18459,34 @@
         {
           "t": "span",
           "i": 2,
-          "c": "설정 적용 대상:"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "환경:"
+          "i": 6,
+          "c": "on"
         },
         {
-          "i": 6,
+          "i": 7,
           "v": "v"
         }
       ]
     }
   ],
-  "c67257a88f8de917": [
+  "f052df485c3ce309": [
     {
       "t": "span",
       "i": 1,
@@ -18479,46 +18494,49 @@
         {
           "t": "span",
           "i": 2,
-          "c": "설정 적용 대상:"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "환경:"
-        },
-        {
           "i": 6,
+          "c": "across"
+        },
+        {
+          "i": 7,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 7,
+      "i": 8,
       "c": [
         {
           "t": "span",
-          "i": 8,
-          "c": "체크아웃:"
-        },
-        {
           "i": 9,
+          "c": "in"
+        },
+        {
+          "i": 10,
           "v": "v"
         }
       ]
     }
   ],
-  "f657b90c8abb7649": [
+  "8d2d35cf0c30503b": [
     {
       "t": "span",
       "i": 1,
@@ -18526,25 +18544,28 @@
         {
           "t": "span",
           "i": 2,
-          "c": "설정 적용 대상:"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "환경:"
+          "i": 6,
+          "c": "across"
         },
         {
-          "i": 6,
+          "i": 7,
           "v": "v"
         }
       ]
@@ -21043,6 +21064,20 @@
     ["version"],
     "을(를) 다시 설치하세요."
   ],
+  "cdc60f204c3611bb": "Team breadcrumb",
+  "d7d396668c425971": "Needs a person",
+  "346112031bda707f": "Connected now",
+  "720131c283632242": "Working now",
+  "d68790b96bff61d8": "No person recorded",
+  "301d20cfad4ae1fc": [["count"], " paired, offline"],
+  "957a53d685155524": "Unnamed client",
+  "7f8ecb2b743acf52": "Team",
+  "9b5bce65d53a1bd8": "No environment is connected.",
+  "19a535f87762759b": "No agent is working right now.",
+  "c02840ee4e003371": "A thread shows a person when it was started from a paired client. Schedules, agents and older threads have none.",
+  "9a7217a8554c904e": "This client may not see who else is connected here.",
+  "97adda4c2a748675": "Loading",
+  "e2f5a3551c85ac34": "You",
   "9e415f0ae5ad30e1": "제공자 업데이트가 중단되었습니다",
   "aed147971ae54e39": "복사하지 못했습니다",
   "6f1987ad33d55517": [["label"], " 채도 및 밝기"],

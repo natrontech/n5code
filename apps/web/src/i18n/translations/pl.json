@@ -333,6 +333,7 @@
   "ecc6d3027eee509d": "Normalny",
   "4d4fa2e9cff279f9": [["label"], ": włączone"],
   "c3ebf54d06929c29": [["label"], ": wyłączone"],
+  "22e0e3e507d81726": "Team",
   "b6bcd5a674924f68": "Pull requesty",
   "b1b6544a2908aef6": "Zgłoszenia",
   "883cb1fd1467ce6f": "Użycie",
@@ -8722,6 +8723,8 @@
   "5e26a7ec14a66804": ["Usunąć wątek \\\"", ["title"], "\\\"?"],
   "58be89b53188dea6": "To trwale czyści historię konwersacji tego wątku.",
   "2713f967f437f01d": "Nie udało się usunąć wątku",
+  "dc1d2186dbe22d35": "Showing threads started here. Show everyone's",
+  "f6298ed54ac69cd0": "Showing everyone's threads. Show only threads started here",
   "2a75a0477e58f02c": ["Projekty: ", ["projects"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "985e9f1dac7c604e": "Szukaj projektów",
@@ -8757,6 +8760,8 @@
   "08ff4b5e32bc46b8": "Brak pasujących projektów.",
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
+  "e7d5d7e9f388c103": "No threads started from this client",
+  "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
   "5a1318ba39deca58": [
     {
@@ -20267,6 +20272,7 @@
   "3fd00c81db91d7e3": ["Usuń filtr ", ["number"]],
   "0b55e124bf2b5da8": ["Test filtra ", ["number"]],
   "19b2368587d9f9dc": ["Wartość filtra ", ["number"]],
+  "cc2af843670c578f": "Scheduled tasks breadcrumb",
   "73bdcde8e15c5551": "Niedostępny wybór",
   "6127c8cf5b30f592": "Zadanie niedostępne",
   "3061e50bc3dcb4ed": "To zadanie zostało usunięte lub należy do innego projektu. Sprawdź filtr projektów.",
@@ -20409,6 +20415,7 @@
   "732147fca729ea83": "Utwórz zadanie",
   "5baf27d764acc26d": "Uruchamiaj tylko, gdy wszystkie filtry pasują. Pozostałe żądania są rejestrowane jako odfiltrowane. Oddziel wartości „należy do” przecinkami; wartość nie może zawierać przecinka.",
   "1abe7fdace9bed26": "Dodaj filtr",
+  "df1fb90eb9a77fbf": "Scheduled tasks",
   "ce5c81a41b72193a": "Nowe zadanie",
   "58d9625d53534eab": "Brak dostępnych środowisk",
   "5a8eb023f363e0d8": "Połącz środowisko, aby zarządzać zaplanowanymi zadaniami.",
@@ -20871,6 +20878,8 @@
   "6d59e1e516e53d17": "Wyświetl licencje",
   "717fd012104018c8": "Zarchiwizowane",
   "d797fbfe831c7e34": "Otwórz wszystkie środowiska",
+  "3bab0a3c468baafe": "Showing tasks for",
+  "5c66cf231d27b233": "Stosowanie ustawień dla",
   "f8b3f2e302dc515d": "Zakres środowisk",
   "6cecf6b05caea42f": "Brak środowisk",
   "51bac5d7ec223674": "Wszystkie środowiska",
@@ -20881,7 +20890,7 @@
   "acceecbca182eb36": "Szukaj checkoutów",
   "5e169fb3b957638c": "Zakres projektów",
   "3a062e698b951ddc": "Niedostępny projekt",
-  "4621c679ba854397": [
+  "6a6cb5f0e6a125a1": [
     {
       "t": "span",
       "i": 1,
@@ -20889,46 +20898,49 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Stosowanie ustawień dla"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "na"
-        },
-        {
           "i": 6,
+          "c": "on"
+        },
+        {
+          "i": 7,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 7,
+      "i": 8,
       "c": [
         {
           "t": "span",
-          "i": 8,
-          "c": "w"
-        },
-        {
           "i": 9,
+          "c": "in"
+        },
+        {
+          "i": 10,
           "v": "v"
         }
       ]
     }
   ],
-  "351f6930c132a3fc": [
+  "8d54221923b355cc": [
     {
       "t": "span",
       "i": 1,
@@ -20936,31 +20948,34 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Stosowanie ustawień dla"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "na"
+          "i": 6,
+          "c": "on"
         },
         {
-          "i": 6,
+          "i": 7,
           "v": "v"
         }
       ]
     }
   ],
-  "c67257a88f8de917": [
+  "f052df485c3ce309": [
     {
       "t": "span",
       "i": 1,
@@ -20968,46 +20983,49 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Stosowanie ustawień dla"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "na"
-        },
-        {
           "i": 6,
+          "c": "across"
+        },
+        {
+          "i": 7,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 7,
+      "i": 8,
       "c": [
         {
           "t": "span",
-          "i": 8,
-          "c": "w"
-        },
-        {
           "i": 9,
+          "c": "in"
+        },
+        {
+          "i": 10,
           "v": "v"
         }
       ]
     }
   ],
-  "f657b90c8abb7649": [
+  "8d2d35cf0c30503b": [
     {
       "t": "span",
       "i": 1,
@@ -21015,25 +21033,28 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Stosowanie ustawień dla"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "na"
+          "i": 6,
+          "c": "across"
         },
         {
-          "i": 6,
+          "i": 7,
           "v": "v"
         }
       ]
@@ -23824,6 +23845,20 @@
     ["version"],
     " ponownie z przycisku aktualizacji."
   ],
+  "cdc60f204c3611bb": "Team breadcrumb",
+  "d7d396668c425971": "Needs a person",
+  "346112031bda707f": "Connected now",
+  "720131c283632242": "Working now",
+  "d68790b96bff61d8": "No person recorded",
+  "301d20cfad4ae1fc": [["count"], " paired, offline"],
+  "957a53d685155524": "Unnamed client",
+  "7f8ecb2b743acf52": "Team",
+  "9b5bce65d53a1bd8": "No environment is connected.",
+  "19a535f87762759b": "No agent is working right now.",
+  "c02840ee4e003371": "A thread shows a person when it was started from a paired client. Schedules, agents and older threads have none.",
+  "9a7217a8554c904e": "This client may not see who else is connected here.",
+  "97adda4c2a748675": "Loading",
+  "e2f5a3551c85ac34": "You",
   "9e415f0ae5ad30e1": "Aktualizacja dostawcy przerwana",
   "aed147971ae54e39": "Nie udało się skopiować",
   "6f1987ad33d55517": ["Nasycenie i jasność: ", ["label"]],

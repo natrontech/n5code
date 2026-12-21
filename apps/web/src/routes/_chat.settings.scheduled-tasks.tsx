@@ -1,14 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { validateScheduledTasksSearch } from "../components/settings/scheduledTasksSettings.logic";
 
-import { ScheduledTasksSettings } from "../components/settings/ScheduledTasksSettings";
-
-function SettingsScheduledTasksRoute() {
-  const target = Route.useSearch();
-  return <ScheduledTasksSettings {...target} />;
-}
-
+// Scheduled tasks moved out of Settings to their own page; old links still land there.
 export const Route = createFileRoute("/_chat/settings/scheduled-tasks")({
   validateSearch: validateScheduledTasksSearch,
-  component: SettingsScheduledTasksRoute,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/schedules", search, replace: true });
+  },
 });

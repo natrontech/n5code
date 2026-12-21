@@ -320,6 +320,7 @@
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " activado"],
   "c3ebf54d06929c29": [["label"], " desactivado"],
+  "22e0e3e507d81726": "Team",
   "b6bcd5a674924f68": "Pull requests",
   "b1b6544a2908aef6": "Incidencias",
   "883cb1fd1467ce6f": "Uso",
@@ -7948,6 +7949,8 @@
   "5e26a7ec14a66804": ["¿Eliminar el hilo \"", ["title"], "\"?"],
   "58be89b53188dea6": "Esto borra de forma permanente el historial de conversación de este hilo.",
   "2713f967f437f01d": "No se pudo eliminar el hilo",
+  "dc1d2186dbe22d35": "Showing threads started here. Show everyone's",
+  "f6298ed54ac69cd0": "Showing everyone's threads. Show only threads started here",
   "2a75a0477e58f02c": ["Proyectos: ", ["projects"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "985e9f1dac7c604e": "Buscar proyectos",
@@ -7981,6 +7984,8 @@
   "08ff4b5e32bc46b8": "No hay proyectos que coincidan.",
   "6392f9e0f61ae70c": "Aún no hay proyectos",
   "19df05d390e2c3ae": "Mostrar todos los proyectos",
+  "e7d5d7e9f388c103": "No threads started from this client",
+  "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "Aún no hay hilos",
   "5a1318ba39deca58": [
     {
@@ -18799,6 +18804,7 @@
   "3fd00c81db91d7e3": ["Quitar filtro ", ["number"]],
   "0b55e124bf2b5da8": ["Prueba del filtro ", ["number"]],
   "19b2368587d9f9dc": ["Valor del filtro ", ["number"]],
+  "cc2af843670c578f": "Scheduled tasks breadcrumb",
   "73bdcde8e15c5551": "Selección no disponible",
   "6127c8cf5b30f592": "Tarea no disponible",
   "3061e50bc3dcb4ed": "Esta tarea se eliminó o pertenece a otro proyecto. Revisa el filtro de proyectos.",
@@ -18937,6 +18943,7 @@
   "732147fca729ea83": "Crear tarea",
   "5baf27d764acc26d": "Se ejecuta solo cuando coinciden todos los filtros. Las demás solicitudes se registran como filtradas. Separa los valores de «es uno de» con comas; un valor no puede contener una coma.",
   "1abe7fdace9bed26": "Añadir filtro",
+  "df1fb90eb9a77fbf": "Scheduled tasks",
   "ce5c81a41b72193a": "Nueva tarea",
   "58d9625d53534eab": "No hay entornos disponibles",
   "5a8eb023f363e0d8": "Conecta un entorno para gestionar las tareas programadas.",
@@ -19391,6 +19398,8 @@
   "6d59e1e516e53d17": "Ver licencias",
   "717fd012104018c8": "Archivado",
   "d797fbfe831c7e34": "Abrir todos los entornos",
+  "3bab0a3c468baafe": "Showing tasks for",
+  "5c66cf231d27b233": "Aplicando ajustes para",
   "f8b3f2e302dc515d": "Ámbito de entornos",
   "6cecf6b05caea42f": "No hay entornos",
   "51bac5d7ec223674": "Todos los entornos",
@@ -19401,7 +19410,7 @@
   "acceecbca182eb36": "Buscar checkouts",
   "5e169fb3b957638c": "Ámbito de proyectos",
   "3a062e698b951ddc": "Proyecto no disponible",
-  "4621c679ba854397": [
+  "6a6cb5f0e6a125a1": [
     {
       "t": "span",
       "i": 1,
@@ -19409,46 +19418,49 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Aplicando ajustes para"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "en"
-        },
-        {
           "i": 6,
+          "c": "on"
+        },
+        {
+          "i": 7,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 7,
+      "i": 8,
       "c": [
         {
           "t": "span",
-          "i": 8,
-          "c": "en"
-        },
-        {
           "i": 9,
+          "c": "in"
+        },
+        {
+          "i": 10,
           "v": "v"
         }
       ]
     }
   ],
-  "351f6930c132a3fc": [
+  "8d54221923b355cc": [
     {
       "t": "span",
       "i": 1,
@@ -19456,31 +19468,34 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Aplicando ajustes para"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "en"
+          "i": 6,
+          "c": "on"
         },
         {
-          "i": 6,
+          "i": 7,
           "v": "v"
         }
       ]
     }
   ],
-  "c67257a88f8de917": [
+  "f052df485c3ce309": [
     {
       "t": "span",
       "i": 1,
@@ -19488,46 +19503,49 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Aplicando ajustes para"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "en"
-        },
-        {
           "i": 6,
+          "c": "across"
+        },
+        {
+          "i": 7,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 7,
+      "i": 8,
       "c": [
         {
           "t": "span",
-          "i": 8,
-          "c": "en"
-        },
-        {
           "i": 9,
+          "c": "in"
+        },
+        {
+          "i": 10,
           "v": "v"
         }
       ]
     }
   ],
-  "f657b90c8abb7649": [
+  "8d2d35cf0c30503b": [
     {
       "t": "span",
       "i": 1,
@@ -19535,25 +19553,28 @@
         {
           "t": "span",
           "i": 2,
-          "c": "Aplicando ajustes para"
+          "c": {
+            "i": 3,
+            "v": "v"
+          }
         },
         {
-          "i": 3,
+          "i": 4,
           "v": "v"
         }
       ]
     },
     {
       "t": "span",
-      "i": 4,
+      "i": 5,
       "c": [
         {
           "t": "span",
-          "i": 5,
-          "c": "en"
+          "i": 6,
+          "c": "across"
         },
         {
-          "i": 6,
+          "i": 7,
           "v": "v"
         }
       ]
@@ -22140,6 +22161,20 @@
     ["version"],
     " desde el botón de actualizar."
   ],
+  "cdc60f204c3611bb": "Team breadcrumb",
+  "d7d396668c425971": "Needs a person",
+  "346112031bda707f": "Connected now",
+  "720131c283632242": "Working now",
+  "d68790b96bff61d8": "No person recorded",
+  "301d20cfad4ae1fc": [["count"], " paired, offline"],
+  "957a53d685155524": "Unnamed client",
+  "7f8ecb2b743acf52": "Team",
+  "9b5bce65d53a1bd8": "No environment is connected.",
+  "19a535f87762759b": "No agent is working right now.",
+  "c02840ee4e003371": "A thread shows a person when it was started from a paired client. Schedules, agents and older threads have none.",
+  "9a7217a8554c904e": "This client may not see who else is connected here.",
+  "97adda4c2a748675": "Loading",
+  "e2f5a3551c85ac34": "You",
   "9e415f0ae5ad30e1": "Actualización del proveedor interrumpida",
   "aed147971ae54e39": "No se pudo copiar",
   "6f1987ad33d55517": ["Saturación y brillo de ", ["label"]],

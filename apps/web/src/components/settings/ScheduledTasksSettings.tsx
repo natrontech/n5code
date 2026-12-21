@@ -151,6 +151,9 @@ import { TraitsPicker } from "../chat/TraitsPicker";
 import { createModelSelection } from "@t3tools/shared/model";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
+import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { isElectron } from "~/env";
 import {
   Combobox,
   ComboboxEmpty,
@@ -477,12 +480,12 @@ export function ScheduledTasksSettings(target: {
     setOpenedLinkTaskId(target.taskId);
     if (editor === null) setEditor({ environmentId: linkedEnvironmentId, task: linkedTask });
   }
-  const navigate = useNavigate({ from: "/settings/scheduled-tasks" });
+  const navigate = useNavigate({ from: "/schedules" });
   const closeEditor = () => {
     setEditor(null);
     if (target.taskId === undefined) return;
     void navigate({
-      to: "/settings/scheduled-tasks",
+      to: "/schedules",
       search: ({ taskId: _closed, ...rest }) => rest,
       replace: true,
     });
@@ -504,14 +507,22 @@ export function ScheduledTasksSettings(target: {
         setEditor({ environmentId: creationEnvironment.environmentId, task: null, template })
     : undefined;
   return (
-    <SettingsPageContainer>
-      <SettingsSection
-        {...setting("scheduled-tasks")}
-        variant="plain"
-        headerAction={
+    <>
+      <WorkspacePageHeader electron={isElectron} className="relative bg-background">
+        <WorkspaceBreadcrumb ariaLabel={gt`Scheduled tasks breadcrumb`}>
+          <WorkspaceBreadcrumbItem current>
+            <h1 className="truncate">
+              <T>Scheduled tasks</T>
+            </h1>
+          </WorkspaceBreadcrumbItem>
+        </WorkspaceBreadcrumb>
+        <div
+          className="ms-auto flex items-center gap-1 [-webkit-app-region:no-drag]"
+          data-workspace-titlebar-controls
+        >
           <Button
             size="xs"
-            variant="ghost-muted"
+            variant="outline"
             disabled={!creationEnvironment}
             onClick={() =>
               creationEnvironment &&
@@ -521,59 +532,62 @@ export function ScheduledTasksSettings(target: {
             <PlusIcon className="size-3" />
             <T>New task</T>
           </Button>
-        }
-      >
-        {scope.kind === "unavailable" ? (
-          <SettingsSection title={gt`Unavailable selection`}>
-            <SettingsRow title={scope.message} />
-          </SettingsSection>
-        ) : environments.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Clock3Icon />
-              </EmptyMedia>
-              <EmptyTitle>
-                <T>No environments available</T>
-              </EmptyTitle>
-              <EmptyDescription>
-                <T>Connect an environment to manage scheduled tasks.</T>
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : environments.length > 1 ? (
-          <div className="space-y-8">
-            <ScheduledTaskEnvironmentList
-              environmentId={linkedEnvironmentId}
-              taskId={target.taskId}
-              onEdit={openForEdit}
-              onUseTemplate={openCreationTemplate}
-            />
-          </div>
-        ) : (
-          <div className="space-y-8">
-            {environments.map((entry) => (
-              <ScheduledTaskEnvironmentSection
-                key={entry.environmentId}
-                environment={entry}
-                taskId={linkedEnvironmentId === entry.environmentId ? target.taskId : undefined}
+        </div>
+      </WorkspacePageHeader>
+      <SettingsPageContainer width="wide">
+        <SettingsSection {...setting("scheduled-tasks")} hideTitle variant="plain">
+          {scope.kind === "unavailable" ? (
+            <SettingsSection title={gt`Unavailable selection`}>
+              <SettingsRow title={scope.message} />
+            </SettingsSection>
+          ) : environments.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Clock3Icon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  <T>No environments available</T>
+                </EmptyTitle>
+                <EmptyDescription>
+                  <T>Connect an environment to manage scheduled tasks.</T>
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : environments.length > 1 ? (
+            <div className="space-y-8">
+              <ScheduledTaskEnvironmentList
+                environmentId={linkedEnvironmentId}
+                taskId={target.taskId}
                 onEdit={openForEdit}
                 onUseTemplate={openCreationTemplate}
               />
-            ))}
-          </div>
-        )}
-      </SettingsSection>
-      {editor ? (
-        <ScheduledTaskEditorDialog
-          key={`${editor.environmentId}:${editor.task?.id ?? "new"}`}
-          initialEnvironmentId={editor.environmentId}
-          task={editor.task}
-          template={editor.template}
-          onClose={closeEditor}
-        />
-      ) : null}
-    </SettingsPageContainer>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {environments.map((entry) => (
+                <ScheduledTaskEnvironmentSection
+                  key={entry.environmentId}
+                  environment={entry}
+                  taskId={linkedEnvironmentId === entry.environmentId ? target.taskId : undefined}
+                  onEdit={openForEdit}
+                  onUseTemplate={openCreationTemplate}
+                />
+              ))}
+            </div>
+          )}
+        </SettingsSection>
+        {editor ? (
+          <ScheduledTaskEditorDialog
+            key={`${editor.environmentId}:${editor.task?.id ?? "new"}`}
+            initialEnvironmentId={editor.environmentId}
+            task={editor.task}
+            template={editor.template}
+            onClose={closeEditor}
+          />
+        ) : null}
+      </SettingsPageContainer>
+    </>
   );
 }
 

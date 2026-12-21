@@ -1,4 +1,11 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CalendarClockIcon,
+  ChartNoAxesColumnIcon,
+  SettingsIcon,
+  UsersIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -259,6 +266,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/settings" });
   };
+  const handleTeamClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/team" });
+  };
+  const handleScheduledTasksClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/schedules" });
+  };
 
   const handleUsageClick = () => {
     if (isMobile) {
@@ -301,6 +316,20 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
+          {!hiddenEntries.includes("team") ? (
+            <SidebarUtilityItem
+              icon={<UsersIcon />}
+              label={gt({ context: "sidebar link: who is connected and working" })`Team`}
+              onClick={handleTeamClick}
+            />
+          ) : null}
+          {!hiddenEntries.includes("scheduledTasks") ? (
+            <SidebarUtilityItem
+              icon={<CalendarClockIcon />}
+              label={gt`Scheduled tasks`}
+              onClick={handleScheduledTasksClick}
+            />
+          ) : null}
           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}

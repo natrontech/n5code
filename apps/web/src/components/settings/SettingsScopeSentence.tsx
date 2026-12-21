@@ -86,7 +86,9 @@ export function SettingsScopeSentence() {
   const scope = useOptionalSettingsScope();
   const pathname = useRenderedSettingsPathname();
   const { environments } = useEnvironments();
+  const gt = useGT();
   if (scope === null || SETTINGS_DEVICE_ONLY_PATHS.has(pathname)) return null;
+  const lead = pathname === "/schedules" ? gt`Showing tasks for` : gt`Applying settings for`;
   const props: SettingsScopeMenuProps = {
     value: scope.search,
     singleEnvironment: scope.singleEnvironment,
@@ -105,7 +107,9 @@ export function SettingsScopeSentence() {
       {onEnvironment && hasCheckouts ? (
         <T context="settings scope sentence; each variable is a menu">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="shrink-0">Applying settings for</span>
+            <span className="shrink-0">
+              <Var>{lead}</Var>
+            </span>
             <Var>{project}</Var>
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -120,7 +124,9 @@ export function SettingsScopeSentence() {
       ) : onEnvironment ? (
         <T context="settings scope sentence; each variable is a menu">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="shrink-0">Applying settings for</span>
+            <span className="shrink-0">
+              <Var>{lead}</Var>
+            </span>
             <Var>{project}</Var>
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -131,7 +137,9 @@ export function SettingsScopeSentence() {
       ) : hasCheckouts ? (
         <T context="settings scope sentence; each variable is a menu">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="shrink-0">Applying settings for</span>
+            <span className="shrink-0">
+              <Var>{lead}</Var>
+            </span>
             <Var>{project}</Var>
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -146,7 +154,9 @@ export function SettingsScopeSentence() {
       ) : (
         <T context="settings scope sentence; each variable is a menu">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="shrink-0">Applying settings for</span>
+            <span className="shrink-0">
+              <Var>{lead}</Var>
+            </span>
             <Var>{project}</Var>
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">

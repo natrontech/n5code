@@ -52,6 +52,17 @@ export function readEnvironmentCanConfigureRelay(environmentId: EnvironmentId): 
   return sessionHasScope(result, AuthRelayConfigureScope);
 }
 
+/** This client's session ids across environments; a thread it started carries one of them. */
+export function useOwnSessionIds(environmentIds: readonly EnvironmentId[]): ReadonlySet<string> {
+  const states = useAtomValue(environmentSessionStatesAtom(environmentIdsKey(environmentIds)));
+  return new Set(
+    states.flatMap((state) => {
+      const sessionId = AsyncResult.getOrElse(state, () => null)?.sessionId;
+      return sessionId ? [sessionId] : [];
+    }),
+  );
+}
+
 /** This client's own session on the environment, or null until the host has said. */
 export function useEnvironmentSessionId(environmentId: EnvironmentId | null): string | null {
   return useAtomValue(
