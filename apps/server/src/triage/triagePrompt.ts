@@ -1,5 +1,7 @@
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 
+import { n5TriageRules } from "./n5Triage.ts";
+
 /** Keep TRIAGE_PLAYBOOK byte-identical to .github/triage/PLAYBOOK.md after unescaping backticks and backslashes. */
 
 export const TRIAGE_PLAYBOOK = `# T3 Code triage playbook
@@ -201,7 +203,7 @@ ${
 
 ---
 
-${TRIAGE_PLAYBOOK}`;
+${TRIAGE_PLAYBOOK}${n5TriageRules()}`;
 
 /** A clone the server made before the session started, or why it could not. */
 export type TriageSourceClone =
