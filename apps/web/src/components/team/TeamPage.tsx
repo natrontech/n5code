@@ -170,7 +170,7 @@ function TeamSection(props: { readonly title: string; readonly children: ReactNo
   );
 }
 
-function PersonMark(props: { readonly label: string; readonly className?: string }) {
+export function PersonMark(props: { readonly label: string; readonly className?: string }) {
   const initial = props.label.trim().charAt(0).toUpperCase();
   return (
     <span

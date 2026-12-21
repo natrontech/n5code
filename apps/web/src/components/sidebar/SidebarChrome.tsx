@@ -3,6 +3,7 @@ import {
   ArrowRightIcon,
   CalendarClockIcon,
   ChartNoAxesColumnIcon,
+  HistoryIcon,
   SettingsIcon,
   UsersIcon,
 } from "lucide-react";
@@ -270,6 +271,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/team" });
   };
+  const handleRunsClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/runs" });
+  };
   const handleScheduledTasksClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/schedules" });
@@ -321,6 +326,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<UsersIcon />}
               label={gt({ context: "sidebar link: who is connected and working" })`Team`}
               onClick={handleTeamClick}
+            />
+          ) : null}
+          {!hiddenEntries.includes("runs") ? (
+            <SidebarUtilityItem
+              icon={<HistoryIcon />}
+              label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
+              onClick={handleRunsClick}
             />
           ) : null}
           {!hiddenEntries.includes("scheduledTasks") ? (
