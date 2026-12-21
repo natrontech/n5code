@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      retry_run_id:
+        description: "Internal: rerun the failed jobs of this run, which no runner picked up"
+        required: false
+        type: string
 
 concurrency:
   group: n5-release
@@ -22,7 +27,7 @@ permissions:
 jobs:
   preflight:
     name: Version
-    if: github.repository == 'natrontech/n5code'
+    if: github.repository == 'natrontech/n5code' && !inputs.retry_run_id
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -152,3 +157,43 @@ jobs:
           shopt -s nullglob
           gh release create "$TAG" --target "$GITHUB_SHA" --title "N5 Code $TAG" --generate-notes --latest \
             release-assets/*.{dmg,zip,AppImage,deb,exe,blockmap,yml,tar.gz} release-assets/SHA256SUMS
+
+  # GitHub cancels a job no hosted runner picks up within about 15 minutes,
+  # which often hits macOS arm64. A run can't rerun itself while in progress,
+  # so this dispatches a run in the same concurrency group that reruns this
+  # one after it finishes (as in E4's release workflow).
+  request_retry:
+    name: Retry jobs no runner picked up
+    needs: [desktop]
+    if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.desktop.result) && github.run_attempt < 10 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for job in $(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --paginate --jq '.jobs[] | select(.conclusion == "cancelled") | .id'); do
+            if gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              gh workflow run n5-release.yml --ref main -f retry_run_id="$GITHUB_RUN_ID"
+              exit 0
+            fi
+          done
+          echo "No job failed for lack of a runner, so there is nothing to retry."
+
+  retry:
+    name: Rerun run ${{ inputs.retry_run_id }}
+    if: inputs.retry_run_id
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh run rerun "${{ inputs.retry_run_id }}" --failed
