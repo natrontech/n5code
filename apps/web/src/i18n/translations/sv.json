@@ -23400,7 +23400,6 @@
   "906ff163a619191c": "Använd en parkopplingskod i stället",
   "fd57ce952a2aa416": "valfritt",
   "22061727f95c9104": "Kontrollskript",
-  "b751a2090c6d9411": "Körs före varje schemalagd körning. Agenten startar bara om skriptet avslutas med 0.",
   "f80e32a081fb3147": "Markera som ej klar",
   "afa99739f00a3690": "Dela med gäst…",
   "7e902de2e09b5afc": "Väck",
@@ -23885,5 +23884,5 @@
   "522a7fbfd8188405": "Create a pairing link on the box, in its Settings → Sharing & access, and paste it here.",
   "0eb5a02f81547cc5": "With a pairing link from the box.",
   "cc1f0c47cd9af8a5": "With your own SSH key and config.",
-  "1796eef31e693ee3": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints."
+  "f2cb17f0065ad5df": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints."
 }

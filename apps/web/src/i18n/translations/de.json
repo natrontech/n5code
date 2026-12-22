@@ -23630,7 +23630,6 @@
   "906ff163a619191c": "Stattdessen einen Kopplungscode verwenden",
   "fd57ce952a2aa416": "optional",
   "22061727f95c9104": "Gate-Skript",
-  "b751a2090c6d9411": "Läuft vor jedem geplanten Lauf. Der Agent startet nur, wenn es mit 0 endet.",
   "f80e32a081fb3147": "Erledigt aufheben",
   "afa99739f00a3690": "Mit Gast teilen…",
   "7e902de2e09b5afc": "Wecken",
@@ -24115,5 +24114,5 @@
   "522a7fbfd8188405": "Create a pairing link on the box, in its Settings → Sharing & access, and paste it here.",
   "0eb5a02f81547cc5": "With a pairing link from the box.",
   "cc1f0c47cd9af8a5": "With your own SSH key and config.",
-  "1796eef31e693ee3": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints."
+  "f2cb17f0065ad5df": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints."
 }
