@@ -1495,6 +1495,8 @@ export const make = Effect.gen(function* () {
         scopes: AuthAdministrativeClientScopes,
         subject: INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT,
         purpose: "startup",
+        // Natron: natron/dev sets it, so the browser that opens the link carries the person's name.
+        ...(process.env.NATRON_PERSON ? { label: process.env.NATRON_PERSON } : {}),
       }).pipe(Effect.map(toPairingCredential));
       if (!devAuth) {
         return fallback.pipe(Effect.withSpan("EnvironmentAuth.issueStartupPairingCredential"));

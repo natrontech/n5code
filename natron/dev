@@ -60,7 +60,8 @@ sync() {
 start() {
   on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
     # Bundled: a few files instead of 1500, each of which would cross the VPN.
-    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
+    # NATRON_PERSON names whoever opens the link, as an ssh key does on a real box.
+    NATRON_PERSON=$NAME T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
       nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
     echo \$! > ~/.t3-dev/$NAME/dev.pid
     for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
@@ -79,8 +80,8 @@ answers() { curl -s -o /dev/null -m 8 "http://localhost:$WEB/"; }
 revive() {
   answers || answers || { tunnel && answers; } && return
   # A box out of reach is not a dead server; the next round tries again.
-  on_box "tail -15 ~/.t3-dev/$NAME/dev.log" >&2 || return 0
-  echo "$(date +%T) the dev server died (its last lines are above), starting it again"
+  on_box "grep -E 'rror|exited' ~/.t3-dev/$NAME/dev.log | tail -15" >&2 || return 0
+  echo "$(date +%T) the dev server died (its last errors are above), starting it again"
   start >/dev/null && echo "$(date +%T) the dev server is back"
 }
 
