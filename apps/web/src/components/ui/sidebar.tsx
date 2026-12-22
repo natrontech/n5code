@@ -904,7 +904,7 @@ const sidebarMenuButtonVariants = cva(
         default: "font-medium text-sidebar-muted-foreground/80",
         outline: "bg-sidebar-control-surface ring-1 ring-sidebar-border",
         // Natron: the named page links, as easy to read as thread titles.
-        page: "font-medium text-sidebar-foreground/80 text-sm data-[active=true]:[&>svg]:text-primary",
+        page: "font-medium text-sidebar-foreground/80 text-sm data-[active=true]:n5-row-active data-[active=true]:[&>svg]:text-sidebar-foreground [&>svg]:text-icon-muted",
       },
     },
   },

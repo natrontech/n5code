@@ -1,18 +1,18 @@
 <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="paper" x1="36" y1="0" x2="92" y2="128" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#67C2FF"/>
-      <stop offset="0.44" stop-color="#347FF8"/>
-      <stop offset="1" stop-color="#1538D0"/>
+      <stop stop-color="#F0A9BB"/>
+      <stop offset="0.44" stop-color="#9A86E8"/>
+      <stop offset="1" stop-color="#3F7FB8"/>
     </linearGradient>
     <radialGradient id="cyanGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(92 22) rotate(137) scale(78 70)">
-      <stop stop-color="#D4F6FF" stop-opacity="0.62"/>
-      <stop offset="0.52" stop-color="#65C8FF" stop-opacity="0.24"/>
-      <stop offset="1" stop-color="#276AF1" stop-opacity="0"/>
+      <stop stop-color="#FFE3D6" stop-opacity="0.62"/>
+      <stop offset="0.52" stop-color="#FDBA9B" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#C4B5FD" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="edgeShade" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(64 58) rotate(90) scale(77)">
-      <stop offset="0.68" stop-color="#102EBC" stop-opacity="0"/>
-      <stop offset="1" stop-color="#061A88" stop-opacity="0.48"/>
+      <stop offset="0.68" stop-color="#4A3A9C" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2A2466" stop-opacity="0.48"/>
     </radialGradient>
     <pattern id="minorGrid" width="4" height="4" patternUnits="userSpaceOnUse">
       <path d="M4 0H0V4" stroke="#D9F7FF" stroke-width="0.18" opacity="0.38"/>

@@ -7,6 +7,7 @@ import {
   useSettingsScope,
 } from "~/components/settings/SettingsScopeContext";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
+import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
@@ -45,7 +46,8 @@ function ConnectorsHeader() {
   return (
     <WorkspacePageHeader electron={isElectron} className="relative bg-background">
       <WorkspaceBreadcrumb ariaLabel={gt`Connectors breadcrumb`}>
-        <WorkspaceBreadcrumbItem current>
+        <WorkspaceBreadcrumbItem current className="gap-2">
+          <PageMark page="connectors" />
           <h1 className="truncate">
             {gt({ context: "sidebar link: MCP servers and tools agents can use" })`Connectors`}
           </h1>

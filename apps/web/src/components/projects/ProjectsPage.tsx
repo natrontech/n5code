@@ -17,6 +17,7 @@ import { PersonMark } from "~/components/team/PersonMark";
 import { ThreadLine } from "~/components/team/ThreadLine";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
+import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { SidebarInset } from "~/components/ui/sidebar";
@@ -77,7 +78,8 @@ export function ProjectsPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="relative bg-background">
           <WorkspaceBreadcrumb ariaLabel={gt`Projects breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
+            <WorkspaceBreadcrumbItem current className="gap-2">
+              <PageMark page="projects" />
               <h1 className="truncate">
                 {gt({ context: "sidebar link: every project on every machine" })`Projects`}
               </h1>
@@ -195,7 +197,7 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
             {gt`${{ count: working }} working`}
           </span>
         ) : null}
-        <span aria-hidden className="flex shrink-0 -space-x-1.5">
+        <span aria-hidden className="flex shrink-0 -space-x-0.5">
           {people.slice(0, 5).map((person) => (
             <PersonMark key={person} label={person} className="ring-2 ring-card" />
           ))}

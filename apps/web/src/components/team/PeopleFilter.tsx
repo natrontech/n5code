@@ -184,7 +184,7 @@ function Face(props: {
               "flex h-7 w-6.5 cursor-pointer items-center justify-center rounded-full outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               props.chosen
                 ? "[&>span>*:first-child]:ring-2 [&>span>*:first-child]:ring-primary"
-                : "opacity-75 hover:opacity-100",
+                : "hover:opacity-80",
             )}
           />
         }

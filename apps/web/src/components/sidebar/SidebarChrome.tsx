@@ -1,15 +1,4 @@
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CalendarClockIcon,
-  ChartNoAxesColumnIcon,
-  FolderIcon,
-  HistoryIcon,
-  PlugIcon,
-  ServerIcon,
-  SettingsIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useGT } from "gt-react";
 import { memo } from "react";
@@ -48,13 +37,12 @@ import {
 } from "../ui/sidebar";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
-import { IssueGlyph } from "../issue/issuePresentation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarPageCount, useSidebarPageCounts } from "./SidebarPageCounts";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
-import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { PageMark, type MarkedPage } from "~/components/PageMark";
 import { PersonMark } from "~/components/team/PersonMark";
 import { useOwnLabel } from "~/state/n5";
 import { observeResize } from "~/lib/observeResize";
@@ -242,13 +230,13 @@ function SidebarUtilityItem({
 }
 
 function SidebarPageItem({
-  icon,
+  page,
   label,
   count,
   active,
   onClick,
 }: {
-  icon: ReactNode;
+  page: MarkedPage;
   label: string;
   count?: ReactNode;
   active: boolean;
@@ -257,7 +245,7 @@ function SidebarPageItem({
   return (
     <SidebarMenuItem>
       <SidebarMenuButton size="sm" variant="page" isActive={active} onClick={onClick}>
-        {icon}
+        <PageMark page={page} />
         <span>{label}</span>
         {count}
       </SidebarMenuButton>
@@ -284,7 +272,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
       <SidebarMenu>
         {!hiddenEntries.includes("team") ? (
           <SidebarPageItem
-            icon={<UsersIcon />}
+            page="team"
             label={gt({ context: "sidebar link: who is connected and working" })`Team`}
             count={
               <SidebarPageCount
@@ -301,7 +289,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           />
         ) : null}
         <SidebarPageItem
-          icon={<FolderIcon />}
+          page="projects"
           label={gt({ context: "sidebar link: every project on every machine" })`Projects`}
           active={at("/projects")}
           onClick={() => {
@@ -311,7 +299,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
         />
         {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
           <SidebarPageItem
-            icon={<PullRequestGlyph.pullRequest />}
+            page="pull-requests"
             label={gt`Pull requests`}
             active={at("/pull-requests")}
             onClick={() => {
@@ -322,7 +310,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
         ) : null}
         {issuesSupported && !hiddenEntries.includes("issues") ? (
           <SidebarPageItem
-            icon={<IssueGlyph.issue />}
+            page="issues"
             label={gt({ context: "sidebar link to the list of issues" })`Issues`}
             active={at("/issues")}
             onClick={() => {
@@ -335,7 +323,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
       <SidebarMenu className="mt-2">
         {!hiddenEntries.includes("runs") ? (
           <SidebarPageItem
-            icon={<HistoryIcon />}
+            page="runs"
             label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
             count={
               <SidebarPageCount
@@ -353,7 +341,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
         ) : null}
         {!hiddenEntries.includes("scheduledTasks") ? (
           <SidebarPageItem
-            icon={<CalendarClockIcon />}
+            page="schedules"
             label={gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
             count={
               <SidebarPageCount
@@ -370,7 +358,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           />
         ) : null}
         <SidebarPageItem
-          icon={<ServerIcon />}
+          page="boxes"
           label={gt({ context: "sidebar link: the machines that run agents" })`Boxes`}
           count={
             <SidebarPageCount
@@ -386,7 +374,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           }}
         />
         <SidebarPageItem
-          icon={<PlugIcon />}
+          page="connectors"
           label={gt({ context: "sidebar link: MCP servers and tools agents can use" })`Connectors`}
           count={
             <SidebarPageCount

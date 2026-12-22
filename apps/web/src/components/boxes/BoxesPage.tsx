@@ -19,6 +19,7 @@ import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { PersonMark } from "~/components/team/PersonMark";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
+import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { SidebarInset, useSidebarMobile } from "~/components/ui/sidebar";
@@ -88,7 +89,8 @@ export function BoxesPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="relative bg-background">
           <WorkspaceBreadcrumb ariaLabel={gt`Boxes breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
+            <WorkspaceBreadcrumbItem current className="gap-2">
+              <PageMark page="boxes" />
               <h1 className="truncate">
                 {gt({ context: "sidebar link: the machines that run agents" })`Boxes`}
               </h1>
@@ -228,7 +230,7 @@ function BoxCard(props: {
       ) : null}
       {connected ? (
         <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
-          <span className="flex shrink-0 -space-x-1.5">
+          <span className="flex shrink-0 -space-x-0.5">
             {people.slice(0, 6).map((session) => (
               <PersonMark
                 key={session.sessionId}

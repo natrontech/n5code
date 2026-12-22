@@ -2,14 +2,13 @@ import { cn } from "~/lib/utils";
 import { usePersonPicture } from "~/state/n5";
 import { initialsOf } from "./teamPeople";
 
-/** Gives each name its own hue, so a person looks the same everywhere, in light and dark. */
+const PASTELS = ["#a5d3f7", "#c4b5fd", "#a7d9c1", "#fdba9b", "#f5b5c5", "#fcd34d"];
+
+/** Gives each name one of Natron's pastels, so a person looks the same everywhere. */
 function colorsOf(name: string) {
   let hash = 0;
-  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 360;
-  return {
-    backgroundColor: `color-mix(in oklab, oklch(0.65 0.13 ${hash}) 42%, var(--background))`,
-    color: `color-mix(in oklab, oklch(0.6 0.13 ${hash}) 55%, var(--foreground))`,
-  };
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973;
+  return { backgroundColor: PASTELS[hash % PASTELS.length], color: "#1b1b20" };
 }
 
 /**

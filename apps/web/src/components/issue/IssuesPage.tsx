@@ -82,6 +82,7 @@ import { PullRequestsUnavailableState } from "~/components/pullRequest/PullReque
 import { RightPanelTabs, type RightPanelTabsHandle } from "~/components/RightPanelTabs";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
+import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
 import { Button, InlineButton } from "~/components/ui/button";
@@ -817,7 +818,8 @@ export function IssuesPage() {
             className="relative bg-background"
           >
             <WorkspaceBreadcrumb ariaLabel={gt`Issues breadcrumb`}>
-              <WorkspaceBreadcrumbItem current>
+              <WorkspaceBreadcrumbItem current className="gap-2">
+                <PageMark page="issues" />
                 <h1 className="truncate">
                   <T context="page title, list of issues">Issues</T>
                 </h1>

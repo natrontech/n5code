@@ -4,16 +4,19 @@ import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type {
-  AuthAccessSnapshot,
-  AuthClientSession,
-  EnvironmentId,
-  ScheduledTask,
+import {
+  type AuthAccessSnapshot,
+  type AuthClientSession,
+  EnvironmentAuthorizationError,
+  type EnvironmentId,
+  type ScheduledTask,
 } from "@t3tools/contracts";
 import { isOwnOrigin, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
+import { isPersonName } from "../components/team/teamPeople";
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";
@@ -108,7 +111,10 @@ export function useOwnLabel(): string | null {
   const access = useAccessSnapshots();
   for (const { snapshot } of access) {
     const own = snapshot?.clientSessions.find((session) => session.current);
-    if (own) return clientName(own) || null;
+    // On a laptop the app's own machine comes first; the name is on the box.
+    // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+    if (own && (!own.client.label || isPersonName(own.client.label)))
+      return clientName(own) || null;
   }
   return null;
 }
@@ -123,23 +129,24 @@ const ownNameAtom = Atom.family((environmentId: EnvironmentId) =>
     if (event?.type !== "snapshot") return null;
     const own = event.payload.clientSessions.find((session) => session.current);
     // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
-    return own?.client.label || null;
+    const label = own?.client.label;
+    return isPersonName(label) ? label : null;
   }).pipe(Atom.withLabel(`web-n5-own-name:${environmentId}`)),
 );
 
 const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
 
+const isRefusal = Schema.is(EnvironmentAuthorizationError);
+
 const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get): boolean | null => {
-    const event = AsyncResult.getOrElse(
-      get(authEnvironment.accessChanges({ environmentId, input: null })),
-      () => null,
-    );
+    const result = get(authEnvironment.accessChanges({ environmentId, input: null }));
+    // A machine that refuses to say who is on it is someone else's, so others work there too.
+    if (AsyncResult.isFailure(result) && isRefusal(Cause.squash(result.cause))) return true;
+    const event = AsyncResult.getOrElse(result, () => null);
     if (event?.type !== "snapshot") return null;
-    return event.payload.clientSessions.some(
-      // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
-      (session) => Boolean(session.client.label),
-    );
+    // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+    return event.payload.clientSessions.some((session) => isPersonName(session.client.label));
   }).pipe(Atom.withLabel(`web-n5-shared:${environmentId}`)),
 );
 

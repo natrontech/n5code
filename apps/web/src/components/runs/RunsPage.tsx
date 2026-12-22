@@ -16,6 +16,7 @@ import { PersonMark } from "~/components/team/PersonMark";
 import { ThreadWork } from "~/components/team/ThreadWork";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
+import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
 import { SidebarInset } from "~/components/ui/sidebar";
@@ -125,7 +126,8 @@ export function RunsPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="relative bg-background">
           <WorkspaceBreadcrumb ariaLabel={gt`Runs breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
+            <WorkspaceBreadcrumbItem current className="gap-2">
+              <PageMark page="runs" />
               <h1 className="truncate">
                 <T context="page title: every agent run">Runs</T>
               </h1>

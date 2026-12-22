@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { collectPeople, initialsOf, type PersonSession, type PersonThread } from "./teamPeople";
+import {
+  collectPeople,
+  initialsOf,
+  isPersonName,
+  type PersonSession,
+  type PersonThread,
+} from "./teamPeople";
 
 const session = (name: string, patch: Partial<PersonSession> = {}): PersonSession => ({
   name,
@@ -70,5 +76,15 @@ describe("initialsOf", () => {
     ["", ""],
   ])("shortens %s to %s", (name, initials) => {
     expect(initialsOf(name)).toBe(initials);
+  });
+});
+
+describe("isPersonName", () => {
+  // Counting the app's own machine as a person made a laptop say it was shared.
+  it("takes the desktop app's own name for a device", () => {
+    expect(isPersonName("N5 Code Desktop")).toBe(false);
+    expect(isPersonName("T3 Code Desktop")).toBe(false);
+    expect(isPersonName(undefined)).toBe(false);
+    expect(isPersonName("Person B")).toBe(true);
   });
 });

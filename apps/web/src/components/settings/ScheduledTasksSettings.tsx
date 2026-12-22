@@ -156,6 +156,7 @@ import { createModelSelection } from "@t3tools/shared/model";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
+import { PageMark } from "../PageMark";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { isElectron } from "~/env";
 import {
@@ -533,7 +534,8 @@ export function ScheduledTasksSettings(target: {
     <>
       <WorkspacePageHeader electron={isElectron} className="relative bg-background">
         <WorkspaceBreadcrumb ariaLabel={gt`Schedules breadcrumb`}>
-          <WorkspaceBreadcrumbItem current>
+          <WorkspaceBreadcrumbItem current className="gap-2">
+            <PageMark page="schedules" />
             <h1 className="truncate">
               {gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
             </h1>
