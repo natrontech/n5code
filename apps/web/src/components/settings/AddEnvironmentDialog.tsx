@@ -81,10 +81,13 @@ export function AddEnvironmentDialog({
   routeTarget,
   error,
   savedEnvironments,
+  box = false,
   onOpenChange,
   onErrorChange,
 }: {
   readonly open: boolean;
+  /** Natron: opened to add a box, so it says so and starts with SSH where the app has it. */
+  readonly box?: boolean;
   /** A machine the user chose elsewhere to pair with; they supply only the pairing code. */
   readonly prefill?: AddEnvironmentPrefill | null;
   readonly routeTarget: EnvironmentPresentation | null;
@@ -122,7 +125,8 @@ export function AddEnvironmentDialog({
     }
     return keys;
   })();
-  const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh">("remote");
+  const defaultMode = box && desktopBridge !== undefined ? "ssh" : "remote";
+  const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh">(defaultMode);
   const [savedBackendHost, setSavedBackendHost] = useState(prefill?.host ?? "");
   const [savedBackendPairingCode, setSavedBackendPairingCode] = useState("");
   const [savedBackendSshHost, setSavedBackendSshHost] = useState("");
@@ -164,7 +168,7 @@ export function AddEnvironmentDialog({
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       savedBackendSessionRef.current += 1;
-      setSavedBackendMode("remote");
+      setSavedBackendMode(defaultMode);
       setSavedBackendHost(prefill?.host ?? "");
       setSavedBackendPairingCode("");
       setSavedBackendSshHost("");
@@ -671,20 +675,18 @@ export function AddEnvironmentDialog({
         render={
           <DialogTrigger
             render={
-              <Button size="xs" variant="ghost-muted" aria-label={gt`Add environment`}>
+              <Button
+                size="xs"
+                variant={box ? "outline" : "ghost-muted"}
+                aria-label={box ? gt`Add a box` : gt`Add environment`}
+              >
                 <PlusIcon className="size-3" />
-                <span>
-                  <T>Add environment</T>
-                </span>
+                <span>{box ? gt`Add a box` : <T>Add environment</T>}</span>
               </Button>
             }
           />
         }
-        label={
-          <>
-            <T>Add environment</T>
-          </>
-        }
+        label={box ? gt`Add a box` : <T>Add environment</T>}
       />
       <DialogPopup className="max-h-[80dvh] sm:max-w-3xl">
         <DialogHeader>
@@ -693,7 +695,9 @@ export function AddEnvironmentDialog({
               ? gt`Add a route to ${{ environment: routeTarget.label }}`
               : prefill
                 ? gt`Connect to ${{ environment: prefill.label }}`
-                : gt`Add Environment`}
+                : box
+                  ? gt`Add a box`
+                  : gt`Add Environment`}
           </DialogTitle>
           <DialogDescription>
             {routeTarget

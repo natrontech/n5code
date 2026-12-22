@@ -1,0 +1,46 @@
+import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import type { HostPressure } from "@t3tools/contracts";
+import type { useGT } from "gt-react";
+
+import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
+import { environmentHostPressureAtom } from "~/state/presentation";
+
+const UNREACHABLE: ReadonlySet<EnvironmentConnectionPhase> = new Set([
+  "offline",
+  "reconnecting",
+  "error",
+  "unsupported",
+]);
+
+const pressured = (pressure: HostPressure | undefined) =>
+  pressure !== undefined &&
+  [pressure.memory, pressure.cpu, pressure.io, pressure.disk].some((level) => level !== "none");
+
+interface BoxTrouble {
+  readonly environment: EnvironmentPresentation;
+  /** Set when the box answers but work stalls on it. */
+  readonly pressure: HostPressure | undefined;
+}
+
+/** Natron: boxes this client cannot reach, and boxes where work stalls. */
+export function useBoxTrouble(): BoxTrouble[] {
+  const { environments } = useEnvironments();
+  const pressures = useAtomValue(environmentHostPressureAtom);
+  return environments.flatMap((environment) => {
+    const pressure = pressures.get(environment.environmentId);
+    if (UNREACHABLE.has(environment.connection.phase)) {
+      return [{ environment, pressure: undefined }];
+    }
+    return pressured(pressure) ? [{ environment, pressure }] : [];
+  });
+}
+
+export function pressureCauses(gt: ReturnType<typeof useGT>, pressure: HostPressure | undefined) {
+  if (pressure === undefined) return [];
+  return [
+    pressure.memory !== "none" ? gt`Memory` : null,
+    pressure.cpu !== "none" ? gt`CPU` : null,
+    pressure.io !== "none" || pressure.disk !== "none" ? gt`Disk` : null,
+  ].filter((cause): cause is string => cause !== null);
+}

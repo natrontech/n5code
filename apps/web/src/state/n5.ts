@@ -4,14 +4,22 @@ import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type { AuthAccessSnapshot, EnvironmentId, ScheduledTask } from "@t3tools/contracts";
-import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
-import { AsyncResult } from "effect/reactivity";
+import type {
+  AuthAccessSnapshot,
+  AuthClientSession,
+  EnvironmentId,
+  ScheduledTask,
+} from "@t3tools/contracts";
+import { isOwnOrigin, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import * as Schema from "effect/Schema";
+import { AsyncResult, Atom } from "effect/reactivity";
 
+import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
 import { serverEnvironment } from "./server";
+import { useEnvironmentSessionId, useOwnSessionIds } from "./session";
 
 // Natron: what the team pages and the sidebar counts read, shared so each stream opens once.
 
@@ -86,15 +94,66 @@ export function useAccessSnapshots(): EnvironmentAccess[] {
   });
 }
 
-/** This client's own label, as the first environment that paired it recorded it. */
+/** A client's name as boxes write it on threads: its label, or its browser and system. */
+export function clientName(session: AuthClientSession): string {
+  // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+  const { label, browser, os } = session.client;
+  return label || [browser, os].filter((part) => part).join(" on ");
+}
+
+/** This client's own name, as the first environment that paired it shows it to others. */
 export function useOwnLabel(): string | null {
   const access = useAccessSnapshots();
   for (const { snapshot } of access) {
-    // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
-    const label = snapshot?.clientSessions.find((session) => session.current)?.client.label;
-    if (label) return label;
+    const own = snapshot?.clientSessions.find((session) => session.current);
+    if (own) return clientName(own) || null;
   }
   return null;
+}
+
+/** The name this client paired with. A browser without one is null: its fallback name is shared. */
+const ownNameAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get): string | null => {
+    const event = AsyncResult.getOrElse(
+      get(authEnvironment.accessChanges({ environmentId, input: null })),
+      () => null,
+    );
+    if (event?.type !== "snapshot") return null;
+    const own = event.payload.clientSessions.find((session) => session.current);
+    // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+    return own?.client.label || null;
+  }).pipe(Atom.withLabel(`web-n5-own-name:${environmentId}`)),
+);
+
+const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
+
+/** Tells this person's threads from others', on whichever device they started them. */
+export function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
+  const { environments } = useEnvironments();
+  const sessionIds = useOwnSessionIds(environments.map((environment) => environment.environmentId));
+  const connectedIds = useConnectedEnvironmentIds();
+  const names = useAtomValue(ownNamesAtom(environmentIdsKey(connectedIds)));
+  const nameById = new Map(connectedIds.map((id, index) => [id, names[index] ?? null]));
+  return ({ createdByClient, environmentId }) =>
+    isOwnOrigin(createdByClient, {
+      sessionId:
+        createdByClient && sessionIds.has(createdByClient.sessionId)
+          ? createdByClient.sessionId
+          : null,
+      name: nameById.get(environmentId) ?? null,
+    });
+}
+
+/** Who started a thread: another person or a schedule. Null for this person's own threads. */
+export function useOtherStarter(
+  environmentId: EnvironmentId,
+  origin: EnvironmentThreadShell["createdByClient"],
+) {
+  const sessionId = useEnvironmentSessionId(environmentId);
+  const name = useAtomValue(ownNameAtom(environmentId));
+  // Until the box says who this client is, every thread would look like someone else's.
+  if (sessionId === null || !origin) return null;
+  return isOwnOrigin(origin, { sessionId, name }) ? null : origin;
 }
 
 /**
@@ -130,6 +189,13 @@ interface ThreadCounts {
   readonly working: number;
   readonly failed: number;
 }
+
+const SidebarThreadOwner = Schema.Literals(["everyone", "mine", "scheduled"]);
+const DEFAULT_THREAD_OWNER: typeof SidebarThreadOwner.Type = "everyone";
+
+/** Whose threads the sidebar lists. */
+export const useSidebarThreadOwner = () =>
+  useLocalStorage("t3code.sidebarThreadOwner", DEFAULT_THREAD_OWNER, SidebarThreadOwner);
 
 /** Live threads by what they need, for the sidebar's page counts. */
 export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): ThreadCounts {

@@ -5,7 +5,7 @@ import { CalendarClockIcon, ServerIcon, UserIcon } from "lucide-react";
 
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
-import { useEnvironmentSessionId } from "~/state/session";
+import { useOtherStarter } from "~/state/n5";
 
 /**
  * Natron: which box a thread runs on and who started it, beside its title. The box shows only
@@ -17,14 +17,12 @@ export function ThreadHeaderOrigin(props: {
 }) {
   const thread = useQuietThreadShell(scopeThreadRef(props.environmentId, props.threadId));
   const { environments } = useEnvironments();
-  const ownSessionId = useEnvironmentSessionId(props.environmentId);
+  const starter = useOtherStarter(props.environmentId, thread?.createdByClient);
   const box =
     environments.length > 1
       ? (environments.find((environment) => environment.environmentId === props.environmentId)
           ?.label ?? null)
       : null;
-  const origin = thread?.createdByClient;
-  const starter = origin && origin.sessionId !== ownSessionId ? origin : null;
   if (box === null && starter === null) return null;
   const StarterIcon = scheduledTaskIdOfOrigin(starter) === null ? UserIcon : CalendarClockIcon;
   return (

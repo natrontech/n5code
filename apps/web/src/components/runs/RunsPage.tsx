@@ -1,20 +1,16 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import {
-  resolveThreadListStatus,
-  type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
+import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { Link } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { BotIcon, CalendarClockIcon, HistoryIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { PageEmptyState } from "~/components/PageEmptyState";
+import { runStatusPresentation } from "~/components/runs/runStatus";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
-import {
-  RelativeTimeLabel,
-  resolveThreadStatusPresentation,
-} from "~/components/sidebar/SidebarThreadRow";
+import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { PersonMark } from "~/components/team/PersonMark";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
@@ -41,11 +37,26 @@ import {
   useQuietThreadShells,
 } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
-import { countThreads, threadKey, threadSchedule, useScheduleByThread } from "~/state/n5";
-import { useOwnSessionIds } from "~/state/session";
+import {
+  countThreads,
+  NEEDS_PERSON,
+  threadKey,
+  threadSchedule,
+  useIsOwnThread,
+  useScheduleByThread,
+  WORKING,
+} from "~/state/n5";
 
-const RUNS_FILTERS = ["everyone", "mine", "schedules"] as const;
+const RUNS_FILTERS = ["mine", "everyone", "scheduled"] as const;
 type RunsFilter = (typeof RUNS_FILTERS)[number];
+
+type RunsStatus = "working" | "needsPerson" | "failed";
+
+function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
+  const status = resolveThreadListStatus(thread);
+  if (wanted === "failed") return status === "failed";
+  return (wanted === "working" ? WORKING : NEEDS_PERSON).has(status);
+}
 
 const PAGE_SIZE = 50;
 
@@ -65,12 +76,11 @@ interface Run {
 export function RunsPage() {
   const gt = useGT();
   const [filter, setFilter] = useState<RunsFilter>("everyone");
+  const [status, setStatus] = useState<RunsStatus | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { environments } = useEnvironments();
   const scheduleByThread = useScheduleByThread();
-  const ownSessionIds = useOwnSessionIds(
-    environments.map((environment) => environment.environmentId),
-  );
+  const isOwnThread = useIsOwnThread();
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -101,14 +111,15 @@ export function RunsPage() {
       ];
     })
     .sort((left, right) => right.atMs - left.atMs);
-  const visible = runs.filter((run) =>
+  const chosen = runs.filter((run) =>
     filter === "mine"
-      ? run.thread.createdByClient != null &&
-        ownSessionIds.has(run.thread.createdByClient.sessionId)
-      : filter === "schedules"
+      ? isOwnThread(run.thread)
+      : filter === "scheduled"
         ? run.schedule !== null
         : true,
   );
+  const visible =
+    status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
   const loading = !bootstrapped && runs.length === 0;
 
@@ -139,14 +150,14 @@ export function RunsPage() {
                 if (selected) setFilter(selected);
               }}
             >
+              <Toggle value="mine">
+                <T context="runs filter: runs this person started">Mine</T>
+              </Toggle>
               <Toggle value="everyone">
                 <T context="runs filter: runs started by anyone">Everyone</T>
               </Toggle>
-              <Toggle value="mine">
-                <T context="runs filter: runs started from this client">Mine</T>
-              </Toggle>
-              <Toggle value="schedules">
-                <T context="runs filter: runs started by a scheduled task">Schedules</T>
+              <Toggle value="scheduled">
+                <T context="runs filter: runs started by a scheduled task">Scheduled</T>
               </Toggle>
             </ToggleGroup>
           </div>
@@ -156,11 +167,17 @@ export function RunsPage() {
             <p className="px-3 text-sm text-muted-foreground">
               <T>Every agent run, started by a person or a schedule.</T>
             </p>
-            {loading ? null : <RunStats runs={runs} />}
+            {loading ? null : <RunStats runs={chosen} status={status} onStatusChange={setStatus} />}
             {loading ? (
               <RunsSkeleton />
             ) : visible.length === 0 ? (
-              <RunsEmpty filter={filter} onShowEveryone={() => setFilter("everyone")} />
+              <RunsEmpty
+                filter={status === null ? filter : "status"}
+                onShowAll={() => {
+                  setFilter("everyone");
+                  setStatus(null);
+                }}
+              />
             ) : (
               <SettingsGroup className="overflow-hidden">
                 <Table className="min-w-180 table-fixed" aria-label={gt`Runs`}>
@@ -169,7 +186,8 @@ export function RunsPage() {
                     <col />
                     <col className="w-52" />
                     <col className="w-36" />
-                    <col className="w-24" />
+                    <col className="w-20" />
+                    <col className="w-20" />
                   </colgroup>
                   <TableHeader>
                     <TableRow>
@@ -183,7 +201,10 @@ export function RunsPage() {
                         <T>Started by</T>
                       </TableHead>
                       <TableHead>
-                        <T>Environment</T>
+                        <T context="runs table column: the machine it runs on">Box</T>
+                      </TableHead>
+                      <TableHead>
+                        <T context="runs table column: how long the run took">Took</T>
                       </TableHead>
                       <TableHead>
                         <T context="runs table column: time of the latest activity">When</T>
@@ -222,12 +243,18 @@ export function RunsPage() {
 const startOfLocalDay = (utcMinute: string) => new Date(`${utcMinute}Z`).setHours(0, 0, 0, 0);
 
 /** Today's runs, what is working, what waits on a person, and a way to the newest failure. */
-function RunStats(props: { readonly runs: ReadonlyArray<Run> }) {
+function RunStats(props: {
+  readonly runs: ReadonlyArray<Run>;
+  readonly status: RunsStatus | null;
+  readonly onStatusChange: (status: RunsStatus | null) => void;
+}) {
   const gt = useGT();
   const startOfDay = startOfLocalDay(useNowMinute());
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
-  const newestFailed = props.runs.find((run) => resolveThreadListStatus(run.thread) === "failed");
+  const newestFailed = props.runs.find((run) => hasRunsStatus(run.thread, "failed"));
+  const toggle = (status: RunsStatus) => () =>
+    props.onStatusChange(props.status === status ? null : status);
   return (
     <>
       {newestFailed ? (
@@ -252,39 +279,75 @@ function RunStats(props: { readonly runs: ReadonlyArray<Run> }) {
       ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <RunStat label={gt`Today`} value={today} />
-        <RunStat label={gt`Working`} value={counts.working} />
+        <RunStat
+          label={gt`Working`}
+          value={counts.working}
+          pressed={props.status === "working"}
+          onPress={toggle("working")}
+        />
         <RunStat
           label={gt`Needs a person`}
           value={counts.needsPerson}
           className={counts.needsPerson > 0 ? "text-warning-foreground" : undefined}
+          pressed={props.status === "needsPerson"}
+          onPress={toggle("needsPerson")}
         />
         <RunStat
           label={gt`Failed`}
           value={counts.failed}
           className={counts.failed > 0 ? "text-destructive" : undefined}
+          pressed={props.status === "failed"}
+          onPress={toggle("failed")}
         />
       </div>
     </>
   );
 }
 
+/** One number. With `onPress` it also filters the table to those runs. */
 function RunStat(props: {
   readonly label: string;
   readonly value: number;
   readonly className?: string | undefined;
+  readonly pressed?: boolean;
+  readonly onPress?: () => void;
 }) {
-  return (
-    <SettingsGroup divided={false} className="flex flex-col gap-0.5 px-3 py-2.5">
+  const content = (
+    <>
       <span className="text-xs text-muted-foreground">{props.label}</span>
       <span className={cn("text-lg font-medium tabular-nums", props.className)}>{props.value}</span>
+    </>
+  );
+  return (
+    <SettingsGroup divided={false}>
+      {props.onPress ? (
+        <button
+          type="button"
+          aria-pressed={props.pressed}
+          onClick={props.onPress}
+          className="flex w-full cursor-pointer flex-col gap-0.5 rounded-xl px-3 py-2.5 text-left outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-accent"
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="flex flex-col gap-0.5 px-3 py-2.5">{content}</div>
+      )}
     </SettingsGroup>
   );
+}
+
+function runDurationMs(thread: EnvironmentThreadShell): number | null {
+  const run = thread.latestRun;
+  if (!run?.startedAt || !run.completedAt) return null;
+  return Date.parse(run.completedAt) - Date.parse(run.startedAt);
 }
 
 function RunRow(props: { readonly run: Run }) {
   const gt = useGT();
   const { thread, at, schedule, project, environment } = props.run;
-  const status = runStatusPresentation(gt, thread, resolveThreadListStatus(thread));
+  const m = useMessages();
+  const status = runStatusPresentation(gt, thread);
+  const took = runDurationMs(thread);
   const by = startedBy(gt, thread, schedule);
   return (
     <TableRow>
@@ -314,31 +377,15 @@ function RunRow(props: { readonly run: Run }) {
       </TableCell>
       <TableCell>
         <span className="text-muted-foreground tabular-nums">
+          {took === null ? null : formatWorkingDurationLabel(took, m)}
+        </span>
+      </TableCell>
+      <TableCell>
+        <span className="text-muted-foreground tabular-nums">
           <RelativeTimeLabel timestamp={at} />
         </span>
       </TableCell>
     </TableRow>
-  );
-}
-
-/** The sidebar's status words, plus Done and Stopped for every finished run, read or not. */
-function runStatusPresentation(gt: Gt, thread: EnvironmentThreadShell, status: ThreadListStatus) {
-  if (status === "connecting") return { label: gt`Connecting`, className: "text-muted-foreground" };
-  if (status === "reconnecting") {
-    return { label: gt`Reconnecting`, className: "text-muted-foreground" };
-  }
-  if (status === "offline") return { label: gt`Offline`, className: "text-muted-foreground" };
-  const latest = thread.latestRun?.status;
-  return (
-    resolveThreadStatusPresentation(gt, {
-      status,
-      goal: thread.goal?.status === "active",
-      woke: false,
-      unread: latest === "completed",
-    }) ??
-    (latest === "interrupted" || latest === "cancelled"
-      ? { label: gt`Stopped`, className: "text-muted-foreground" }
-      : null)
   );
 }
 
@@ -405,23 +452,31 @@ function RunsSkeleton() {
   );
 }
 
-function RunsEmpty(props: { readonly filter: RunsFilter; readonly onShowEveryone: () => void }) {
+function RunsEmpty(props: {
+  readonly filter: RunsFilter | "status";
+  readonly onShowAll: () => void;
+}) {
   const gt = useGT();
   const copy =
     props.filter === "mine"
       ? {
-          title: gt`No runs started here`,
-          description: gt`Threads started from this client show up here. Another device counts as someone else.`,
+          title: gt`No runs of yours yet`,
+          description: gt`Runs you start show up here. Over SSH, a box knows you on every device.`,
         }
-      : props.filter === "schedules"
+      : props.filter === "scheduled"
         ? {
             title: gt`No scheduled runs`,
             description: gt`Runs that scheduled tasks start show up here.`,
           }
-        : {
-            title: gt`No runs yet`,
-            description: gt`Threads that people and scheduled tasks start show up here.`,
-          };
+        : props.filter === "status"
+          ? {
+              title: gt`No runs like that`,
+              description: gt`No run has this status right now.`,
+            }
+          : {
+              title: gt`No runs yet`,
+              description: gt`Threads that people and scheduled tasks start show up here.`,
+            };
   return (
     <PageEmptyState
       className="py-12"
@@ -430,8 +485,8 @@ function RunsEmpty(props: { readonly filter: RunsFilter; readonly onShowEveryone
       description={copy.description}
     >
       {props.filter === "everyone" ? null : (
-        <Button size="sm" variant="outline" onClick={props.onShowEveryone}>
-          <T>Show everyone's runs</T>
+        <Button size="sm" variant="outline" onClick={props.onShowAll}>
+          <T>Show all runs</T>
         </Button>
       )}
     </PageEmptyState>
