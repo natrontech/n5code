@@ -30,8 +30,10 @@ STOP="tree() { for c in \$(pgrep -P \$1); do tree \$c; done; echo \$1; }
   for _ in \$(seq 20); do [ -n \"\$ids\" ] && ps -p \$ids >/dev/null || break; sleep 0.5; done
   rm -f ~/.t3-dev/$NAME/dev.pid"
 cd "$(git rev-parse --show-toplevel)"
+# Without these, a call on a connection the VPN took down hangs instead of failing.
+ALIVE="-o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
 # One connection for every call: a new one per call costs seconds on each save.
-export GIT_SSH_COMMAND="ssh -o ControlMaster=auto -o ControlPersist=10m -o ControlPath=~/.ssh/nd-%C"
+export GIT_SSH_COMMAND="ssh $ALIVE -o ControlMaster=auto -o ControlPersist=10m -o ControlPath=~/.ssh/nd-%C"
 on_box() { $GIT_SSH_COMMAND "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
 
 # The working tree as a git tree, untracked files included, index untouched.
@@ -73,7 +75,7 @@ start() {
 
 tunnel() {
   pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
-  ssh -fN -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
+  ssh -fN $ALIVE -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
 }
 
 # A lost VPN takes the tunnel down, and a server out of memory ends.
