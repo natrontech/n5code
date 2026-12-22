@@ -235,6 +235,10 @@ const mcpServerConfig = Effect.fn("EnvironmentToolkit.mcpServerConfig")(function
   } satisfies McpServerConfig;
 });
 
+/** Natron: an agent's edit never hands a person's own server to everyone. */
+const ownerOf = (existing: McpServerConfig | undefined) =>
+  existing?.owner === undefined ? {} : { owner: existing.owner };
+
 /** A project's entry: its own server, or with only `enabled`, a switch on the environment's. */
 const projectServerEntry = Effect.fn("EnvironmentToolkit.projectServerEntry")(function* (
   server: McpServerInput,
@@ -370,7 +374,10 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
         const config =
           server === null
             ? null
-            : yield* mcpServerConfig(server, current.mcpServers[name], caller?.projectId);
+            : {
+                ...(yield* mcpServerConfig(server, current.mcpServers[name], caller?.projectId)),
+                ...ownerOf(current.mcpServers[name]),
+              };
         const saved = yield* (yield* McpSignIn.McpSignIn)
           .saveServer({ threadId: scope.thread?.threadId, name, config })
           .pipe(

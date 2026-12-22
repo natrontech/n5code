@@ -94,6 +94,36 @@ describe("listAgentTools", () => {
 });
 
 describe("resolveAgentTools", () => {
+  it("gives a person's own server only to threads they started", () => {
+    const owned = {
+      ...settings,
+      mcpServers: { ...settings.mcpServers, docs: { ...settings.mcpServers.docs, owner: "ada" } },
+    };
+    const names = (starter?: Parameters<typeof resolveAgentTools>[3], overrides = {}) =>
+      resolveAgentTools(owned, projectId, overrides, starter).servers.map(({ name }) => name);
+    const listed = (starter?: Parameters<typeof resolveAgentTools>[3]) =>
+      listAgentTools({
+        settings: owned,
+        projectId: null,
+        overrides: undefined,
+        providers: [],
+        starter,
+      }).mcpServers.map(({ name }) => name);
+
+    expect(names({ sessionId: "laptop", label: "ada" })).toEqual(["docs", "tracker"]);
+    expect(names({ sessionId: "phone", label: "bob" })).toEqual(["tracker"]);
+    // Another person's thread can't switch it on, and no starter means nobody's.
+    expect(names({ sessionId: "phone", label: "bob" }, { mcpServers: { docs: true } })).toEqual([
+      "tracker",
+    ]);
+    expect(names()).toEqual(["tracker"]);
+    // A schedule called like the person still isn't that person.
+    expect(names({ sessionId: "schedule:1", label: "ada" })).toEqual(["tracker"]);
+    expect(names("anyone")).toEqual(["docs", "tracker"]);
+    expect(listed({ sessionId: "laptop", label: "ada" })).toEqual(["docs", "github"]);
+    expect(listed({ sessionId: "phone", label: "bob" })).toEqual(["github"]);
+  });
+
   it("turns off only the agents' own servers, never one T3 gives them", () => {
     const off = { ...settings, disabledAgentMcpServers: ["figma", "docs", "tracker", "figma"] };
     const tools = resolveAgentTools(off, projectId);

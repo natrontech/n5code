@@ -107,6 +107,11 @@ export type McpServerTransport = typeof McpServerTransport.Type;
 export const McpServerConfig = Schema.Struct({
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   transport: McpServerTransport,
+  /**
+   * Natron: the person it belongs to, by the name they paired with. Only threads they started get
+   * it; absent means every thread. It keeps threads apart, not people: all share one machine user.
+   */
+  owner: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type McpServerConfig = typeof McpServerConfig.Type;
 

@@ -462,7 +462,9 @@ const make = Effect.gen(function* () {
     const current = yield* settings.value.getSettings;
     // Every configured server, switched off ones included, so a sign-in they hold can go.
     const switchedOn = new Set(
-      resolveAgentTools(current, projectId ?? null).servers.map((server) => server.name),
+      resolveAgentTools(current, projectId ?? null, undefined, "anyone").servers.map(
+        (server) => server.name,
+      ),
     );
     const own =
       projectId === undefined

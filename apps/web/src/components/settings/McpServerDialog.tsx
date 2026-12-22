@@ -4,8 +4,10 @@ import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { formatEnvironmentQueryError } from "../../state/query";
+import { useOwnName } from "../../state/n5";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { ConnectorAudienceField } from "../connectors/ConnectorAudience";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import {
@@ -119,6 +121,14 @@ function McpServerForm({
   const [removed, setRemoved] = useState(false);
   if (!removed && mode.kind === "edit" && !names.has(mode.name)) setRemoved(true);
   const problem = attempted ? draftProblem(draft, taken) : undefined;
+  // Natron: whose threads get it. A new one starts out as this person's own, where they have a name.
+  const ownName = useOwnName(environmentId);
+  const savedOwner = mode.kind === "edit" ? mode.config.owner : undefined;
+  const person = savedOwner ?? ownName;
+  const [audience, setAudience] = useState<"person" | "everyone" | null>(null);
+  const owned =
+    person !== null &&
+    (audience ?? (mode.kind === "add" || savedOwner ? "person" : "everyone")) === "person";
 
   const update = (patch: Partial<McpServerDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -134,14 +144,17 @@ function McpServerForm({
     if (removed || draftProblem(draft, taken) !== undefined) return;
     const name = draft.name.trim();
     // An import is off only when every agent that names it has it switched off.
-    const config = configOf(
-      draft,
-      mode.kind === "edit"
-        ? mode.config
-        : mode.kind === "import"
-          ? { enabled: mode.server.sources.some((source) => source.disabled !== true) }
-          : undefined,
-    );
+    const config = {
+      ...configOf(
+        draft,
+        mode.kind === "edit"
+          ? mode.config
+          : mode.kind === "import"
+            ? { enabled: mode.server.sources.some((source) => source.disabled !== true) }
+            : undefined,
+      ),
+      ...(owned ? { owner: person } : {}),
+    };
     setSaving(true);
     setFailure(null);
     // T3's sign-in belongs to the server's address: a new one would strand the old grant, out of
@@ -185,6 +198,8 @@ function McpServerForm({
         <DialogDescription>
           {mode.kind === "import" ? (
             <T>Every agent gets it from T3 Code. The agent's own config stays as it is.</T>
+          ) : person !== null ? (
+            <T>It gives agents tools from another system.</T>
           ) : (
             <T>Every agent in this environment gets it.</T>
           )}
@@ -405,6 +420,14 @@ function McpServerForm({
               ) : null}
             </div>
           ) : null}
+          {person === null ? null : (
+            <ConnectorAudienceField
+              person={person}
+              isOwn={person === ownName}
+              value={owned ? "person" : "everyone"}
+              onChange={setAudience}
+            />
+          )}
           {mode.kind === "import" && mode.server.dropped.length > 0 ? (
             <p className="text-xs text-muted-foreground">
               {gt`T3 Code doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`}

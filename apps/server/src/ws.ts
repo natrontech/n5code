@@ -4359,9 +4359,23 @@ const layerWsRpc = (
                 { concurrency: "unbounded", discard: true },
               );
             }
+            // Natron: a draft shows the tools of whoever is about to start it.
+            const starter =
+              thread === undefined
+                ? yield* serverAuth.listClientSessions(currentSessionId).pipe(
+                    Effect.map((sessions) => ({
+                      sessionId: currentSessionId,
+                      label: EnvironmentAuth.clientSessionLabel(
+                        sessions.find((session) => session.current)?.client,
+                      ),
+                    })),
+                    Effect.orElseSucceed(() => undefined),
+                  )
+                : thread.createdByClient;
             return listAgentTools({
               settings: yield* serverSettings.getSettings,
               projectId,
+              starter,
               overrides: thread?.toolOverrides,
               providers: yield* providerRegistry.getProviders,
               cwd,

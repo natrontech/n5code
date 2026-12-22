@@ -37,6 +37,8 @@ import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { McpSessionSignIn } from "../chat/McpSignInAction";
 import { useMcpSignInDialog } from "../chat/McpSignInDialog";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { CodeHostAccounts } from "../connectors/CodeHostAccounts";
+import { ConnectorAudience } from "../connectors/ConnectorAudience";
 import { ManagedControl } from "../ManagedPolicy";
 import { McpServerIcon } from "../McpServerIcon";
 import {
@@ -307,6 +309,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
           />
         );
       })}
+      <CodeHostAccounts environmentId={environmentId} />
       <McpServerRows
         environmentId={environmentId}
         configs={configs}
@@ -504,8 +507,8 @@ function McpServerRows({
           title={<T>No connectors yet</T>}
           description={
             <T>
-              A connector is an MCP server. It gives every agent on this box tools from another
-              system, such as GitLab or Grafana.
+              A connector is an MCP server. It gives agents tools from another system, such as
+              Grafana or Confluence, for everyone on this box or only for you.
             </T>
           }
         />
@@ -832,7 +835,13 @@ function McpGatewayServerRow({
 
   const note = mcpServerNote(server, config);
   const noteBadge =
-    note === null ? null : <McpServerNoteBadge note={note} project={projectId !== undefined} />;
+    note === null ? null : (
+      <McpServerNoteBadge
+        note={note}
+        project={projectId !== undefined}
+        owned={config?.owner !== undefined}
+      />
+    );
   const turnedOff = server.unavailable === "turned-off";
 
   const signInControl =
@@ -965,8 +974,12 @@ function McpGatewayServerRow({
           className={cn(
             "col-start-1 row-start-2 min-w-0 @min-[42rem]/tools-table:col-start-2 @min-[42rem]/tools-table:row-start-1",
             note === null && "@min-[42rem]/tools-table:col-span-2",
+            "flex items-center gap-3",
           )}
         >
+          {project === undefined && config !== undefined ? (
+            <ConnectorAudience environmentId={environmentId} owner={config.owner} />
+          ) : null}
           <ServerAddressText summary={server.summary} />
         </div>
 
@@ -995,13 +1008,16 @@ const NOTE_DOT_CLASSNAME: Readonly<Record<McpServerNoteTone, string>> = {
 function McpServerNoteBadge({
   note,
   project,
+  owned,
 }: {
   readonly note: McpServerNote;
   /** One of a project's own servers, which only that project's agents get. */
   readonly project: boolean;
+  /** One person's own server, which only their threads get. */
+  readonly owned: boolean;
 }) {
   const gt = useGT();
-  const { label, detail } = mcpServerNoteCopy(note, project, gt);
+  const { label, detail } = mcpServerNoteCopy(note, project, owned, gt);
   return (
     <SharedTooltipTrigger
       render={
@@ -1024,6 +1040,7 @@ function McpServerNoteBadge({
 function mcpServerNoteCopy(
   note: McpServerNote,
   project: boolean,
+  owned: boolean,
   gt: ReturnType<typeof useGT>,
 ): {
   readonly label: string;
@@ -1055,14 +1072,18 @@ function mcpServerNoteCopy(
         label: gt({ context: "MCP server authenticates via custom HTTP headers" })`Uses headers`,
         detail: project
           ? gt`Uses the headers set here. Every agent in this project gets it.`
-          : gt`Uses the headers set here. Every agent gets it.`,
+          : owned
+            ? gt`Uses the headers set here.`
+            : gt`Uses the headers set here. Every agent gets it.`,
       };
     case "no-sign-in":
       return {
         label: gt({ context: "MCP server needs no OAuth sign-in" })`No sign-in`,
         detail: project
           ? gt`Needs no sign-in. Every agent in this project gets it.`
-          : gt`Needs no sign-in. Every agent gets it.`,
+          : owned
+            ? gt`Needs no sign-in.`
+            : gt`Needs no sign-in. Every agent gets it.`,
       };
     case "local":
       return {
