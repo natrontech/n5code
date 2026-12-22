@@ -1,4 +1,5 @@
 import { msg } from "gt-i18n";
+import { pullRequestRoutedAccount } from "./pullRequestRoutedAccount.ts";
 import { translatableMessage } from "../errors/translatable.ts";
 import {
   WS_METHODS,
@@ -413,10 +414,10 @@ export function createPullRequestRouter(options?: PullRequestRouterOptions) {
       ...remote.map((entry) => entry.id),
       ...(reads.has(tag) ? [origin.target.environmentId] : []),
     ];
-    const run = (id: EnvironmentId): ReturnType<typeof request<T>> =>
+    const run = (id: EnvironmentId, accountId: string): ReturnType<typeof request<T>> =>
       (id === origin.target.environmentId
         ? guardedSource
-        : registry.run(id, request(tag, routedInput))
+        : registry.run(id, request(tag, { ...routedInput, expectedAccountId: accountId }))
       ).pipe(
         Effect.tap((result) =>
           id !== origin.target.environmentId && hasState(result)
@@ -451,6 +452,7 @@ export function createPullRequestRouter(options?: PullRequestRouterOptions) {
       const id = candidates[index];
       if (id === undefined) return guardedSource;
       return Effect.gen(function* () {
+        let accountId = identity.accountId;
         if (id !== origin.target.environmentId) {
           if (!(yield* routingAllowed(registry, origin.target.environmentId, id, writes.has(tag))))
             return yield* visit(index + 1);
@@ -482,18 +484,18 @@ export function createPullRequestRouter(options?: PullRequestRouterOptions) {
                 Cause.hasInterrupts(cause) ? Effect.interrupt : Effect.succeed(null),
               ),
             );
-          if (
-            alternate === null ||
-            alternate.provider !== identity.provider ||
-            alternate.host.toLowerCase() !== identity.host.toLowerCase() ||
-            alternate.accountId !== identity.accountId
-          ) {
-            return yield* visit(index + 1);
-          }
+          const account = pullRequestRoutedAccount({
+            source: identity,
+            alternate,
+            ownDevice: !sourceLocal && local.some((entry) => entry.id === id),
+            seen: reads.has(tag) || used.get(refKey)?.targets.has(id) === true,
+          });
+          if (account === null) return yield* visit(index + 1);
+          accountId = account;
           if (!(yield* routingAllowed(registry, origin.target.environmentId, id, writes.has(tag))))
             return yield* visit(index + 1);
         }
-        const operation = run(id);
+        const operation = run(id, accountId);
         const fromAlternate = id !== origin.target.environmentId;
         const attempt = (reads.has(tag) ? operation.pipe(readTimeout(id)) : operation).pipe(
           Effect.map((result) =>

@@ -24070,5 +24070,8 @@
   "3c349f89aca0d8a2": "Errors, traces and releases",
   "aa138bb9613922db": "DNS, Workers and the rest of its API",
   "87c9a07370fd2bab": "Screens and flows of real apps",
-  "b487ce6a770bf9e1": "Sign in to use"
+  "b487ce6a770bf9e1": "Sign in to use",
+  "067419294a2048b6": ["Goes out as ", ["account"], ", who opened it and can't approve it"],
+  "2ff1d1a0b6caa053": ["Goes out as ", ["account"]],
+  "c0413fd8de0c7ee7": "Reviews and comments on a box's pull requests then go out under your own login here."
 }
