@@ -169,7 +169,11 @@ jobs:
   request_retry:
     name: Retry jobs no runner picked up
     needs: [desktop]
-    if: ${{ !cancelled() && contains(fromJSON('["failure", "cancelled"]'), needs.desktop.result) && github.run_attempt < 10 }}
+    # always(), not !cancelled(): a job no runner picked up counts as cancelled, and
+    # !cancelled() then skipped this job (v0.1.17-natron.18). The step only dispatches
+    # a retry for jobs with GitHub's "not acquired by Runner" annotation, so a run
+    # someone cancelled stays cancelled.
+    if: ${{ always() && contains(fromJSON('["failure", "cancelled"]'), needs.desktop.result) && github.run_attempt < 10 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
