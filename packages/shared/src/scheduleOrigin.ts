@@ -1,0 +1,22 @@
+/**
+ * Natron: a thread a scheduled task starts carries the task as its client origin, so every
+ * client can tell schedule runs apart from people's threads without a new column.
+ */
+const PREFIX = "schedule:";
+
+export const scheduleClientOrigin = (taskId: string, title: string) => ({
+  sessionId: `${PREFIX}${taskId}`,
+  label: title,
+});
+
+/** The scheduled task id behind a client origin, or null when a person started it. */
+export const scheduledTaskIdOfOrigin = (
+  origin: { readonly sessionId: string } | null | undefined,
+): string | null =>
+  origin != null && origin.sessionId.startsWith(PREFIX)
+    ? origin.sessionId.slice(PREFIX.length)
+    : null;
+
+/** How tools and commits name who asked: the person's label, or "schedule: <task title>". */
+export const requesterLabel = (origin: { readonly sessionId: string; readonly label: string }) =>
+  scheduledTaskIdOfOrigin(origin) === null ? origin.label : `schedule: ${origin.label}`;

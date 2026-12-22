@@ -34,6 +34,10 @@
       "types": "./src/authScopeOptions.ts",
       "import": "./src/authScopeOptions.ts"
     },
+    "./scheduleOrigin": {
+      "types": "./src/scheduleOrigin.ts",
+      "import": "./src/scheduleOrigin.ts"
+    },
     "./orchestrationV2ThreadError": {
       "types": "./src/orchestrationV2ThreadError.ts",
       "import": "./src/orchestrationV2ThreadError.ts"

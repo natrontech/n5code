@@ -40,6 +40,7 @@ import * as Effect from "effect/Effect";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Exit from "effect/Exit";
 import * as FiberMap from "effect/FiberMap";
@@ -1591,6 +1592,7 @@ export const layer = Layer.effect(
                       },
                       createdBy: active.createdBy,
                       creationSource: active.creationSource,
+                      createdByClient: scheduleClientOrigin(active.id, active.title),
                     }),
                   ),
                   Effect.map((launched) => launched.threadId),
