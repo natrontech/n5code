@@ -9750,12 +9750,8 @@
   "d951cb8c12ccd52e": "プログラムから開く…",
   "88c91fd12cf0f7d7": "エディターを選択",
   "cdda050d769e26c1": "スレッドの詳細パネルの切り替え",
-  "635f510f4af6bde9": ["スレッドの詳細の切り替え (", ["shortcut"], ")"],
-  "5dbd0ec36daececc": "スレッドの詳細の切り替え",
-  "767a05d136c8f38e": ["ターミナルドロワーの切り替え (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "ターミナルドロワーの切り替え",
   "69605e01d600b453": "ターミナルドロワーを利用できません",
-  "c8931991393ed6ef": ["右パネルの切り替え (", ["shortcut"], ")"],
   "b2ee4206eda4da66": "右パネルの切り替え",
   "43d344f85cc9b2ba": "右パネルを利用できません",
   "38e8614f6df6aa4e": "パネルのサイズを戻す",
@@ -21293,26 +21289,6 @@
   "6bbf019322d4310a": "上限 $0",
   "809a44f7d19a7a67": "使用量を管理",
   "a00e74aaa421c524": "残り",
-  "79dc57b3b1a40f91": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        "↻ +",
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    },
-    " ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "後"
-  ],
   "8bd6f07136317c8f": "選択した環境には、サブスクリプションの上限を報告するプロバイダーがありません。",
   "2bebb2c9c65ced7b": "T3 Code では ChatGPT 接続の上限を表示できません。使用量は ChatGPT で確認するか、Codex CLI のサブスクリプションログインを使用するとここに上限が表示されます。",
   "d57eef71f53204b9": "コスト",
@@ -22956,8 +22932,6 @@
   "0d78cc9fc056d923": "Everyone",
   "a85f2331ee63bf40": "You",
   "21b38ea55516f2c4": "Schedules",
-  "5a65d3aee17ef807": [["name"], ": ", ["count"], " working"],
-  "8b5bb6a4c4581bcf": [["name"], ": online"],
   "7e929a3d4000ea4b": [["count"], " more people"],
   "8b11cc77dff99450": [["person"], " has no open threads"],
   "8c16d553818e4af6": [["person"], " has not run anything lately."],
@@ -22982,5 +22956,35 @@
   "3a6e8c135230882c": ["Context ", ["used"], "% used, and limits"],
   "0983706918c2bc82": "Context shows after the first reply.",
   "ea9e8225280d34db": "Everyone on this box shares these limits.",
-  "4c914e8ba869afdd": "Context is what the agent still remembers of this thread."
+  "4c914e8ba869afdd": "Context is what the agent still remembers of this thread.",
+  "6fa7d4536949e0d3": ["Show the Claude limits of ", ["machine"]],
+  "103f79ed2acf8e95": [
+    ["machine"],
+    " runs Claude on a long-lived token, which cannot read the plan's limits. Sign in once with the Claude account this machine uses, not your own. Threads keep running on the token."
+  ],
+  "0a8a5774cab0efbb": ["Weekly, ", ["model"], " only"],
+  "c6c24afef2720072": "Starts with the next message",
+  "ce7c176d5391e205": ["Who sees this thread, connectors and limits (", ["shortcut"], ")"],
+  "ca41b00d09f0433d": "Who sees this thread, connectors and limits",
+  "4ce5d9a2d35432c3": ["Terminal on this thread's machine (", ["shortcut"], ")"],
+  "2b0cb2081f81d6bb": "Terminal on this thread's machine",
+  "e9a4a71b0c6b31a2": ["Changes, files and browser (", ["shortcut"], ")"],
+  "0f34caff308d02bb": "Changes, files and browser",
+  "69d23bce221998a7": "Run this again by itself, every day or at any time you set",
+  "d8b14dd3cf80c1e1": "Repeat",
+  "531270d0e58c3006": "Hide this thread until later",
+  "5dbea48d7b37a809": "Put this thread back into the list",
+  "ac3590f1d62b9c5c": "Done: move this thread to Settled at the bottom of the sidebar",
+  "b700919b0b439148": "Online",
+  "32c08afd995796aa": "Search people...",
+  "338145c72259b77a": "Nobody by that name.",
+  "b9cfa92ea809bb58": "At this pace it runs out before it resets.",
+  "938488b7317453d7": "Runs around the clock. Everyone on this box sees it.",
+  "21586fb6636cdf12": "Only you see it. It runs while N5 Code is open and this computer is awake, and skips a set time it missed.",
+  "ae7e035315fa75b9": "Couldn't save the picture on every box",
+  "dd7c1181e5734532": "Can't read this picture",
+  "85900f0b2d7425bf": "Choose a PNG, JPEG or WebP image.",
+  "d7c9723cfff3b7f7": "Your picture",
+  "2b623ffb96c14e39": "Add picture",
+  "4acd93cb93f867b6": "Change picture"
 }

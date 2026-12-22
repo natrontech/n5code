@@ -456,7 +456,7 @@ function deriveSidebarReorderKeys(input: {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly activeThreads: readonly EnvironmentThreadShell[];
   readonly visibleThreads: readonly EnvironmentThreadShell[];
-  readonly workingShelfEnabled: boolean;
+  readonly inboxOrder: boolean;
   readonly inboxReturnAt: (thread: EnvironmentThreadShell) => number | undefined;
   readonly draggableThreadKeys: ReadonlySet<string>;
   readonly threadByKey: ReadonlyMap<string, EnvironmentThreadShell>;
@@ -477,7 +477,7 @@ function deriveSidebarReorderKeys(input: {
   );
   for (const [thread, key] of activeSortKeys(
     input.activeThreads,
-    input.workingShelfEnabled ? inboxActiveOrder(input.inboxReturnAt) : undefined,
+    input.inboxOrder ? inboxActiveOrder(input.inboxReturnAt) : undefined,
     input.visibleThreads,
   )) {
     activeKeysById.set(threadShellKey(thread), key);
@@ -689,7 +689,6 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
-    workingShelfEnabled,
     threads,
     searchableThreads:
       optimisticDrop === null
@@ -752,16 +751,18 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
   } = input;
   const preciseNow = new Date().toISOString();
-  const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
+  // Natron: without a Working section a thread keeps its place while it works and still comes to the
+  // top when it needs you, so a message no longer sends its row down the list and back.
+  const inboxObservation = inboxReturns.observe(sortActiveBySend ? null : threads);
   // Availability gates dragging only; sorting stays consistent across clients.
   const partition = partitionThreadList({
     threads,
     now: preciseNow,
     scopedProjectKeys,
     delegatedUnderParent,
-    workingShelfEnabled,
+    workingShelfEnabled: !sortActiveBySend,
     sortActiveBySend,
-    isWorking: inboxObservation.isWorking,
+    isWorking: workingShelfEnabled ? inboxObservation.isWorking : () => false,
     inboxReturnAt: inboxObservation.returnedAt,
     overrideThread:
       optimisticDrop === null
@@ -1470,7 +1471,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledThreads,
     visibleThreads,
     inboxReturnAt,
-    workingShelfEnabled,
     snoozeNow,
     searchableThreads,
     settledVisibleCount,
@@ -2634,7 +2634,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     threads: listedThreads,
     activeThreads,
     visibleThreads,
-    workingShelfEnabled,
+    inboxOrder: projectFolders === null,
     inboxReturnAt,
     draggableThreadKeys,
     threadByKey,

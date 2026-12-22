@@ -121,6 +121,7 @@ import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
 import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
 import { ScheduleLastRuns } from "~/components/schedules/ScheduleLastRuns";
+import { ScheduleReach } from "~/components/schedules/ScheduleReach";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
@@ -704,6 +705,7 @@ function ScheduledTaskEnvironmentList({
                     secondary={secondary}
                   />
                 }
+                below={<ScheduleReach environmentId={environment.environmentId} />}
               >
                 <ConnectionStatusDot
                   dotClassName={connectionPhaseDotClassName(environment.connection.phase)}
@@ -817,6 +819,7 @@ function ScheduledTaskEnvironmentSection({
   const linkedTask = tasks?.find((task) => task.id === taskId);
   return (
     <>
+      <ScheduleReach environmentId={environment.environmentId} className="px-3 pb-3" />
       <SettingsSection
         title={environment.label}
         hideTitle
@@ -2042,6 +2045,7 @@ function ScheduledTaskEditorForm({
               </SelectPopup>
             </Select>
           </Field>
+          <ScheduleReach environmentId={environmentId} />
           {tasksQuery.error ? (
             <p className="text-sm text-destructive" role="status">
               {tasksQuery.error}

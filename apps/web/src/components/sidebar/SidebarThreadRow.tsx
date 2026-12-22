@@ -1720,7 +1720,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
           >
             {scheduledTaskIdOfOrigin(thread.createdByClient) === null ? (
-              <PersonMark label={startedByLabel} className="size-4 text-2xs" />
+              <PersonMark label={startedByLabel} small />
             ) : (
               <CalendarClockIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
             )}

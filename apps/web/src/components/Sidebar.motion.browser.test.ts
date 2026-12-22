@@ -33,4 +33,33 @@ describe("sidebar list motion", () => {
     expect(viewport.scrollTop).toBe(0);
     motion.dispose();
   });
+
+  it("fades a row that overtakes others and slides the ones it passes", async () => {
+    await using screen = await render(null);
+    const list = document.createElement("ul");
+    list.style.cssText = "position: relative; margin: 0";
+    const rows = [0, 1, 2, 3].map((index) => {
+      const row = document.createElement("li");
+      row.style.height = "40px";
+      row.textContent = `Row ${index}`;
+      list.append(row);
+      return row;
+    });
+    screen.container.append(list);
+    const motion = createSidebarListMotion(list);
+    motion.update(true);
+
+    list.prepend(rows[3]!);
+    motion.update(true);
+
+    const moved = (row: HTMLElement) =>
+      row.getAnimations().flatMap((animation) => {
+        const effect = animation.effect;
+        return effect instanceof KeyframeEffect ? Object.keys(effect.getKeyframes()[0]!) : [];
+      });
+    expect(moved(rows[3]!)).toContain("opacity");
+    expect(moved(rows[0]!)).toContain("transform");
+    expect(moved(rows[0]!)).not.toContain("opacity");
+    motion.dispose();
+  });
 });

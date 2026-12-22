@@ -31,6 +31,7 @@ import {
 } from "../../orchestration-v2/Adapters/ClaudeAdapterSupport.ts";
 import { ProviderDriverError } from "../Errors.ts";
 import { claudeUsageReader } from "./claudeUsage.ts";
+import { claudeLimitsSignIn, withClaudeLimits } from "../claudeLimitsSignIn.ts";
 import { makeClaudeScopedLimitNames, recordClaudeUsageResponse } from "../claudeUsageLimits.ts";
 import * as ClaudeResetCredits from "../claudeResetCredits.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
@@ -236,6 +237,24 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         allowed ? ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath) : Effect.undefined,
       ),
     );
+    // Natron: with a setup token, the limits come from a sign-in of their own, once there is one.
+    const limitsSignIn = claudeLimitsSignIn(processEnv, configDir);
+    const probeLimits =
+      limitsSignIn === undefined
+        ? Effect.undefined
+        : fileSystem.exists(limitsSignIn.directory).pipe(
+            Effect.flatMap((exists) =>
+              exists
+                ? probeClaudeCapabilities(
+                    { ...effectiveConfig, homePath: "" },
+                    limitsSignIn.environment,
+                    stateDir,
+                    "usageOnly",
+                  )
+                : Effect.undefined,
+            ),
+            Effect.orElseSucceed(() => undefined),
+          );
     // Per-instance capabilities cache: keyed on binary + resolved HOME so
     // account-specific probes never share auth metadata across instances.
     // A transient miss may reuse the last account once, but its usage windows keep their age.
@@ -243,6 +262,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     const capabilitiesProbeCache = yield* Cache.makeWith(
       () =>
         probeClaudeCapabilities(effectiveConfig, processEnv, stateDir).pipe(
+          Effect.zipWith(probeLimits, withClaudeLimits, { concurrent: true }),
           Effect.zipWith(readOrganizationId, (capabilities, workspaceId) => ({
             _tag: "fresh" as const,
             capabilities:
@@ -350,7 +370,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         processEnv,
         stateDir,
         "usageOnly",
-      ).pipe(Effect.result);
+      ).pipe(Effect.zipWith(probeLimits, withClaudeLimits, { concurrent: true }), Effect.result);
       if (probed._tag === "Failure") {
         return makeUnavailableUsageLimits({ checkedAt, reason: "probeFailed" });
       }
@@ -447,16 +467,29 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     );
     readCurrentSnapshot = snapshot.getSnapshot;
 
-    const auth = yield* makeClaudeAuth({
+    const signIn = yield* makeClaudeAuth({
       instanceId,
-      credentialKey: continuationGroupKey,
+      credentialKey: limitsSignIn?.directory ?? continuationGroupKey,
       binaryPath: effectiveConfig.binaryPath,
-      environment: yield* makeClaudeEnvironment(effectiveConfig, processEnv),
+      environment:
+        limitsSignIn?.environment ?? (yield* makeClaudeEnvironment(effectiveConfig, processEnv)),
       onChanged: Cache.invalidateAll(capabilitiesProbeCache).pipe(
         Effect.andThen(snapshot.refresh),
         Effect.ignore,
       ),
     });
+
+    // Natron: no thread runs on the limits' sign-in, so changing it must not stop any. A tunnel
+    // makes a box look like the browser's own machine, so it always gets the page with a code.
+    const auth: typeof signIn =
+      limitsSignIn === undefined
+        ? signIn
+        : {
+            ...signIn,
+            start: (owner, _stopSessions, methodId, returnUrl) =>
+              signIn.start(owner, Effect.void, methodId, returnUrl, "client"),
+            logout: () => signIn.logout(Effect.void),
+          };
 
     // Same rules as Codex: serialised on the config directory that holds the
     // login, one request id kept until Claude answers (a cooldown or rate

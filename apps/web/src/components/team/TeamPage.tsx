@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { pressureCauses, useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import { OwnPicture } from "~/components/team/OwnPicture";
 import { PersonMark } from "~/components/team/PersonMark";
 import { ThreadLine } from "~/components/team/ThreadLine";
 import type { Person } from "~/components/team/teamPeople";
@@ -241,6 +242,7 @@ function PersonRow(props: {
           ) : null}
           <span className="truncate text-xs text-muted-foreground">{where.join(" · ")}</span>
         </span>
+        {person.you ? <OwnPicture name={person.name} /> : null}
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
           {person.online ? (
             <T>Online</T>

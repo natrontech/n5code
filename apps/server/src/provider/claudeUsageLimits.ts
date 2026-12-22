@@ -18,7 +18,7 @@ import {
 } from "@t3tools/provider-core/server/usageLimits";
 
 const SETUP_TOKEN_NOTICE =
-  "Claude is signed in with a long-lived token, which cannot read the plan's limits.";
+  "This machine runs Claude on a long-lived token. Sign in once more to see the plan's limits.";
 const SESSION_MINS = 5 * 60;
 const WEEK_MINS = 7 * 24 * 60;
 
@@ -179,13 +179,18 @@ export function claudeUsageResponseToLimits(input: {
 }): { readonly limits: ServerProviderUsageLimits; readonly names: ClaudeScopedLimitNames } {
   const { response, checkedAt } = input;
   if (!response.rate_limits_available || !response.rate_limits) {
+    const limits = makeUnavailableUsageLimits({
+      checkedAt,
+      reason: response.rate_limits_available ? "probeFailed" : "unsupported",
+    });
+    // "probeFailed" keeps the windows a running turn streams.
+    const unavailable = {
+      reason: "probeFailed",
+      message: SETUP_TOKEN_NOTICE,
+      signIn: true,
+    } as const;
     return {
-      limits: makeUnavailableUsageLimits({
-        checkedAt,
-        // "probeFailed" keeps the windows a running turn streams.
-        reason: input.setupToken || response.rate_limits_available ? "probeFailed" : "unsupported",
-        ...(input.setupToken ? { message: SETUP_TOKEN_NOTICE } : {}),
-      }),
+      limits: input.setupToken ? { ...limits, unavailable } : limits,
       names: { overageIncluded: undefined },
     };
   }

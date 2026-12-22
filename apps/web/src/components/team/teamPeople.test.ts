@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { collectPeople, type PersonSession, type PersonThread } from "./teamPeople";
+import { collectPeople, initialsOf, type PersonSession, type PersonThread } from "./teamPeople";
 
 const session = (name: string, patch: Partial<PersonSession> = {}): PersonSession => ({
   name,
@@ -58,5 +58,17 @@ describe("collectPeople", () => {
 
   it("ignores finished threads nobody is recorded for", () => {
     expect(collectPeople([], [thread("", 90)], 50)).toEqual([]);
+  });
+});
+
+describe("initialsOf", () => {
+  it.each([
+    ["personb", "P"],
+    ["Person B", "PB"],
+    ["person.b", "PB"],
+    ["Person de la Côte", "PC"],
+    ["", ""],
+  ])("shortens %s to %s", (name, initials) => {
+    expect(initialsOf(name)).toBe(initials);
   });
 });
