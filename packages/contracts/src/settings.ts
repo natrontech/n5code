@@ -444,7 +444,8 @@ export const ClientSettingsSchema = Schema.Struct({
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
   ),
-  usageLimitsShowUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // Natron: limits fill up as they are used, like the context next to them and Claude's own page.
+  usageLimitsShowUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   effortDisplay: EffortDisplay.pipe(Schema.withDecodingDefault(Effect.succeed("label" as const))),
   loadBalancingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   loadBalancingWeights: LoadBalancingWeights.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
@@ -604,7 +605,10 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // When `sidebarRowLayout` last changed here or by an agent; only newer agent sets apply.
   sidebarRowLayoutSetAt: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
-  sidebarWorkingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Natron: off, so a thread stays where it is while it works.
+  sidebarWorkingShelfEnabled: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   sidebarThreadGroupTint: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE)),
@@ -1476,6 +1480,12 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
+/** Natron: an image small enough to travel with the settings; every client shows it as is. */
+const PersonPicture = Schema.String.check(
+  Schema.isPattern(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/),
+  Schema.isMaxLength(40_000),
+);
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1754,6 +1764,11 @@ export const ServerSettings = Schema.Struct({
   ),
 
   usageModelAliases: Schema.Record(TrimmedNonEmptyString, TrimmedNonEmptyString).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+
+  /** Natron: small pictures people chose for themselves, by the name they paired with. */
+  peoplePictures: Schema.Record(TrimmedNonEmptyString, PersonPicture).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
 
@@ -2477,6 +2492,9 @@ export const ServerSettingsPatch = Schema.Struct({
 
   usageModelAliases: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, Schema.NullOr(TrimmedNonEmptyString)),
+  ),
+  peoplePictures: Schema.optionalKey(
+    Schema.Record(TrimmedNonEmptyString, Schema.NullOr(PersonPicture)),
   ),
   /**
    * Each entry replaces one server; `null` removes it. A sensitive variable

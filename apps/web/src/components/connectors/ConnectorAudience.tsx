@@ -135,11 +135,7 @@ export function ConnectorAudience(props: {
         ) : (
           <span aria-hidden className="flex -space-x-1">
             {people.slice(0, SHOWN_PEOPLE).map((person) => (
-              <PersonMark
-                key={person}
-                label={person}
-                className="size-4 text-2xs ring-1 ring-background"
-              />
+              <PersonMark key={person} label={person} small className="ring-1 ring-background" />
             ))}
           </span>
         )}
@@ -153,7 +149,7 @@ export function ConnectorAudience(props: {
       {owner === undefined ? (
         <UsersIcon aria-hidden className="mx-0.5 size-3" />
       ) : (
-        <PersonMark label={owner} className="size-4 text-2xs" />
+        <PersonMark label={owner} small />
       )}
       {owner === undefined
         ? gt({ context: "who can use a connector" })`Everyone`

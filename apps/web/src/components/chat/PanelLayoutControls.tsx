@@ -1,7 +1,7 @@
 import {
-  PanelBottomIcon,
+  InfoIcon,
   PanelRightIcon,
-  SquareMenuIcon,
+  SquareTerminalIcon,
   Maximize2Icon,
   Minimize2Icon,
 } from "lucide-react";
@@ -73,7 +73,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       variant="ghost"
       size="sm"
     >
-      <SquareMenuIcon className="size-4" />
+      <InfoIcon className="size-4" />
     </Toggle>
   );
   const threadPanelControl = (
@@ -81,8 +81,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       render={<span className="flex shrink-0" data-thread-panel-toggle />}
       label={
         threadPanelShortcutLabel
-          ? gt`Toggle thread details (${{ shortcut: threadPanelShortcutLabel }})`
-          : gt`Toggle thread details`
+          ? gt`Who sees this thread, connectors and limits (${{ shortcut: threadPanelShortcutLabel }})`
+          : gt`Who sees this thread, connectors and limits`
       }
       side="bottom"
     >
@@ -106,8 +106,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
           label={
             terminalAvailable
               ? terminalShortcutLabel
-                ? gt`Toggle terminal drawer (${{ shortcut: terminalShortcutLabel }})`
-                : gt`Toggle terminal drawer`
+                ? gt`Terminal on this thread's machine (${{ shortcut: terminalShortcutLabel }})`
+                : gt`Terminal on this thread's machine`
               : gt`Terminal drawer is unavailable`
           }
           side="bottom"
@@ -123,7 +123,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             size="sm"
             disabled={!terminalAvailable}
           >
-            <PanelBottomIcon className="size-4" />
+            <SquareTerminalIcon className="size-4" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}
@@ -133,8 +133,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
           label={
             rightPanelAvailable
               ? rightPanelShortcutLabel
-                ? gt`Toggle right panel (${{ shortcut: rightPanelShortcutLabel }})`
-                : gt`Toggle right panel`
+                ? gt`Changes, files and browser (${{ shortcut: rightPanelShortcutLabel }})`
+                : gt`Changes, files and browser`
               : (rightPanelUnavailableLabel ?? gt`Right panel is unavailable`)
           }
           side="bottom"

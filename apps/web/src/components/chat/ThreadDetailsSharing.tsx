@@ -62,7 +62,7 @@ export function ThreadDetailsSharing(props: {
             {other !== null && scheduledTaskIdOfOrigin(other) !== null ? (
               <CalendarClockIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
             ) : (
-              <PersonMark label={origin.label} className="size-4 text-2xs" />
+              <PersonMark label={origin.label} small />
             )}
             <span className="truncate">
               {other === null

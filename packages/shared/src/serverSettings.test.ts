@@ -572,6 +572,25 @@ describe("serverSettings helpers", () => {
   });
 });
 
+describe("peoplePictures", () => {
+  it("changes one person's picture and leaves the others", () => {
+    const patch = (peoplePictures: Record<string, string | null>) =>
+      Schema.decodeUnknownSync(ServerSettingsPatch)({ peoplePictures });
+    const both = applyServerSettingsPatch(
+      applyServerSettingsPatch(
+        DEFAULT_SERVER_SETTINGS,
+        patch({ "Person B": "data:image/webp;base64,AAAA" }),
+      ),
+      patch({ "Person C": "data:image/webp;base64,BBBB" }),
+    );
+    expect(Object.keys(both.peoplePictures)).toEqual(["Person B", "Person C"]);
+    expect(applyServerSettingsPatch(both, patch({ "Person B": null })).peoplePictures).toEqual({
+      "Person C": "data:image/webp;base64,BBBB",
+    });
+    expect(() => patch({ "Person B": "https://example.com/me.png" })).toThrow();
+  });
+});
+
 describe("worktreesDirectory", () => {
   it("remembers previous custom locations so their worktrees stay managed", () => {
     const first = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { worktreesDirectory: "/a" });

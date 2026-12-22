@@ -3,11 +3,13 @@ import {
   type EnvironmentId,
   type ServerProvider,
 } from "@t3tools/contracts";
-import type { LimitPresentations } from "@t3tools/shared/usageLimits";
-import { useGT } from "gt-react";
+import type { LimitAccount, LimitPresentations } from "@t3tools/shared/usageLimits";
+import { groupBy } from "effect/Array";
+import { T, useGT } from "gt-react";
 
 import { ProviderAuthenticationSection } from "~/components/settings/ProviderAuthenticationSection";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import { useIsShared } from "~/state/n5";
 import { useEnvironmentScope } from "~/state/session";
 
 interface SignIn {
@@ -33,6 +35,22 @@ export function splitLimitsSignIns(presentations: LimitPresentations) {
     others.set(environmentId, { ...presentation, serverConfig: { ...config, providers } });
   }
   return { signIns, others };
+}
+
+/** Natron: a box's plan and a laptop's own are not one allowance, so each machine keeps its own. */
+export const limitsByMachine = (accounts: readonly LimitAccount[]) =>
+  Object.values(
+    groupBy(accounts, ({ environments }) =>
+      environments.map(({ environmentId }) => environmentId).join(),
+    ),
+  );
+
+export function SharedLimitsNote(props: { readonly environmentId: EnvironmentId }) {
+  return useIsShared(props.environmentId) ? (
+    <p className="text-xs text-muted-foreground">
+      <T>Everyone on this box shares these limits.</T>
+    </p>
+  ) : null;
 }
 
 /**

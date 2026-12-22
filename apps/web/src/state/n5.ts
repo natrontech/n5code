@@ -20,7 +20,7 @@ import { authEnvironment } from "./auth";
 import { useQuietThreadShells } from "./entities";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
-import { serverEnvironment } from "./server";
+import { environmentServerConfigsAtom, serverEnvironment } from "./server";
 import { useEnvironmentSessionId, useOwnSessionIds } from "./session";
 
 // Natron: what the team pages and the sidebar counts read, shared so each stream opens once.
@@ -150,6 +150,29 @@ export const useIsShared = (environmentId: EnvironmentId) =>
 /** The name this person paired with on an environment, or null for a browser without one. */
 export const useOwnName = (environmentId: EnvironmentId) =>
   useAtomValue(ownNameAtom(environmentId));
+
+const picturesAtom = Atom.make(
+  (get) =>
+    new Map(
+      [...get(environmentServerConfigsAtom).values()].flatMap(({ settings }) =>
+        Object.entries(settings.peoplePictures),
+      ),
+    ),
+).pipe(Atom.withLabel("web-n5-people-pictures"));
+
+/** The picture a person chose on any connected box. */
+export const usePersonPicture = (name: string) =>
+  useAtomValue(picturesAtom, (pictures) => pictures.get(name));
+
+/** Where this person has a name, with it: every place that shows them to others. */
+export function useOwnNames(): { environmentId: EnvironmentId; name: string }[] {
+  const ids = useConnectedEnvironmentIds();
+  const names = useAtomValue(ownNamesAtom(environmentIdsKey(ids)));
+  return ids.flatMap((environmentId, index) => {
+    const name = names[index];
+    return name ? [{ environmentId, name }] : [];
+  });
+}
 
 /** The name this person paired with on a box, or null where every signed-in account is theirs. */
 export function useBoxName(): string | null {

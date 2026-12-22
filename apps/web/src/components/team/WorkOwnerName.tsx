@@ -12,7 +12,7 @@ function WorkOwnerName({ label, kind }: WorkOwner) {
       {kind === "schedule" ? (
         <CalendarClockIcon aria-hidden className="size-3.5 shrink-0" />
       ) : (
-        <PersonMark label={label} className="size-3.5 text-3xs" />
+        <PersonMark label={label} small />
       )}
       <span className="truncate">{label}</span>
     </span>

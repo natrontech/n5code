@@ -72,3 +72,10 @@ export function collectPeople<T>(
         right.seenAt - left.seenAt,
     );
 }
+
+/** "Person B" and "person.b" are PB; a name of one word is its first letter. */
+export function initialsOf(name: string): string {
+  const words = name.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const ends = words.length > 1 ? [words[0], words.at(-1)] : words;
+  return ends.map((word) => word?.charAt(0).toUpperCase()).join("");
+}

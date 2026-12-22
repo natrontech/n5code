@@ -1,4 +1,4 @@
-const motionTiming = { duration: 150, easing: "ease-out" };
+const motionTiming = { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 const rowTravel = (height: number) => Math.min(height, 40);
 // Fades clone removed rows and animate clones and entries; intervening layout reads force reflows.
 const MAX_FADED_ROWS_PER_UPDATE = 40;
@@ -189,6 +189,16 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
       const crossed = new Set<HTMLElement>();
       let fadeCount = 0;
       if (positions !== null) {
+        // Natron: a row that overtakes others fades too; sliding it would draw its text over theirs.
+        const stayed = [...positions.keys()].filter((node) => next.has(node));
+        const places = new Map(stayed.map((node, place) => [node, place]));
+        let place = 0;
+        for (const node of next.keys()) {
+          const previousPlace = places.get(node);
+          if (previousPlace === undefined) continue;
+          if (Math.abs(previousPlace - place) > 1) crossed.add(node);
+          place++;
+        }
         for (const [node, position] of positions) {
           const nextPosition = next.get(node);
           if (nextPosition !== undefined && crossesWorking(position, nextPosition)) {

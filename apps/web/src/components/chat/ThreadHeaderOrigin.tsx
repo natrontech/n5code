@@ -36,7 +36,7 @@ export function ThreadHeaderOrigin(props: {
       {starter === null ? null : (
         <span className="flex min-w-0 items-center gap-1">
           {scheduledTaskIdOfOrigin(starter) === null ? (
-            <PersonMark label={starter.label} className="size-4 text-2xs" />
+            <PersonMark label={starter.label} small />
           ) : (
             <CalendarClockIcon aria-hidden className="size-3 shrink-0" />
           )}
