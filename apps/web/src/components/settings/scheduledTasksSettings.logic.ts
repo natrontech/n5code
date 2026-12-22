@@ -76,7 +76,11 @@ export function scheduleLabel(
     .filter((day) => day >= 0 && day <= 6)
     .toSorted((a, b) => a - b);
   const time = formatTimeOfDay(schedule.timeOfDay, timestampFormat);
-  const zone = scheduleTimeZoneLabel(timeZone, runAt);
+  // Natron: a box in the reader's own time zone needs no zone beside its times.
+  const zone =
+    timeZone === Intl.DateTimeFormat().resolvedOptions().timeZone
+      ? undefined
+      : scheduleTimeZoneLabel(timeZone, runAt);
   if (weekdays.length === 0 || weekdays.length === 7) {
     return zone === undefined
       ? resolve(msg`Daily at ${{ time }}`)

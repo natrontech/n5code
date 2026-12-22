@@ -23,6 +23,7 @@ import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { isElectron } from "~/env";
+import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
@@ -211,10 +212,20 @@ function PersonRow(props: {
               <T>You</T>
             </span>
           ) : null}
-          <span className="truncate text-xs text-muted-foreground">{where.join(" · ")}</span>
+          <span
+            className={cn("truncate text-xs text-muted-foreground", person.you && "max-sm:hidden")}
+          >
+            {where.join(" · ")}
+          </span>
         </span>
         {person.you ? <OwnPicture name={person.name} /> : null}
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        <span
+          className={cn(
+            "shrink-0 text-xs text-muted-foreground tabular-nums",
+            // The green dot says it where your own row needs the room for your name.
+            person.you && "max-sm:sr-only",
+          )}
+        >
           {person.online ? (
             <T>Online</T>
           ) : person.seenAt > 0 ? (

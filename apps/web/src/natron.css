@@ -142,3 +142,13 @@
     }
   }
 }
+
+/* A small control stays at the end of its row on a phone; it needs no row of its own. */
+[data-n5-inline] > div {
+  flex-direction: row;
+  align-items: center;
+
+  > div:last-child {
+    width: auto;
+  }
+}

@@ -98,6 +98,7 @@ function CodeHostRow(props: {
   const host = Option.getOrNull(item.auth.host);
   return (
     <SettingsRow
+      data-n5-inline
       title={<HostName kind={item.kind} label={item.label} />}
       description={
         signedIn ? (

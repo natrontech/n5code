@@ -42,7 +42,11 @@ import { formatBytes } from "~/lib/formatBytes";
 import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { readProjects, useQuietThreadShells } from "~/state/entities";
-import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
+import {
+  type EnvironmentPresentation,
+  useEnvironments,
+  usePrimaryEnvironmentId,
+} from "~/state/environments";
 import { countThreads, useSidebarThreadOwner, useStarterName } from "~/state/n5";
 import { environmentHostPressureAtom } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
@@ -169,6 +173,7 @@ function BoxCard(props: {
   const people = useTeamPeople().filter((person) => person.boxes.includes(environment.label));
   const counts = countThreads(props.threads);
   const version = environment.serverConfig?.environment.serverVersion ?? null;
+  const isPrimary = usePrimaryEnvironmentId() === environmentId;
 
   return (
     <SettingsGroup>
@@ -243,7 +248,9 @@ function BoxCard(props: {
         {version ? (
           <span className="me-auto truncate text-muted-foreground">
             {gt`Version`} {version}
-            {version === APP_VERSION ? `, ${gt`same as your app`}` : null}
+            {version === APP_VERSION ? (
+              <span className="max-sm:hidden">, {gt`same as your app`}</span>
+            ) : null}
           </span>
         ) : (
           <span className="me-auto" />
@@ -258,7 +265,8 @@ function BoxCard(props: {
           </Link>
         ) : null}
         <Link
-          to="/settings/connections"
+          // The box this page comes from has its own settings; the others are saved connections.
+          to={isPrimary ? "/settings/access" : "/settings/connections"}
           className="rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {gt`Settings`}

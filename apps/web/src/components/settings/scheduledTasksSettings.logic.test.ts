@@ -17,6 +17,7 @@ import {
   changeDraftProject,
   matchesScheduledTaskScope,
   scheduleFromDraft,
+  scheduleLabel,
   taskToDraft,
 } from "./scheduledTasksSettings.logic";
 
@@ -146,6 +147,16 @@ describe("fixed-time scheduled tasks", () => {
     expect(scheduleFromDraft(draft)).toEqual({ type: "fixed_time", timeOfDay: "14:30" });
     // A native time input reports "" when it is cleared or only partly filled.
     expect(scheduleFromDraft({ ...draft, timeOfDay: "" })).toBeNull();
+  });
+
+  it("names the time zone only when it is not the reader's own", () => {
+    const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const label = (timeZone: string) =>
+      scheduleLabel({ type: "fixed_time", timeOfDay: "09:00" }, "24-hour", timeZone);
+    expect(label(own)).toBe(label("not a zone"));
+    expect(label(own === "Asia/Tokyo" ? "Europe/Zurich" : "Asia/Tokyo")).toContain(
+      `${label(own)} `,
+    );
   });
 });
 

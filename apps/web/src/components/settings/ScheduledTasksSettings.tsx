@@ -1044,6 +1044,7 @@ function ScheduledTaskRow({
   };
   return (
     <SettingsRow
+      data-n5-inline
       title={
         <button
           type="button"
