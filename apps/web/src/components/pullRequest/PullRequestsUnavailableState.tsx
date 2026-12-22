@@ -5,9 +5,12 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { T, useGT } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 
+import { CodeHostSignInButton, codeHostToSignIn } from "../connectors/CodeHostSignIn";
 import { Button } from "../ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { PullRequestGlyph } from "./pullRequestIcons";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { useEnvironments } from "~/state/environments";
 
 export function PullRequestsUnavailableState({
   title,
@@ -16,12 +19,15 @@ export function PullRequestsUnavailableState({
   refreshing = false,
   host,
   settingsEnvironmentId,
+  signIn,
 }: {
   title?: string;
   error: string;
   onRetry?: () => void;
   refreshing?: boolean;
   settingsEnvironmentId?: EnvironmentId;
+  /** Natron: the host this environment has no account on yet. */
+  signIn?: string | undefined;
   host?: {
     readonly url: string;
     readonly openLabel: string;
@@ -30,18 +36,33 @@ export function PullRequestsUnavailableState({
 }) {
   const gt = useGT();
   const openLink = useOpenLink(host?.threadRef);
+  const { environments } = useEnvironments();
+  const signInHost = codeHostToSignIn(signIn);
+  const machine = environments.find((it) => it.environmentId === settingsEnvironmentId)?.label;
   return (
     <Empty className="scrollbar-gutter-both min-h-0 justify-center-safe overflow-y-auto [&>*]:shrink-0">
       <EmptyMedia variant="icon">
         <PullRequestGlyph.pullRequest />
       </EmptyMedia>
       <EmptyHeader>
-        <EmptyTitle>{title ?? gt`Could not load pull requests`}</EmptyTitle>
-        <EmptyDescription>{error}</EmptyDescription>
+        <EmptyTitle>
+          {signInHost && machine
+            ? gt`${{ machine }} has no ${{ host: sourceControlClients.get(signInHost).label }} account yet`
+            : (title ?? gt`Could not load pull requests`)}
+        </EmptyTitle>
+        <EmptyDescription>
+          {signInHost ? gt`Sign in once to see its pull requests and issues here.` : error}
+        </EmptyDescription>
       </EmptyHeader>
       {onRetry || host || settingsEnvironmentId ? (
         <div className="flex flex-wrap justify-center gap-2">
-          {settingsEnvironmentId ? (
+          {settingsEnvironmentId && signInHost ? (
+            <CodeHostSignInButton
+              environmentId={settingsEnvironmentId}
+              kind={signInHost}
+              {...(onRetry ? { onSignedIn: onRetry } : {})}
+            />
+          ) : settingsEnvironmentId ? (
             <Button
               size="sm"
               variant="outline"

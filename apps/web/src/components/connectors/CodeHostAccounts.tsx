@@ -11,6 +11,7 @@ import { T, useGT, useMessages, Var } from "gt-react";
 import { sourceControlHostIcon } from "~/components/CommandPaletteAddProject";
 import { SettingsRow, SettingsSection } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
+import { CodeHostSignInButton, codeHostToSignIn } from "./CodeHostSignIn";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { useEnvironmentQuery } from "~/state/query";
 import { sourceControlEnvironment } from "~/state/sourceControl";
@@ -28,7 +29,7 @@ export function CodeHostAccounts(props: { readonly environmentId: EnvironmentId 
     sourceControlEnvironment.discovery({ environmentId: props.environmentId, input: {} }),
     useMessages(),
   );
-  // A sign-in happens in a terminal on the box, so coming back to the window asks again.
+  // Someone may have signed in from a terminal, so coming back to the window asks again.
   useLiveRefresh(
     () => {
       if (!discovery.isPending) discovery.refresh();
@@ -65,7 +66,12 @@ export function CodeHostAccounts(props: { readonly environmentId: EnvironmentId 
             description={<T>Checking…</T>}
           />
         ) : (
-          <CodeHostRow key={kind} environmentId={props.environmentId} item={item} />
+          <CodeHostRow
+            key={kind}
+            environmentId={props.environmentId}
+            item={item}
+            onSignedIn={discovery.refresh}
+          />
         ),
       )}
     </SettingsSection>
@@ -84,6 +90,7 @@ function HostName(props: { readonly kind: SourceControlProviderKind; readonly la
 function CodeHostRow(props: {
   readonly environmentId: EnvironmentId;
   readonly item: SourceControlProviderDiscoveryItem;
+  readonly onSignedIn: () => void;
 }) {
   const { item } = props;
   const signedIn = item.auth.status === "authenticated";
@@ -105,26 +112,29 @@ function CodeHostRow(props: {
             )}
             {host === null ? null : <span>· {host}</span>}
           </span>
-        ) : item.executable ? (
-          <T>
-            Not signed in. Run{" "}
-            <code>
-              <Var>{item.executable}</Var> auth login
-            </code>{" "}
-            in a terminal on this box.
-          </T>
         ) : (
           <T>Not signed in on this box.</T>
         )
       }
       control={
-        <Button
-          size="sm"
-          variant="outline"
-          render={<Link to="/settings/source-control" search={{ machine: props.environmentId }} />}
-        >
-          {signedIn ? <T>Manage</T> : <T>Set up</T>}
-        </Button>
+        !signedIn && codeHostToSignIn(item.kind) ? (
+          <CodeHostSignInButton
+            environmentId={props.environmentId}
+            kind={item.kind}
+            onSignedIn={props.onSignedIn}
+            inRow
+          />
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            render={
+              <Link to="/settings/source-control" search={{ machine: props.environmentId }} />
+            }
+          >
+            {signedIn ? <T>Manage</T> : <T>Set up</T>}
+          </Button>
+        )
       }
     />
   );

@@ -22894,13 +22894,6 @@
   "fec688d367048787": "Code and issues",
   "37c90e1332a5acfe": "Everyone's threads use these accounts. Pull requests and issues still show who asked for the work.",
   "9a27cd5ca80e0516": ["Signed in as ", { "i": 1, "v": "v" }],
-  "afd47d704a4f6abe": [
-    "Not signed in. Run",
-    " ",
-    { "t": "code", "i": 1, "c": [{ "i": 2, "v": "v" }, " auth login"] },
-    " ",
-    "in a terminal on this box."
-  ],
   "ed95399415e91886": "Not signed in on this box.",
   "9f90d63bcad3e2a7": "Manage",
   "ea42ccc7a14d154b": "It gives agents tools from another system.",
@@ -22940,7 +22933,6 @@
   "e90cb1dceb066105": "Only threads you start act as this account.",
   "98ddfcc513aff7e3": "Everyone's threads and schedules act as this account.",
   "3055e992af29db45": "Jira work items and Confluence pages",
-  "e81db0bcf9b7db82": "Issues, merge requests and pipelines",
   "53b33238ee2a82c2": "Dashboards, metrics and logs",
   "aeacfeb94f63afd7": "Pages and databases",
   "098081341dfbb286": "Issues, projects and cycles",
@@ -22950,5 +22942,18 @@
   "b487ce6a770bf9e1": "Sign in to use",
   "067419294a2048b6": ["Goes out as ", ["account"], ", who opened it and can't approve it"],
   "2ff1d1a0b6caa053": ["Goes out as ", ["account"]],
-  "c0413fd8de0c7ee7": "Reviews and comments on a box's pull requests then go out under your own login here."
+  "c0413fd8de0c7ee7": "Reviews and comments on a box's pull requests then go out under your own login here.",
+  "f31440c65604bdfe": ["Signed in to ", ["host"], " as ", ["account"]],
+  "a51e162b7406bebd": ["Sign in to ", ["host"]],
+  "d3da9fa09dc0adbc": "Getting a code…",
+  "e4565dc1b13d3bba": [
+    "Enter this code on ",
+    ["host"],
+    ". Signed in there as someone else? Copy the link and open it in a private window."
+  ],
+  "ce01a594cb4b61ac": ["Copy code and open ", ["host"]],
+  "9e46ebac7b2134cf": [["machine"], " has no ", ["host"], " account yet"],
+  "f108ee27a1f91cb8": "Sign in once to see its pull requests and issues here.",
+  "bac5c2fa71d9c343": "Merge requests and issues as yourself",
+  "a566f94a15d19c9e": "Every thread on this machine acts as this account. If others use it too, sign in with a shared account, not your own."
 }

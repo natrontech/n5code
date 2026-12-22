@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as SourceControlBuiltInDrivers from "./builtInDrivers.ts";
+import * as CliSignIn from "./CliSignIn.ts";
 
 /** Signs the server in to a forge through the forge's own app, and reads what its account did. */
 export class SourceControlSignIn extends Context.Service<
@@ -34,11 +35,23 @@ export class SourceControlSignIn extends Context.Service<
 
 const make = Effect.gen(function* () {
   const drivers = yield* SourceControlBuiltInDrivers.SourceControlDrivers;
+  const cli = yield* CliSignIn.make;
 
   const signInFor = Effect.fn("SourceControlSignIn.signInFor")(function* (
     input: SourceControlSignInInput,
   ) {
-    const signIn = (yield* drivers.get(input.provider))?.signIn;
+    const appSignIn = (yield* drivers.get(input.provider))?.signIn;
+    const signIn =
+      input.viaCli !== true
+        ? appSignIn
+        : {
+            start: () => cli.start(input),
+            wait: () =>
+              cli
+                .wait(input)
+                .pipe(Effect.tap(() => appSignIn?.forget?.(input.host) ?? Effect.void)),
+            cancel: () => cli.cancel(input),
+          };
     return yield* signIn === undefined
       ? Effect.fail(
           new SourceControlSignInError({
