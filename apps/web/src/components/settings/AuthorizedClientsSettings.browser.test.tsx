@@ -1,5 +1,6 @@
 import { RegistryContext } from "@effect/atom-react";
 import {
+  type AuthEnvironmentScope,
   AuthStandardClientScopes,
   EnvironmentId,
   managedCapabilityDenial,
@@ -21,6 +22,7 @@ const state = vi.hoisted(() => ({
   primaryEnvironmentId: null as string | null,
   policiesAtom: null as unknown,
   createPairingCredential: vi.fn(),
+  ownName: null as string | null,
 }));
 
 vi.mock(import("../../state/environments"), async (original) => ({
@@ -48,6 +50,10 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
   ...(await original()),
   useAtomCommand: (() => state.createPairingCredential) as never,
 }));
+vi.mock(import("../../state/n5"), async (original) => ({
+  ...(await original()),
+  useOwnName: (() => state.ownName) as never,
+}));
 vi.mock(import("~/state/session"), async (original) => ({
   ...(await original()),
   readEnvironmentScope: (() => true) as never,
@@ -67,7 +73,10 @@ function setup(policies: ReadonlyArray<readonly [EnvironmentId, ManagedPolicySum
   );
 }
 
-const renderHeader = (environmentId: EnvironmentId) =>
+const renderHeader = (
+  environmentId: EnvironmentId,
+  delegatableScopes: ReadonlyArray<AuthEnvironmentScope> = [],
+) =>
   render(
     <RegistryContext.Provider value={appAtomRegistry}>
       <AuthorizedClientsHeaderAction
@@ -76,7 +85,7 @@ const renderHeader = (environmentId: EnvironmentId) =>
         clientSessions={null}
         isRevokingOtherClients={false}
         onRevokeOtherClients={() => {}}
-        delegatableScopes={[]}
+        delegatableScopes={delegatableScopes}
       />
     </RegistryContext.Provider>,
   );
@@ -109,7 +118,7 @@ describe("AuthorizedClientsHeaderAction", () => {
       </RegistryContext.Provider>,
     );
     await screen.getByRole("button", { name: "Create link" }).click();
-    const label = screen.getByPlaceholder("e.g. Living room iPad");
+    const label = screen.getByPlaceholder("Leave empty for your own device");
     await expect.element(label).toHaveFocus();
     await userEvent.keyboard("iPad{Enter}");
 
@@ -117,6 +126,20 @@ describe("AuthorizedClientsHeaderAction", () => {
     expect(state.createPairingCredential).toHaveBeenCalledWith(
       expect.objectContaining({ input: expect.objectContaining({ label: "iPad" }) }),
     );
+  });
+
+  it("names the link after its maker on a box, and never leaves it without a name", async () => {
+    setup([]);
+    state.ownName = "ada";
+    await using screen = await renderHeader(localId, [...AuthStandardClientScopes]);
+    await screen.getByRole("button", { name: "Create link" }).click();
+    const name = screen.getByPlaceholder("Name");
+    const create = screen.getByRole("dialog").getByRole("button", { name: "Create link" });
+    await expect.element(name).toHaveValue("ada");
+    await expect.element(create).toBeEnabled();
+    await name.fill(" ");
+    await expect.element(create).toBeDisabled();
+    state.ownName = null;
   });
 });
 

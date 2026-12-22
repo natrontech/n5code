@@ -159,7 +159,7 @@ export function RunsPage() {
             ) : (
               <SettingsGroup className="overflow-hidden">
                 {/* A phone keeps status, thread, the starter's mark and the time. */}
-                <Table className="table-fixed sm:min-w-180" aria-label={gt`Runs`}>
+                <Table className="table-fixed sm:min-w-160" aria-label={gt`Runs`}>
                   <colgroup>
                     <col className="w-20 sm:w-28" />
                     <col />
