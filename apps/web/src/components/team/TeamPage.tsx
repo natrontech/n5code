@@ -383,7 +383,14 @@ function ThreadLine(props: {
         )}
       >
         <span className="truncate text-sm">{thread.title}</span>
-        <span className="truncate text-xs text-muted-foreground">{props.place}</span>
+        <span
+          className={cn(
+            "truncate text-xs text-muted-foreground",
+            mark === undefined && "max-sm:hidden",
+          )}
+        >
+          {props.place}
+        </span>
       </span>
       {status ? (
         <span className={cn("shrink-0 text-xs font-medium", status.className)}>{status.label}</span>

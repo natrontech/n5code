@@ -47,7 +47,10 @@ export function SidebarNewThreadButton(props: {
       <SquarePenIcon />
       {gt`New thread`}
       {props.shortcutLabel ? (
-        <Kbd aria-hidden className="ms-auto bg-transparent text-primary-foreground/80">
+        <Kbd
+          aria-hidden
+          className="max-sm:hidden ms-auto bg-transparent text-primary-foreground/80"
+        >
           {props.shortcutLabel}
         </Kbd>
       ) : null}

@@ -125,7 +125,12 @@ export function BoxesPage() {
                 description={gt`Add a box over SSH. Agents run there; this app is your window to it.`}
               />
             ) : (
-              <div className={cn("grid gap-3", environments.length > 1 && "sm:grid-cols-2")}>
+              <div
+                className={cn(
+                  "grid grid-cols-1 gap-3",
+                  environments.length > 1 && "sm:grid-cols-2",
+                )}
+              >
                 {environments.map((environment) => (
                   <BoxCard
                     key={environment.environmentId}
@@ -175,14 +180,17 @@ function BoxCard(props: {
         />
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
           <span className="truncate text-sm font-medium">{environment.label}</span>
-          <span className="truncate text-xs text-muted-foreground">
+          {/* The green dot says it already where the name needs the room. */}
+          <span
+            className={cn("truncate text-xs text-muted-foreground", connected && "max-sm:sr-only")}
+          >
             {connectionStatusTitle(environment.connection, m)}
           </span>
         </span>
         {connected ? <BoxActions environmentId={environmentId} /> : null}
       </div>
       {sample ? (
-        <div className="grid grid-cols-3 gap-4 px-3 py-3 text-xs">
+        <div className="grid gap-x-4 gap-y-2.5 px-3 py-3 text-xs sm:grid-cols-3">
           <Gauge
             label={gt`CPU`}
             value={
