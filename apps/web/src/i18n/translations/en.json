@@ -23740,5 +23740,10 @@
   "85900f0b2d7425bf": "Choose a PNG, JPEG or WebP image.",
   "d7c9723cfff3b7f7": "Your picture",
   "2b623ffb96c14e39": "Add picture",
-  "4acd93cb93f867b6": "Change picture"
+  "4acd93cb93f867b6": "Change picture",
+  "f02d8141ffd4ead6": "Who is connected, and what their agents are working on.",
+  "512bc5bd61561b14": "Connect over SSH with your own key, or with a pairing link from the box.",
+  "522a7fbfd8188405": "Create a pairing link on the box, in its Settings → Sharing & access, and paste it here.",
+  "0eb5a02f81547cc5": "With a pairing link from the box.",
+  "cc1f0c47cd9af8a5": "With your own SSH key and config."
 }

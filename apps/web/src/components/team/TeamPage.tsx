@@ -101,6 +101,9 @@ export function TeamPage() {
         </WorkspacePageHeader>
         <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
           <WorkspacePageContainer width="wide" className="min-h-full gap-8">
+            <p className="px-3 text-sm text-muted-foreground">
+              {gt`Who is connected, and what their agents are working on.`}
+            </p>
             {needsPerson.length + boxTrouble.length > 0 ? (
               <TeamSection title={gt`Needs a person`}>
                 <SettingsGroup>

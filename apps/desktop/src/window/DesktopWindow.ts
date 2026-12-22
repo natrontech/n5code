@@ -130,7 +130,8 @@ type DesktopWindowRuntimeServices =
   | PreviewManager.PreviewManager;
 
 export type DesktopWindowError =
-  ElectronWindow.ElectronWindowCreateError | PreviewManager.PreviewManagerError;
+  | ElectronWindow.ElectronWindowCreateError
+  | PreviewManager.PreviewManagerError;
 
 export type MainWindowZoomDirection = "in" | "out" | "reset";
 export type MainWindowContentsCommand = "reload" | "forceReload" | "toggleDevTools";

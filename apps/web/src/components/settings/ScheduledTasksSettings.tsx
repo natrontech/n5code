@@ -821,7 +821,7 @@ function ScheduledTaskEnvironmentSection({
   const linkedTask = tasks?.find((task) => task.id === taskId);
   return (
     <>
-      <ScheduleReach environmentId={environment.environmentId} className="px-3 pb-3" />
+      <ScheduleReach environmentId={environment.environmentId} className="mb-2.5 px-3" />
       <SettingsSection
         title={environment.label}
         hideTitle
@@ -2597,7 +2597,11 @@ function ScheduledTaskEditorForm({
                       value={String(day)}
                       aria-label={weekdayShortLabel(day, locale)}
                     >
-                      {messages(WEEKDAY_SHORT[day])}
+                      <span
+                        className={draft.weekdays.has(day) ? undefined : "text-muted-foreground"}
+                      >
+                        {messages(WEEKDAY_SHORT[day])}
+                      </span>
                     </Toggle>
                   ))}
                 </ToggleGroup>

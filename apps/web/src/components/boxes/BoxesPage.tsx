@@ -368,7 +368,9 @@ function UseByPerson(props: {
           <TableHeader>
             <TableRow>
               <TableHead>{gt`Who`}</TableHead>
-              <TableHead className="w-24">{gt`Threads`}</TableHead>
+              <TableHead className="w-24">
+                <span className="block text-end">{gt`Threads`}</span>
+              </TableHead>
               {labels.size > 1 ? <TableHead>{gt`Mostly on`}</TableHead> : null}
             </TableRow>
           </TableHeader>
@@ -393,7 +395,7 @@ function UseByPerson(props: {
                   </span>
                 </TableCell>
                 <TableCell>
-                  <span className="tabular-nums">{person.total}</span>
+                  <span className="block text-end tabular-nums">{person.total}</span>
                 </TableCell>
                 {labels.size > 1 ? (
                   <TableCell>

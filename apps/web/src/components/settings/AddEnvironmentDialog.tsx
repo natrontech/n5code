@@ -434,6 +434,8 @@ export function AddEnvironmentDialog({
     );
   };
 
+  const addLabel = box ? gt`Add a box` : gt`Add environment`;
+
   const renderRemoteFields = () => (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
@@ -526,13 +528,13 @@ export function AddEnvironmentDialog({
       {renderRemoteFields()}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <Button
-        variant="outline"
+        variant={box ? "default" : "outline"}
         className="w-full"
         disabled={isAddingSavedBackend}
         onClick={() => void handleAddSavedBackend()}
       >
         <PlusIcon className="size-3.5" />
-        {isAddingSavedBackend ? gt`Adding…` : routeTarget ? gt`Add route` : gt`Add environment`}
+        {isAddingSavedBackend ? gt`Adding…` : routeTarget ? gt`Add route` : addLabel}
       </Button>
     </div>
   );
@@ -657,13 +659,13 @@ export function AddEnvironmentDialog({
           </Alert>
         ) : null}
         <Button
-          variant="outline"
+          variant={box ? "default" : "outline"}
           className="w-full"
           disabled={isAddingSavedBackend}
           onClick={() => void handleAddSavedBackend()}
         >
           <PlusIcon className="size-3.5" />
-          {isAddingSavedBackend ? gt`Adding…` : routeTarget ? gt`Add route` : gt`Add environment`}
+          {isAddingSavedBackend ? gt`Adding…` : routeTarget ? gt`Add route` : addLabel}
         </Button>
       </div>
     </div>
@@ -704,23 +706,32 @@ export function AddEnvironmentDialog({
               ? gt`Pair this machine again over another address, such as its Tailscale name. It joins the existing routes instead of adding a second machine.`
               : prefill
                 ? gt`Create a pairing code on ${{ environment: prefill.label }}, in its Settings → Sharing & access or with \`t3 auth pairing create\`, and enter it here.`
-                : gt`Pair another environment to this client.`}
+                : !box
+                  ? gt`Pair another environment to this client.`
+                  : desktopBridge
+                    ? gt`Connect over SSH with your own key, or with a pairing link from the box.`
+                    : gt`Create a pairing link on the box, in its Settings → Sharing & access, and paste it here.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* Natron: a browser only has the link, so there is nothing to choose there. */}
+            <div className="grid gap-3 sm:grid-cols-2" hidden={box && !desktopBridge}>
               {renderConnectionModeCard({
                 mode: "remote",
                 title: gt`Remote link`,
-                description: gt`Enter a backend host and pairing code.`,
+                description: box
+                  ? gt`With a pairing link from the box.`
+                  : gt`Enter a backend host and pairing code.`,
                 icon: <ChevronsLeftRightEllipsisIcon aria-hidden className="size-4" />,
               })}
               {desktopBridge
                 ? renderConnectionModeCard({
                     mode: "ssh",
                     title: SSH_PROTOCOL_NAME,
-                    description: gt`Use local SSH config, agent, and tunnels for the backend.`,
+                    description: box
+                      ? gt`With your own SSH key and config.`
+                      : gt`Use local SSH config, agent, and tunnels for the backend.`,
                     icon: <TerminalIcon aria-hidden className="size-4" />,
                   })
                 : null}

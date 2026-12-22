@@ -190,7 +190,9 @@ export function RunsPage() {
                         <T context="runs table column: how long the run took">Took</T>
                       </TableHead>
                       <TableHead>
-                        <T context="runs table column: time of the latest activity">When</T>
+                        <span className="block text-end">
+                          <T context="runs table column: time of the latest activity">When</T>
+                        </span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -376,7 +378,7 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
         </span>
       </TableCell>
       <TableCell>
-        <span className="text-muted-foreground tabular-nums">
+        <span className="block text-end text-muted-foreground tabular-nums">
           <RelativeTimeLabel timestamp={at} />
         </span>
       </TableCell>
