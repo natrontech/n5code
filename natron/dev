@@ -22,7 +22,10 @@ WEB=$((5733 + OFFSET))
 
 # Stops your dev server on the box: pnpm and every process under it.
 STOP="tree() { for c in \$(pgrep -P \$1); do tree \$c; done; echo \$1; }
-  p=\$(cat ~/.t3-dev/$NAME/dev.pid 2>/dev/null) && kill \$(tree \$p) 2>/dev/null; rm -f ~/.t3-dev/$NAME/dev.pid"
+  p=\$(cat ~/.t3-dev/$NAME/dev.pid 2>/dev/null) && ids=\$(tree \$p | paste -sd, -) && kill \$(tree \$p) 2>/dev/null
+  # Wait until they are gone, or the next start finds the ports taken.
+  for _ in \$(seq 20); do [ -n \"\$ids\" ] && ps -p \$ids >/dev/null || break; sleep 0.5; done
+  rm -f ~/.t3-dev/$NAME/dev.pid"
 cd "$(git rev-parse --show-toplevel)"
 on_box() { ssh "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
 
@@ -62,6 +65,7 @@ up)
       nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
     echo \$! > ~/.t3-dev/$NAME/dev.pid
     for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
+    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log; exit 1; }
     grep -o 'pairingUrl: .*' ~/.t3-dev/$NAME/dev.log | tail -1"
   pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
   ssh -fN -L "$WEB:127.0.0.1:$WEB" "$BOX"
