@@ -20,6 +20,7 @@ import type { Person } from "~/components/team/teamPeople";
 import { useTeamPeople } from "~/components/team/useTeamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
+import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { isElectron } from "~/env";
@@ -90,7 +91,8 @@ export function TeamPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="relative bg-background">
           <WorkspaceBreadcrumb ariaLabel={gt`Team breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
+            <WorkspaceBreadcrumbItem current className="gap-2">
+              <PageMark page="team" />
               <h1 className="truncate">
                 <T context="page title: who is connected and working">Team</T>
               </h1>
@@ -99,6 +101,9 @@ export function TeamPage() {
         </WorkspacePageHeader>
         <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
           <WorkspacePageContainer width="wide" className="min-h-full gap-8">
+            <p className="px-3 text-sm text-muted-foreground">
+              {gt`Who is connected, and what their agents are working on.`}
+            </p>
             {needsPerson.length + boxTrouble.length > 0 ? (
               <TeamSection title={gt`Needs a person`}>
                 <SettingsGroup>

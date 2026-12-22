@@ -16,7 +16,9 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
-const ROW_CLASS = "flex h-8 min-w-0 items-center gap-2.5 px-2.5 text-sm text-foreground/80";
+// The transparent border lines these rows up with the ThreadDetailsControl below them.
+const ROW_CLASS =
+  "flex h-8 min-w-0 items-center gap-2.5 border border-transparent px-2.5 text-sm font-medium text-foreground/80";
 
 /** Natron: who started the thread, who else sees it, and which connectors its agent gets. */
 export function ThreadDetailsSharing(props: {

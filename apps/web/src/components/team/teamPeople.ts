@@ -31,6 +31,12 @@ export interface Person<T> {
   readonly latest: T | null;
 }
 
+/** What every desktop app is called on its own machine, before and since N5: a device, no person. */
+const DESKTOP_APP_NAMES = ["N5 Code Desktop", "T3 Code Desktop"];
+
+export const isPersonName = (label: string | undefined): label is string =>
+  Boolean(label) && !DESKTOP_APP_NAMES.includes(label ?? "");
+
 /** Busy people first, then connected ones, then the rest by when they were last seen. */
 export function collectPeople<T>(
   sessions: ReadonlyArray<PersonSession>,

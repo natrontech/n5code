@@ -1,0 +1,77 @@
+/* Natron's look, "Graphite": charcoal surfaces and grey icons, so the only colours on screen
+   are people, a thread's status and the light behind a new thread's prompt. The surfaces are
+   set in index.css; everything here reads them, so other themes keep their own. */
+
+/* The open row lifts off the sidebar: lit from above, with a short shadow below. */
+@utility n5-row-active {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--color-white) 4%, transparent),
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 9%),
+    0 1px 3px rgb(0 0 0 / 12%);
+
+  @variant dark {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 9%),
+      0 1px 3px rgb(0 0 0 / 35%);
+  }
+
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
+/* A group of rows on a page. In dark the lighter surface and its lit edge replace the border. */
+@utility n5-card {
+  @variant dark {
+    border-color: transparent;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%);
+  }
+
+  /* A table's outer columns start and end where the other cards' text does. */
+  & :is([data-slot="table-head"], [data-slot="table-cell"]) {
+    &:first-child {
+      padding-inline-start: 0.75rem;
+    }
+
+    &:last-child {
+      padding-inline-end: 0.75rem;
+    }
+  }
+}
+
+/* The one place for Natron's gradient: behind the prompt of a new thread. */
+@utility n5-hero-glow {
+  position: absolute;
+  z-index: -1;
+  inset: -9rem -10% -7rem;
+  pointer-events: none;
+  opacity: 0.3;
+  filter: blur(64px);
+  background-image:
+    radial-gradient(34% 46% at 18% 52%, #5fb2ff, transparent),
+    radial-gradient(36% 54% at 44% 42%, #9a7dff, transparent),
+    radial-gradient(32% 46% at 72% 50%, #ff7fa3, transparent),
+    radial-gradient(24% 38% at 92% 60%, #ffa36b, transparent);
+
+  @variant dark {
+    opacity: 0.55;
+  }
+
+  /* A chosen theme has its own colours. */
+  html[data-theme-id] & {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+}
+
+/* The options below that prompt sit on the light; their glass strip would cut a dark bar in it. */
+:has(> .n5-hero-glow) .surface-glass[class*="composer-context"] {
+  background: none;
+  backdrop-filter: none;
+}

@@ -55,7 +55,7 @@ export function PeopleFilter(props: {
           ? gt({ context: "filter: threads this person started" })`You`
           : person.name,
         state: busy ? gt`${{ count: person.now.length }} working` : person.online ? gt`Online` : "",
-        mark: <PersonFace name={person.name} busy={busy} online={person.online && !person.you} />,
+        mark: <PersonFace name={person.name} busy={busy} online={person.online} />,
       };
     });
   const everyone: Choice = {
@@ -181,10 +181,10 @@ function Face(props: {
             aria-pressed={props.chosen}
             onClick={props.onChoose}
             className={cn(
-              "flex h-7 w-6.5 cursor-pointer items-center justify-center rounded-full outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "flex h-7 w-7.5 cursor-pointer items-center justify-center rounded-full outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               props.chosen
                 ? "[&>span>*:first-child]:ring-2 [&>span>*:first-child]:ring-primary"
-                : "opacity-75 hover:opacity-100",
+                : "hover:opacity-80",
             )}
           />
         }
@@ -207,7 +207,7 @@ function IconFace(props: { readonly children: ReactNode }) {
   );
 }
 
-/** A dot marks who is online; it pulses in the accent colour while agents work for them. */
+/** A dot marks who is online; it pulses blue while agents work for them. */
 function PersonFace(props: {
   readonly name: string;
   readonly busy: boolean;
@@ -221,7 +221,7 @@ function PersonFace(props: {
           aria-hidden
           className={cn(
             "absolute -end-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar",
-            props.busy ? "bg-primary motion-safe:animate-pulse" : "bg-success",
+            props.busy ? "bg-info-foreground motion-safe:animate-pulse" : "bg-success",
           )}
         />
       ) : null}

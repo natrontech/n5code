@@ -19,9 +19,8 @@ export function resolveSidebarStageBackdropVariant(
   if (mode === "dev-artwork") return "dev";
   if (mode !== "artwork") return null;
   const normalized = stageLabel.trim().toLowerCase();
-  if (normalized === "nightly") return "nightly";
-  if (normalized === "dev") return "dev";
-  return null;
+  // Natron: a dev build looks like the release; its blue artwork is a choice in Settings.
+  return normalized === "nightly" ? "nightly" : null;
 }
 
 export function resolveEnvironmentIdentificationPillLabel(

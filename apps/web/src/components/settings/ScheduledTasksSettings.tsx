@@ -156,6 +156,7 @@ import { createModelSelection } from "@t3tools/shared/model";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
+import { PageMark } from "../PageMark";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { isElectron } from "~/env";
 import {
@@ -533,7 +534,8 @@ export function ScheduledTasksSettings(target: {
     <>
       <WorkspacePageHeader electron={isElectron} className="relative bg-background">
         <WorkspaceBreadcrumb ariaLabel={gt`Schedules breadcrumb`}>
-          <WorkspaceBreadcrumbItem current>
+          <WorkspaceBreadcrumbItem current className="gap-2">
+            <PageMark page="schedules" />
             <h1 className="truncate">
               {gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
             </h1>
@@ -819,7 +821,7 @@ function ScheduledTaskEnvironmentSection({
   const linkedTask = tasks?.find((task) => task.id === taskId);
   return (
     <>
-      <ScheduleReach environmentId={environment.environmentId} className="px-3 pb-3" />
+      <ScheduleReach environmentId={environment.environmentId} className="mb-2.5 px-3" />
       <SettingsSection
         title={environment.label}
         hideTitle
@@ -2595,7 +2597,11 @@ function ScheduledTaskEditorForm({
                       value={String(day)}
                       aria-label={weekdayShortLabel(day, locale)}
                     >
-                      {messages(WEEKDAY_SHORT[day])}
+                      <span
+                        className={draft.weekdays.has(day) ? undefined : "text-muted-foreground"}
+                      >
+                        {messages(WEEKDAY_SHORT[day])}
+                      </span>
                     </Toggle>
                   ))}
                 </ToggleGroup>

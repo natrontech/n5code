@@ -13,6 +13,7 @@ import {
   WorkspaceBreadcrumbSeparator,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
+import { PageMark } from "../PageMark";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { PullRequestCompactFilterMenu } from "./PullRequestCompactFilterMenu";
@@ -190,7 +191,8 @@ export function PullRequestsColumn({
         {titlebarControls}
         {condensed ? (
           <WorkspaceBreadcrumb ariaLabel={gt`Pull request scope`} className="overflow-hidden">
-            <WorkspaceBreadcrumbItem current className={cn(searchExpanded && "sr-only")}>
+            <WorkspaceBreadcrumbItem current className={cn("gap-2", searchExpanded && "sr-only")}>
+              <PageMark page="pull-requests" />
               <h1 className="truncate">
                 <T>Pull requests</T>
               </h1>
@@ -222,7 +224,8 @@ export function PullRequestsColumn({
           </WorkspaceBreadcrumb>
         ) : (
           <WorkspaceBreadcrumb ariaLabel={gt`Pull requests breadcrumb`}>
-            <WorkspaceBreadcrumbItem current>
+            <WorkspaceBreadcrumbItem current className="gap-2">
+              <PageMark page="pull-requests" />
               <h1 className="truncate">
                 <T>Pull requests</T>
               </h1>
