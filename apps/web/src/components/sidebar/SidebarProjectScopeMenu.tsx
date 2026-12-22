@@ -6,7 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -271,6 +271,8 @@ export function SidebarProjectScopeMenu({
       <ComboboxTrigger
         render={
           <SidebarHeaderIconButton
+            // Natron: says what is shown instead of a bare filter icon.
+            className="h-8 w-auto max-w-32 gap-1.5 px-2 text-xs"
             label={
               filtered
                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
@@ -307,9 +309,14 @@ export function SidebarProjectScopeMenu({
               className="size-4"
             />
           </span>
-        ) : (
-          <ListFilterIcon className="size-4" />
-        )}
+        ) : null}
+        <span className="min-w-0 truncate">
+          {scopedProjectGroups.length > 1
+            ? gt`${{ count: scopedProjectGroups.length }} projects`
+            : (scopedProjectGroups[0]?.displayName ??
+              (filtered ? environmentLabel : gt`All projects`))}
+        </span>
+        <ChevronDownIcon className="size-3" />
         {filtered ? (
           <span
             aria-hidden

@@ -278,6 +278,7 @@ import { SidebarChromeFooter, SidebarChromeHeader, SidebarPageNav } from "./side
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
+import { SidebarNewThreadButton } from "./sidebar/SidebarNewThreadButton";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
@@ -3749,9 +3750,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     shortcutLabelForCommand(keybindings, "chat.new") ??
     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  // Natron: a row names its box only when there is more than one.
+  const rowEnvironmentLabel = (environmentId: EnvironmentId) =>
+    environmentLabelById.size > 1 ? (environmentLabelById.get(environmentId) ?? null) : null;
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      <SidebarGroup className="shrink-0 pb-0">
+        <SidebarNewThreadButton
+          disabled={projects.length === 0}
+          shortcutLabel={newThreadShortcutLabel}
+          inProjectShortcutLabel={newThreadInProjectShortcutLabel}
+          showInProjectHint={!canReuseCurrentProject}
+          onClick={handleNewThreadClick}
+        />
+      </SidebarGroup>
       <SidebarPageNav />
       <SidebarContent
         ref={sidebarContentRef}
@@ -3824,11 +3837,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   </Toggle>
                 </ToggleGroup>
               }
-              onNewThread={handleNewThreadClick}
-              newThreadDisabled={projects.length === 0}
-              newThreadShortcutLabel={newThreadShortcutLabel}
-              newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
-              showNewThreadInProjectHint={!canReuseCurrentProject}
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
               onSearchQueryChange={changeThreadSearch}
@@ -3955,7 +3963,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             `${thread.environmentId}:${thread.projectId}`,
                           ) ?? null
                         }
-                        environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                        environmentLabel={rowEnvironmentLabel(thread.environmentId)}
                         environmentMachine={
                           environmentMachineById.get(thread.environmentId) ?? "server"
                         }
@@ -4043,7 +4051,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 <>
                   <span>
                     {threadOwner === "mine" ? (
-                      <T>No threads started from this client</T>
+                      <T>You have no open threads</T>
                     ) : (
                       gt`No scheduled runs`
                     )}
@@ -4197,7 +4205,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
                           jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
-                          environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                          environmentLabel={rowEnvironmentLabel(thread.environmentId)}
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
                           }
@@ -4318,8 +4326,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     ? (projectDisplayNameByKey.get(key) ?? project.title)
                                     : null;
                                 },
-                                environmentLabel: (environmentId) =>
-                                  environmentLabelById.get(environmentId) ?? null,
+                                environmentLabel: rowEnvironmentLabel,
                               })
                             }
                             onNewThread={(projectRef) => {

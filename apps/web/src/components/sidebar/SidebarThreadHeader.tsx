@@ -1,9 +1,8 @@
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { SearchIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -19,11 +18,6 @@ export interface SidebarThreadHeaderProps {
   projectScope: ReactNode;
   /** Natron: the labelled Mine and Everyone switch, on its own line above the search. */
   ownerFilter?: ReactNode;
-  onNewThread: (event: ReactMouseEvent) => void;
-  newThreadDisabled: boolean;
-  newThreadShortcutLabel: string | null | undefined;
-  newThreadInProjectShortcutLabel: string | null | undefined;
-  showNewThreadInProjectHint: boolean;
   searchInputRef: RefObject<HTMLInputElement | null>;
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
@@ -39,11 +33,6 @@ export function SidebarThreadHeader({
   hasProjects,
   projectScope,
   ownerFilter,
-  onNewThread,
-  newThreadDisabled,
-  newThreadShortcutLabel,
-  newThreadInProjectShortcutLabel,
-  showNewThreadInProjectHint,
   searchInputRef,
   searchQuery,
   onSearchQueryChange,
@@ -59,40 +48,9 @@ export function SidebarThreadHeader({
   // Shrinking results can remove the active option; never leave aria-activedescendant pointing at it.
   const activeResultExists =
     activeSearchResultIndex >= 0 && activeSearchResultIndex < searchResultCount;
-  const newThreadLabel = newThreadShortcutLabel
-    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
-    : gt`New thread`;
-  const newThreadTooltip = showNewThreadInProjectHint ? (
-    <span className="flex flex-col gap-0.5">
-      <span>{newThreadLabel}</span>
-      <span className="text-muted-foreground">
-        {newThreadInProjectShortcutLabel
-          ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-          : gt`New thread in current project: Shift+click`}
-      </span>
-    </span>
-  ) : (
-    newThreadLabel
-  );
 
   return (
     <div className="flex flex-col gap-1.5">
-      <SharedTooltipTrigger
-        render={
-          <Button
-            type="button"
-            size="sm"
-            // On touch the switch below reaches 10px up, so this keeps clear of it.
-            className="w-full pointer-coarse:mb-1 pointer-coarse:h-11"
-            disabled={newThreadDisabled}
-            onClick={onNewThread}
-          />
-        }
-        label={newThreadTooltip}
-      >
-        <SquarePenIcon />
-        {gt`New thread`}
-      </SharedTooltipTrigger>
       {ownerFilter}
       <div className="isolate flex items-center gap-1">
         <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">

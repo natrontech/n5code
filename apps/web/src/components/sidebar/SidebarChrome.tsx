@@ -49,11 +49,13 @@ import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPr
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
-import { SidebarOwnLabel, SidebarPageCount, useSidebarPageCounts } from "./SidebarPageCounts";
+import { SidebarPageCount, useSidebarPageCounts } from "./SidebarPageCounts";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
+import { PersonMark } from "~/components/team/PersonMark";
+import { useOwnLabel } from "~/state/n5";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -253,7 +255,12 @@ function SidebarPageItem({
 }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton size="sm" isActive={active} onClick={onClick}>
+      <SidebarMenuButton
+        size="sm"
+        className="text-sm text-sidebar-foreground/80"
+        isActive={active}
+        onClick={onClick}
+      >
         {icon}
         <span>{label}</span>
         {count}
@@ -277,13 +284,19 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
     if (isMobile) setOpenMobile(false);
   };
   return (
-    <SidebarGroup className="shrink-0">
-      <SidebarMenu>
+    <SidebarGroup className="shrink-0 border-b border-sidebar-border">
+      <SidebarMenu className="gap-0.5">
         {!hiddenEntries.includes("team") ? (
           <SidebarPageItem
             icon={<UsersIcon />}
             label={gt({ context: "sidebar link: who is connected and working" })`Team`}
-            count={<SidebarPageCount value={counts.online} tone="online" />}
+            count={
+              <SidebarPageCount
+                value={counts.online}
+                label={gt`${{ count: counts.online }} online`}
+                tone="muted"
+              />
+            }
             active={at("/team")}
             onClick={() => {
               closeMobileSidebar();
@@ -295,7 +308,13 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           <SidebarPageItem
             icon={<CalendarClockIcon />}
             label={gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
-            count={<SidebarPageCount value={counts.schedules} tone="muted" />}
+            count={
+              <SidebarPageCount
+                value={counts.schedules}
+                label={gt`${{ count: counts.schedules }} active`}
+                tone="muted"
+              />
+            }
             active={at("/schedules")}
             onClick={() => {
               closeMobileSidebar();
@@ -307,7 +326,13 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           <SidebarPageItem
             icon={<HistoryIcon />}
             label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
-            count={<SidebarPageCount value={counts.failed} tone="destructive" />}
+            count={
+              <SidebarPageCount
+                value={counts.failed}
+                label={gt`${{ count: counts.failed }} failed`}
+                tone="destructive"
+              />
+            }
             active={at("/runs")}
             onClick={() => {
               closeMobileSidebar();
@@ -318,7 +343,13 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
         <SidebarPageItem
           icon={<ServerIcon />}
           label={gt({ context: "sidebar link: the machines that run agents" })`Boxes`}
-          count={<SidebarPageCount value={counts.boxWarnings} tone="warning" />}
+          count={
+            <SidebarPageCount
+              value={counts.boxWarnings}
+              label={gt`${{ count: counts.boxWarnings }} to check`}
+              tone="warning"
+            />
+          }
           active={at("/boxes")}
           onClick={() => {
             closeMobileSidebar();
@@ -328,7 +359,13 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
         <SidebarPageItem
           icon={<PlugIcon />}
           label={gt({ context: "sidebar link: MCP servers and tools agents can use" })`Connectors`}
-          count={<SidebarPageCount value={counts.connectorFailures} tone="destructive" />}
+          count={
+            <SidebarPageCount
+              value={counts.connectorFailures}
+              label={gt`${{ count: counts.connectorFailures }} failed`}
+              tone="destructive"
+            />
+          }
           active={at("/connectors")}
           onClick={() => {
             closeMobileSidebar();
@@ -368,6 +405,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const ownLabel = useOwnLabel();
   const go = (to: "/settings" | "/usage") => {
     if (isMobile) setOpenMobile(false);
     void navigate({ to });
@@ -377,12 +415,17 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     // Keep room for undo and updates at the minimum sidebar width.
     <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
       <SidebarMenuItem className="min-w-0 flex-1">
-        <SidebarMenuButton onClick={() => go("/settings")}>
-          <SettingsIcon />
-          <span>{gt`Settings`}</span>
+        {/* Natron: who this client is, as the box recorded it at pairing. */}
+        <SidebarMenuButton
+          aria-label={ownLabel === null ? undefined : gt`${{ name: ownLabel }}, Settings`}
+          onClick={() => go("/settings")}
+        >
+          {ownLabel === null ? <SettingsIcon /> : <PersonMark label={ownLabel} />}
+          <span className="min-w-0 flex-1 truncate">{ownLabel ?? gt`Settings`}</span>
           {hasMcpFailures ? (
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
           ) : null}
+          {ownLabel === null ? null : <SettingsIcon />}
         </SidebarMenuButton>
       </SidebarMenuItem>
       {!hiddenEntries.includes("usage") ? (
@@ -405,10 +448,9 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
   isElectron: boolean;
 }) {
   return (
-    <SidebarFooter className="@container">
+    <SidebarFooter className="@container border-t border-sidebar-border">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
-        <SidebarOwnLabel />
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
