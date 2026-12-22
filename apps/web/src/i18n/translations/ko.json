@@ -22852,5 +22852,6 @@
   "f1ab440e5433a46d": ["declined by ", ["name"]],
   "c4628e6d5d1cb959": "declined",
   "5cfe513b14c2b68b": ["approved by ", ["name"]],
-  "7b469159372dea1a": "approved"
+  "7b469159372dea1a": "approved",
+  "f8586f2cdc8e2a27": ["Changes here apply to everyone on ", ["boxes"], "."]
 }

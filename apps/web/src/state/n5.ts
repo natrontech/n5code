@@ -168,6 +168,16 @@ const sharedListAtom = environmentAtomList("web-n5-shared-list", sharedAtom);
 export const useIsShared = (environmentId: EnvironmentId) =>
   useAtomValue(sharedAtom(environmentId));
 
+/** Those of these environments that others work on too. */
+export function useSharedEnvironments<A extends { readonly environmentId: EnvironmentId }>(
+  environments: readonly A[],
+): readonly A[] {
+  const shared = useAtomValue(
+    sharedListAtom(environmentIdsKey(environments.map((it) => it.environmentId))),
+  );
+  return environments.filter((_, index) => shared[index] === true);
+}
+
 /** The name this person paired with on an environment, or null for a browser without one. */
 export const useOwnName = (environmentId: EnvironmentId) =>
   useAtomValue(ownNameAtom(environmentId));
