@@ -195,7 +195,7 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { resolveSidebarRowLayout, withoutSidebarRowItem } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
@@ -1349,7 +1349,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
+  const fullRowLayout = resolveSidebarRowLayout(storedRowLayout);
+  // Natron: with a single box, only the hover card names it.
+  const rowLayout =
+    environmentLabelById.size > 1
+      ? fullRowLayout
+      : withoutSidebarRowItem(fullRowLayout, "environment");
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
@@ -3751,13 +3756,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     shortcutLabelForCommand(keybindings, "chat.new") ??
     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
-  // Natron: a row names its box only when there is more than one.
-  const rowEnvironmentLabel = (environmentId: EnvironmentId) =>
-    environmentLabelById.size > 1 ? (environmentLabelById.get(environmentId) ?? null) : null;
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
-      <SidebarGroup className="shrink-0 pb-0">
+      <SidebarGroup className="-mb-2 shrink-0">
         <SidebarNewThreadButton
           disabled={projects.length === 0}
           shortcutLabel={newThreadShortcutLabel}
@@ -3767,6 +3769,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         />
       </SidebarGroup>
       <SidebarPageNav />
+      <div className="shrink-0 border-b border-sidebar-border" />
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -3964,7 +3967,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             `${thread.environmentId}:${thread.projectId}`,
                           ) ?? null
                         }
-                        environmentLabel={rowEnvironmentLabel(thread.environmentId)}
+                        environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
                         environmentMachine={
                           environmentMachineById.get(thread.environmentId) ?? "server"
                         }
@@ -4216,7 +4219,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
                           jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
-                          environmentLabel={rowEnvironmentLabel(thread.environmentId)}
+                          environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
                           }
@@ -4337,7 +4340,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     ? (projectDisplayNameByKey.get(key) ?? project.title)
                                     : null;
                                 },
-                                environmentLabel: rowEnvironmentLabel,
+                                environmentLabel: (environmentId) =>
+                                  environmentLabelById.get(environmentId) ?? null,
                               })
                             }
                             onNewThread={(projectRef) => {
@@ -4576,6 +4580,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <div className="shrink-0 border-b border-sidebar-border" />
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );

@@ -1,4 +1,8 @@
-import type { SidebarRowToken } from "@t3tools/client-runtime/thread-row-layout";
+import type {
+  SidebarRowItemId,
+  SidebarRowLayout,
+  SidebarRowToken,
+} from "@t3tools/client-runtime/thread-row-layout";
 
 export * from "@t3tools/client-runtime/thread-row-layout";
 
@@ -25,4 +29,19 @@ export function sidebarRowItemFlexClassName(token: SidebarRowToken, titleStretch
     default:
       return "shrink-0";
   }
+}
+
+/** Natron: the layout with one item left out, wherever it was placed. */
+export function withoutSidebarRowItem(
+  layout: SidebarRowLayout,
+  id: SidebarRowItemId,
+): SidebarRowLayout {
+  const kept = (tokens: ReadonlyArray<SidebarRowToken>) =>
+    tokens.filter((token) => token.id !== id);
+  return {
+    ...layout,
+    top: kept(layout.top),
+    middle: kept(layout.middle),
+    bottom: kept(layout.bottom),
+  };
 }

@@ -272,7 +272,8 @@ export function SidebarProjectScopeMenu({
         render={
           <SidebarHeaderIconButton
             // Natron: says what is shown instead of a bare filter icon.
-            className="h-8 w-auto max-w-32 gap-1.5 px-2 text-xs"
+            size="sm"
+            className="w-auto max-w-32"
             label={
               filtered
                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`

@@ -255,12 +255,7 @@ function SidebarPageItem({
 }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        size="sm"
-        className="text-sm text-sidebar-foreground/80"
-        isActive={active}
-        onClick={onClick}
-      >
+      <SidebarMenuButton size="sm" variant="page" isActive={active} onClick={onClick}>
         {icon}
         <span>{label}</span>
         {count}
@@ -284,8 +279,8 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
     if (isMobile) setOpenMobile(false);
   };
   return (
-    <SidebarGroup className="shrink-0 border-b border-sidebar-border">
-      <SidebarMenu className="gap-0.5">
+    <SidebarGroup className="shrink-0">
+      <SidebarMenu>
         {!hiddenEntries.includes("team") ? (
           <SidebarPageItem
             icon={<UsersIcon />}
@@ -448,7 +443,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
   isElectron: boolean;
 }) {
   return (
-    <SidebarFooter className="@container border-t border-sidebar-border">
+    <SidebarFooter className="@container">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />

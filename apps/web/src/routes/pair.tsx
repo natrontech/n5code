@@ -37,6 +37,7 @@ function PairRouteView() {
   const { authGateState } = Route.useRouteContext();
 
   // A pairing link pasted into this open page changes only the fragment, which loads nothing.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for the browser changing the fragment while the page is open
   useEffect(() => {
     const pairWithNewLink = () => {
       if (peekPairingTokenFromUrl()) window.location.reload();
