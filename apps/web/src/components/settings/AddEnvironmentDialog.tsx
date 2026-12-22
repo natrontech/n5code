@@ -449,9 +449,7 @@ export function AddEnvironmentDialog({
   // Natron: a box hands out one link, so one field takes it as it is.
   const renderBoxLinkField = () => (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium text-foreground">
-        {gt`Pairing link`}
-      </span>
+      <span className="mb-1.5 block text-xs font-medium text-foreground">{gt`Pairing link`}</span>
       <Input
         data-broadcast-field
         value={savedBackendHost}
