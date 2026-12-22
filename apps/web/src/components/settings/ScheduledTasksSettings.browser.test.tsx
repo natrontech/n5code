@@ -287,7 +287,7 @@ describe("ScheduledTasksSettings", () => {
         <ScheduledTasksSettings {...(editing ? { taskId: task.id } : {})} />,
       );
       if (!editing) {
-        await screen.getByRole("button", { name: "New task" }).click();
+        await screen.getByRole("button", { name: "New schedule" }).click();
         await page.getByRole("combobox", { name: "Workspace" }).click();
         await page.getByRole("option", { name: "Use the project checkout" }).click();
       }
@@ -295,7 +295,9 @@ describe("ScheduledTasksSettings", () => {
       await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
       await page.getByRole("option", { name: /GPT-5.4/ }).click();
       await expect.element(page.getByRole("button", { name: "High", exact: true })).toBeVisible();
-      await page.getByRole("button", { name: editing ? "Save task" : "Create task" }).click();
+      await page
+        .getByRole("button", { name: editing ? "Save schedule" : "Create schedule" })
+        .click();
       await vi.waitFor(() =>
         expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
           environmentId,
@@ -312,7 +314,7 @@ describe("ScheduledTasksSettings", () => {
     await page.getByRole("button", { name: "High", exact: true }).click();
     await page.getByRole("menuitemradio", { name: /^Low/ }).click();
     await expect.element(page.getByRole("button", { name: "Low", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Save task" }).click();
+    await page.getByRole("button", { name: "Save schedule" }).click();
     await vi.waitFor(() =>
       expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
         environmentId,
@@ -330,7 +332,7 @@ describe("ScheduledTasksSettings", () => {
     await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
     await page.getByRole("option", { name: /Plain model/ }).click();
     expect(page.getByRole("button", { name: "High", exact: true }).query()).toBeNull();
-    await page.getByRole("button", { name: "Save task" }).click();
+    await page.getByRole("button", { name: "Save schedule" }).click();
     await vi.waitFor(() =>
       expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
         environmentId,
@@ -351,7 +353,7 @@ describe("ScheduledTasksSettings", () => {
         <ScheduledTasksSettings />
       </RegistryContext.Provider>,
     );
-    const create = screen.getByRole("button", { name: "New task" });
+    const create = screen.getByRole("button", { name: "New schedule" });
     await expect.element(create).toBeEnabled();
     await act(() => registry.set(permissions.get(secondaryId)!, false));
     await expect.element(create).toBeDisabled();

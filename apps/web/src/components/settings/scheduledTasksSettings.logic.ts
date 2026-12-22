@@ -6,6 +6,7 @@ import {
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
   type ProjectId,
   ScheduledTaskId,
+  ThreadId,
   type ScheduledTask,
   type ScheduledTaskSchedule,
   type ScheduledTaskThreadMode,
@@ -108,10 +109,12 @@ export function matchesScheduledTaskScope(
 
 const decodeEnvironmentId = Schema.decodeUnknownOption(EnvironmentId);
 const decodeScheduledTaskId = Schema.decodeUnknownOption(ScheduledTaskId);
+const decodeThreadId = Schema.decodeUnknownOption(ThreadId);
 
 export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
   environmentId?: EnvironmentId | undefined;
   taskId?: ScheduledTaskId | undefined;
+  repeatThreadId?: ThreadId | undefined;
 } {
   // A present but invalid key decodes to explicit undefined so the router's search merge cannot
   // keep the raw value; an absent key stays absent so retainSettingsScope still carries the scope.
@@ -121,6 +124,9 @@ export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
       : {}),
     ...(Object.hasOwn(raw, "taskId")
       ? { taskId: Option.getOrUndefined(decodeScheduledTaskId(raw.taskId)) }
+      : {}),
+    ...(Object.hasOwn(raw, "repeatThreadId")
+      ? { repeatThreadId: Option.getOrUndefined(decodeThreadId(raw.repeatThreadId)) }
       : {}),
   };
 }

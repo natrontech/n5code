@@ -119,6 +119,8 @@ import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
+import { ScheduleLastRuns } from "~/components/schedules/ScheduleLastRuns";
+import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
 import { SettingsGroup } from "./SettingsGroup";
@@ -438,6 +440,8 @@ function statusVariant(status: ScheduledTask["lastRunStatus"]) {
 export function ScheduledTasksSettings(target: {
   readonly environmentId?: EnvironmentId | undefined;
   readonly taskId?: ScheduledTaskId | undefined;
+  /** Natron: opens a new schedule that repeats this thread. */
+  readonly repeatThreadId?: ThreadId | undefined;
 }) {
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -480,13 +484,28 @@ export function ScheduledTasksSettings(target: {
     setOpenedLinkTaskId(target.taskId);
     if (editor === null) setEditor({ environmentId: linkedEnvironmentId, task: linkedTask });
   }
+  const repeatTemplate = useRepeatTemplate(target.environmentId, target.repeatThreadId);
+  const [openedRepeatId, setOpenedRepeatId] = useState<ThreadId | undefined>();
+  if (target.repeatThreadId === undefined && openedRepeatId !== undefined) {
+    setOpenedRepeatId(undefined);
+  }
+  if (
+    repeatTemplate !== null &&
+    target.environmentId !== undefined &&
+    openedRepeatId !== target.repeatThreadId
+  ) {
+    setOpenedRepeatId(target.repeatThreadId);
+    if (editor === null) {
+      setEditor({ environmentId: target.environmentId, task: null, template: repeatTemplate });
+    }
+  }
   const navigate = useNavigate({ from: "/schedules" });
   const closeEditor = () => {
     setEditor(null);
-    if (target.taskId === undefined) return;
+    if (target.taskId === undefined && target.repeatThreadId === undefined) return;
     void navigate({
       to: "/schedules",
-      search: ({ taskId: _closed, ...rest }) => rest,
+      search: ({ taskId: _closed, repeatThreadId: _repeated, ...rest }) => rest,
       replace: true,
     });
   };
@@ -509,10 +528,10 @@ export function ScheduledTasksSettings(target: {
   return (
     <>
       <WorkspacePageHeader electron={isElectron} className="relative bg-background">
-        <WorkspaceBreadcrumb ariaLabel={gt`Scheduled tasks breadcrumb`}>
+        <WorkspaceBreadcrumb ariaLabel={gt`Schedules breadcrumb`}>
           <WorkspaceBreadcrumbItem current>
             <h1 className="truncate">
-              <T>Scheduled tasks</T>
+              {gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
             </h1>
           </WorkspaceBreadcrumbItem>
         </WorkspaceBreadcrumb>
@@ -530,7 +549,7 @@ export function ScheduledTasksSettings(target: {
             }
           >
             <PlusIcon className="size-3" />
-            <T>New task</T>
+            <T>New schedule</T>
           </Button>
         </div>
       </WorkspacePageHeader>
@@ -1048,6 +1067,7 @@ function ScheduledTaskRow({
           {task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread" ? (
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
+          <ScheduleLastRuns environmentId={environmentId} taskId={task.id} />
           {task.lastRunError ? <span className="text-destructive">{task.lastRunError}</span> : null}
         </div>
       }
@@ -1721,7 +1741,9 @@ function ScheduledTaskEditorForm({
       : {
           ...EMPTY_DRAFT,
           ...template,
-          projectId: defaultScheduledTaskProjectId(scopedProjects, scope),
+          projectId:
+            scopedProjects.find((project) => project.id === template?.projectId)?.id ??
+            defaultScheduledTaskProjectId(scopedProjects, scope),
         },
   );
   // Pinned first. The chosen project stays listed after it is archived.
@@ -1919,7 +1941,7 @@ function ScheduledTaskEditorForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{draft.editingId ? gt`Edit task` : gt`New task`}</DialogTitle>
+        <DialogTitle>{draft.editingId ? gt`Edit schedule` : gt`New schedule`}</DialogTitle>
         <DialogDescription>
           <T>
             Run a prompt automatically on an interval, at a fixed time, once at a set date, or when
@@ -2639,7 +2661,7 @@ function ScheduledTaskEditorForm({
           }
           onClick={() => void submit()}
         >
-          {draft.editingId ? gt`Save task` : gt`Create task`}
+          {draft.editingId ? gt`Save schedule` : gt`Create schedule`}
         </Button>
       </DialogFooter>
     </>

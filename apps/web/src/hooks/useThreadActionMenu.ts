@@ -387,6 +387,12 @@ export function useThreadActionMenu(input: {
             threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), m),
           );
           return;
+        case "repeat-on-schedule":
+          void router.navigate({
+            to: "/schedules",
+            search: { environmentId: threadRef.environmentId, repeatThreadId: threadRef.threadId },
+          });
+          return;
         case "copy-thread-id":
           copyThreadIdToClipboard(thread.id, { threadId: thread.id });
           return;

@@ -3555,6 +3555,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), messages),
             );
             return;
+          case "repeat-on-schedule":
+            void router.navigate({
+              to: "/schedules",
+              search: { environmentId: thread.environmentId, repeatThreadId: thread.id },
+            });
+            return;
           case "copy-thread-id":
             copyThreadIdToClipboard(thread.id, { threadId: thread.id });
             return;

@@ -34,6 +34,7 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  | "repeat-on-schedule"
   | "archive"
   | "delete";
 
@@ -176,6 +177,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "copy-branch",
     "copy-thread",
     "copy-thread-id",
+    "repeat-on-schedule",
   ].includes(action);
 }
 
@@ -488,6 +490,7 @@ export function buildSidebarThreadMenuItems(
         },
         organize,
       ),
+      { id: "repeat-on-schedule", label: resolve(msg("Repeat on a schedule…")) },
     ],
     [
       ...(state.canPopout
@@ -680,6 +683,11 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    {
+      id: "repeat-on-schedule",
+      label: resolve(msg("Repeat on a schedule…")),
+      icon: "timer",
+    },
     {
       id: "copy-thread",
       label: resolve(msg("Copy link")),
