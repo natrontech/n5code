@@ -2836,6 +2836,10 @@ export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSess
       const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
       const resourceTelemetry = yield* ResourceTelemetry.ResourceTelemetry;
       const rpcClientIds = yield* Ref.make(new Set<RpcClientId>());
+      // Natron: tells the others on this box which threads this connection has on screen.
+      const sessions = yield* SessionStore.SessionStore;
+      const connection = {};
+      yield* Effect.addFinalizer(() => sessions.setViewing(currentSessionId, connection, []));
       yield* Effect.addFinalizer(() =>
         Ref.get(rpcClientIds).pipe(
           Effect.flatMap((clientIds) =>
@@ -2865,6 +2869,17 @@ export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSess
                 currentSessionId,
                 RpcClientId.make(metadata.client.id),
                 input,
+              ),
+            ),
+            Effect.andThen(
+              sessions.setViewing(
+                currentSessionId,
+                connection,
+                input.visible
+                  ? input.scopes.flatMap((scope) =>
+                      scope.type === "thread" ? [scope.threadId] : [],
+                    )
+                  : [],
               ),
             ),
           ),

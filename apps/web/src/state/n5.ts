@@ -10,6 +10,7 @@ import {
   EnvironmentAuthorizationError,
   type EnvironmentId,
   type ScheduledTask,
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
   concernsPerson,
@@ -192,6 +193,27 @@ export function useOwnNames(): { environmentId: EnvironmentId; name: string }[] 
     const name = names[index];
     return name ? [{ environmentId, name }] : [];
   });
+}
+
+/** Others who have a thread on screen right now, by name. Someone without a name is left out. */
+export function useOtherViewers(environmentId: EnvironmentId, threadId: ThreadId): string[] {
+  const own = useOwnName(environmentId);
+  // One string, so only a change of viewers renders again.
+  const names = useAtomValue(
+    authEnvironment.accessChanges({ environmentId, input: null }),
+    (result) => {
+      const event = AsyncResult.getOrElse(result, () => null);
+      if (event?.type !== "snapshot") return "";
+      const viewers = event.payload.clientSessions.flatMap((session) => {
+        // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+        const { label } = session.client;
+        const here = session.connected && session.viewing?.includes(threadId);
+        return here && !session.current && label !== own && isPersonName(label) ? [label] : [];
+      });
+      return [...new Set(viewers)].toSorted().join("\n");
+    },
+  );
+  return names === "" ? [] : names.split("\n");
 }
 
 /** The name this person paired with on a box, or null where every signed-in account is theirs. */

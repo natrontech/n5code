@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -11,6 +11,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -271,6 +272,41 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("SessionStore.lay
       yield* TestClock.adjust(Duration.millis(1));
       yield* Fiber.join(watcher);
     }).pipe(Effect.scoped, Effect.provide(Layer.merge(layerSessionStore(), TestClock.layer()))),
+  );
+
+  it.effect("tells which threads a session has on screen until its last connection leaves", () =>
+    Effect.gen(function* () {
+      const sessions = yield* SessionStore.SessionStore;
+      const { sessionId } = yield* sessions.issue({ subject: "owner" });
+      const [laptop, phone] = [{}, {}];
+      const [first, second] = [ThreadId.make("first"), ThreadId.make("second")];
+      const viewing = sessions
+        .listActive()
+        .pipe(
+          Effect.map((active) => active.find((entry) => entry.sessionId === sessionId)?.viewing),
+        );
+      const changes = yield* sessions.streamChanges.pipe(
+        Stream.take(3),
+        Stream.runCollect,
+        Effect.forkScoped({ startImmediately: true }),
+      );
+
+      yield* sessions.setViewing(sessionId, laptop, [first]);
+      yield* sessions.setViewing(sessionId, laptop, [first]);
+      yield* sessions.setViewing(sessionId, phone, [first, second]);
+      expect(yield* viewing).toEqual([first, second]);
+      yield* sessions.setViewing(sessionId, laptop, []);
+      expect(yield* viewing).toEqual([first, second]);
+      yield* sessions.setViewing(sessionId, phone, []);
+      expect(yield* viewing).toBeUndefined();
+
+      // A report that changes nothing for the others is not sent to them.
+      expect(
+        (yield* Fiber.join(changes)).map((change) =>
+          change.type === "clientUpserted" ? change.clientSession.viewing : change.type,
+        ),
+      ).toEqual([[first], [first, second], undefined]);
+    }).pipe(Effect.scoped, Effect.provide(layerSessionStore())),
   );
 
   it.effect("keeps reusable dev auth local across disk-backed stores and restarts", () =>

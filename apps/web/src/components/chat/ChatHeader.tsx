@@ -55,6 +55,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { ThreadHeaderOrigin } from "./ThreadHeaderOrigin";
 import { ThreadHeaderTriage } from "./ThreadHeaderTriage";
+import { ThreadViewers } from "./ThreadViewers";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 interface ChatHeaderProps {
@@ -464,6 +465,9 @@ export const ChatHeader = memo(function ChatHeader({
       </WorkspaceBreadcrumb>
       {isServerThread ? (
         <ThreadHeaderTriage threadRef={activeThreadRef} readMenu={readMenu} />
+      ) : null}
+      {isServerThread ? (
+        <ThreadViewers environmentId={activeThreadEnvironmentId} threadId={activeThreadId} />
       ) : null}
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
     </div>
