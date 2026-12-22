@@ -1019,6 +1019,7 @@ describe("sidebar thread card layout", () => {
           "subagents",
           "pullRequest",
           "issues",
+          "startedBy",
         ],
         keep: ["middle", "bottom"],
       },

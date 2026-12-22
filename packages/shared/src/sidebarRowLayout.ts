@@ -49,10 +49,19 @@ export type DefaultStoredSidebarRowLayout = Readonly<
 // The card as it looked before rows could be arranged, so nobody's sidebar changes until they edit
 // it. Running subagents is new; it only shows while a thread runs some.
 export const DEFAULT_STORED_SIDEBAR_ROW_LAYOUT: DefaultStoredSidebarRowLayout = {
-  // Natron: the box sits next to the project, so the first line says where a thread runs.
-  top: ["projectIcon", "projectName", "environment:wide", "spacer", "time"],
+  top: ["projectIcon", "projectName", "spacer", "time"],
   middle: ["title"],
-  bottom: ["startedBy", "spacer", "terminals", "subagents", "pullRequest", "issues", "agents"],
+  // Natron: who started a thread sits next to its box.
+  bottom: [
+    "environment:wide",
+    "startedBy",
+    "spacer",
+    "terminals",
+    "subagents",
+    "pullRequest",
+    "issues",
+    "agents",
+  ],
   hidden: ["branch:wide"],
 };
 
