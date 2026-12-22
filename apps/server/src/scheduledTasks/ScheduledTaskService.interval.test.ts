@@ -315,6 +315,52 @@ it.effect("starts a timed run only after its gate script exits 0", () =>
   }),
 );
 
+it.effect("the box's own check stops every schedule and says why", () =>
+  Effect.gen(function* () {
+    vi.stubEnv("NATRON_SCHEDULE_GATE", "/opt/box/gate.sh");
+    yield* TestClock.setTime(Date.parse("2026-11-01T08:00:00.000Z"));
+    const gates = yield* Queue.unbounded<string | undefined>();
+    const gatedLayer = makeScheduledTaskServiceLayer({
+      decorateLaunch: (real) => ({
+        ...real,
+        launch: () => Effect.die("a skipped run must not start"),
+        isNonGitProject: () => Effect.succeed(false),
+      }),
+      processRunner: {
+        run: ({ args }) =>
+          Queue.offer(gates, args[0]).pipe(
+            Effect.as({
+              ...processRunOutput(1),
+              stdout: "92 % of the weekly plan is used\nmore\n",
+            }),
+          ),
+      },
+    });
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const { task } = yield* service.upsert(
+        yield* decodeInput({
+          ...input,
+          gateScript: "test -f ready",
+          workspaceStrategy: { type: "existing_worktree", worktreePath: "/repo" },
+          schedule: { type: "interval", everyMs: 60_000 },
+        }),
+      );
+      yield* TestClock.adjust("66 seconds");
+      expect(yield* Queue.take(gates)).toBe("/opt/box/gate.sh");
+      yield* service.subscribeList().pipe(
+        Stream.filter(({ tasks }) => tasks[0]?.nextRunAt !== task.nextRunAt),
+        Stream.runHead,
+      );
+      expect((yield* service.list()).tasks[0]).toMatchObject({
+        lastRunStatus: "never",
+        lastRunError: "Skipped: 92 % of the weekly plan is used",
+      });
+      expect(yield* Queue.size(gates)).toBe(0);
+    }).pipe(Effect.provide(gatedLayer));
+  }),
+);
+
 it.effect.each([
   { worktreePath: "/worktree", expected: "/worktree" },
   { worktreePath: null, expected: "/project" },

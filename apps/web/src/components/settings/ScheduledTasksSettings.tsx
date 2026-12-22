@@ -115,6 +115,7 @@ import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState
 import { ConnectionStatusDot, connectionPhaseDotClassName } from "../ConnectionStatusDot";
 import { AuthOrchestrationOperateScope, clampManagedRuntimeMode } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
+import { SCHEDULE_SKIPPED } from "@t3tools/shared/scheduleOrigin";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
@@ -1087,7 +1088,15 @@ function ScheduledTaskRow({
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
           <ScheduleLastRuns environmentId={environmentId} taskId={task.id} />
-          {task.lastRunError ? <span className="text-destructive">{task.lastRunError}</span> : null}
+          {task.lastRunError ? (
+            <span
+              className={
+                task.lastRunError.startsWith(SCHEDULE_SKIPPED) ? undefined : "text-destructive"
+              }
+            >
+              {task.lastRunError}
+            </span>
+          ) : null}
         </span>
       }
       control={
@@ -2650,7 +2659,10 @@ function ScheduledTaskEditorForm({
                 />
               </Field>
               <p className="text-xs text-muted-foreground">
-                <T>Runs before each scheduled run. The agent starts only if it exits 0.</T>
+                <T>
+                  Runs before each scheduled run. The agent starts only if it exits 0. When it
+                  doesn’t, the list shows the first line it prints.
+                </T>
               </p>
             </div>
           ) : null}

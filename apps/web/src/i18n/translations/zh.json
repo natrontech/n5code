@@ -21970,7 +21970,6 @@
   "906ff163a619191c": "改用配对码",
   "fd57ce952a2aa416": "可选",
   "22061727f95c9104": "门控脚本",
-  "b751a2090c6d9411": "在每次计划运行前执行。仅当它以 0 退出时才启动代理。",
   "f80e32a081fb3147": "恢复会话",
   "afa99739f00a3690": "与访客共享…",
   "7e902de2e09b5afc": "唤醒",
@@ -22442,5 +22441,6 @@
   "512bc5bd61561b14": "Connect over SSH with your own key, or with a pairing link from the box.",
   "522a7fbfd8188405": "Create a pairing link on the box, in its Settings → Sharing & access, and paste it here.",
   "0eb5a02f81547cc5": "With a pairing link from the box.",
-  "cc1f0c47cd9af8a5": "With your own SSH key and config."
+  "cc1f0c47cd9af8a5": "With your own SSH key and config.",
+  "f2cb17f0065ad5df": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints."
 }

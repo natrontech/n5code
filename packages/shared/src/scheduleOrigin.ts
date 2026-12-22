@@ -9,6 +9,9 @@ export const scheduleClientOrigin = (taskId: string, title: string) => ({
   label: title,
 });
 
+/** Starts a schedule's last error when a check skipped the run: a note, not a failure. */
+export const SCHEDULE_SKIPPED = "Skipped: ";
+
 /** The scheduled task id behind a client origin, or null when a person started it. */
 export const scheduledTaskIdOfOrigin = (
   origin: { readonly sessionId: string } | null | undefined,
