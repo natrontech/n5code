@@ -14,13 +14,14 @@ import {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { T3_TOOLS_TITLE, alwaysAllowedCount } from "@t3tools/client-runtime/state/shared-settings";
+import { PageEmptyState } from "../PageEmptyState";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { writeAgentMcpServerOff } from "@t3tools/client-runtime/state/server";
 import { isAgentMcpServerOff, isT3McpServer } from "@t3tools/shared/agentTools";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { BuildingIcon, CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { BuildingIcon, CheckIcon, PencilIcon, PlugIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
@@ -90,7 +91,7 @@ export function ToolsSettingsPanel() {
   const { environment } = useSettingsScope();
   if (environment === null) {
     return (
-      <SettingsPageContainer>
+      <SettingsPageContainer width="wide">
         <SettingsSection id="mcp-servers" title={gt`MCP servers`}>
           {null}
         </SettingsSection>
@@ -181,7 +182,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   const addLockedReason = policy?.lockedSettings.includes("mcpServers") ? managed : undefined;
 
   return (
-    <SettingsPageContainer>
+    <SettingsPageContainer width="wide">
       {canManage && settings && failures.length > 0 ? (
         <SettingsSection id="mcp-failures" title={gt`Needs attention`}>
           {failures.map(
@@ -496,14 +497,16 @@ function McpServerRows({
     return section(
       <>
         {notice}
-        <SettingsRow
-          title={<T>No MCP servers</T>}
+        {/* Natron: says what a connector is for, instead of an empty row. */}
+        <PageEmptyState
+          className="py-10"
+          icon={<PlugIcon />}
+          title={<T>No connectors yet</T>}
           description={
-            canManage ? (
-              <T>Add one here, or from the servers your agents use below.</T>
-            ) : (
-              <T>No MCP servers configured on this environment.</T>
-            )
+            <T>
+              A connector is an MCP server. It gives every agent on this box tools from another
+              system, such as GitLab or Grafana.
+            </T>
           }
         />
       </>,
@@ -1260,14 +1263,8 @@ function AgentMcpServerRows({
   const unlisted =
     shown === "all" ? serversOff.filter((name) => isOff(name) && !found.has(name)) : [];
   if (servers.length === 0 && unlisted.length === 0) {
-    return section(
-      <SettingsRow
-        title={<T>No MCP servers found</T>}
-        description={
-          <T>None of Claude, Codex, Grok Build, Kiro, Antigravity or fx names one in its config.</T>
-        }
-      />,
-    );
+    // Natron: nothing found is nothing to show.
+    return null;
   }
   const filter =
     agents.length < 2 ? undefined : (

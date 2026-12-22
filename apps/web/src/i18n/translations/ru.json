@@ -22198,9 +22198,6 @@
   "87f474254f5564fe": "Отключён в настройках.",
   "d7bf7c4fdd617190": "Проверка MCP-серверов…",
   "0b5843cf39b250c2": "Не удалось проверить MCP-серверы",
-  "91024f68f8908901": "Нет MCP-серверов",
-  "cdbde8a55afbeccc": "Добавьте сервер здесь или из серверов ваших агентов ниже.",
-  "dd2e77252c30ab9d": "В этом окружении не настроены серверы MCP.",
   "d2186474e9a34805": "Сервер",
   "e0f1789c4964d62c": "Адрес или команда",
   "27e7ad8e58037a82": "Шлюз MCP отключён, поэтому здесь нельзя войти.",
@@ -22216,8 +22213,6 @@
   "871c4d2ef9412bb1": "Серверы из собственных конфигураций ваших агентов. Добавление копирует сервер в T3 Code, не меняя их файлы.",
   "7d15dc75ec276b91": "Чтение конфигураций агентов…",
   "14f96c8b70800339": "Не удалось прочитать конфигурации агентов",
-  "afa0931235ed3081": "MCP-серверы не найдены",
-  "4002187b09b9de57": "Ни Claude, ни Codex, ни Grok Build, ни Kiro, ни Antigravity, ни fx не указывают их в своей конфигурации.",
   "3a47c1420ef44a91": "Все агенты",
   "e9f4c03a60bb16e0": "Источник",
   "1c5d25b5c3efcf91": "Транспорт SSE",
@@ -25473,5 +25468,10 @@
   "84935ade6051db08": "Latest: {thread}",
   "2cef9163b71cf4e0": "{count} working",
   "ce96fc01807cae19": "Online",
-  "886b3f5d40d4cfb4": "Older settled threads are not listed."
+  "886b3f5d40d4cfb4": "Older settled threads are not listed.",
+  "219e61c3da321360": "No agent is working",
+  "396a5205c99553c2": "Showing connectors for",
+  "48b5fa25e6161167": "No connectors yet",
+  "d05e68b7d6300d8a": "A connector is an MCP server. It gives every agent on this box tools from another system, such as GitLab or Grafana.",
+  "4a5287661416bca4": "Older settled threads are not counted."
 }

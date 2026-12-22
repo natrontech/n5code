@@ -20953,9 +20953,6 @@
   "87f474254f5564fe": "Désactivé dans les paramètres.",
   "d7bf7c4fdd617190": "Vérification de vos serveurs MCP…",
   "0b5843cf39b250c2": "Impossible de vérifier vos serveurs MCP",
-  "91024f68f8908901": "Aucun serveur MCP",
-  "cdbde8a55afbeccc": "Ajoutez-en un ici, ou depuis les serveurs de vos agents ci-dessous.",
-  "dd2e77252c30ab9d": "Aucun serveur MCP configuré sur cet environnement.",
   "d2186474e9a34805": "Serveur",
   "e0f1789c4964d62c": "Adresse ou commande",
   "27e7ad8e58037a82": "La passerelle MCP est désactivée, vous ne pouvez donc pas vous connecter ici.",
@@ -20971,8 +20968,6 @@
   "871c4d2ef9412bb1": "Serveurs issus des propres configurations de vos agents. En ajouter un le copie dans T3 Code sans modifier leurs fichiers.",
   "7d15dc75ec276b91": "Lecture des configurations de vos agents…",
   "14f96c8b70800339": "Impossible de lire les configurations de vos agents",
-  "afa0931235ed3081": "Aucun serveur MCP trouvé",
-  "4002187b09b9de57": "Ni Claude, ni Codex, ni Grok Build, ni Kiro, ni Antigravity, ni fx n’en nomme dans sa configuration.",
   "3a47c1420ef44a91": "Tous les agents",
   "e9f4c03a60bb16e0": "Source",
   "1c5d25b5c3efcf91": "Transport SSE",
@@ -24048,5 +24043,10 @@
   "84935ade6051db08": "Latest: {thread}",
   "2cef9163b71cf4e0": "{count} working",
   "ce96fc01807cae19": "Online",
-  "886b3f5d40d4cfb4": "Older settled threads are not listed."
+  "886b3f5d40d4cfb4": "Older settled threads are not listed.",
+  "219e61c3da321360": "No agent is working",
+  "396a5205c99553c2": "Showing connectors for",
+  "48b5fa25e6161167": "No connectors yet",
+  "d05e68b7d6300d8a": "A connector is an MCP server. It gives every agent on this box tools from another system, such as GitLab or Grafana.",
+  "4a5287661416bca4": "Older settled threads are not counted."
 }

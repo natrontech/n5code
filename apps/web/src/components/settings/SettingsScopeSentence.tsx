@@ -88,7 +88,12 @@ export function SettingsScopeSentence() {
   const { environments } = useEnvironments();
   const gt = useGT();
   if (scope === null || SETTINGS_DEVICE_ONLY_PATHS.has(pathname)) return null;
-  const lead = pathname === "/schedules" ? gt`Showing schedules for` : gt`Applying settings for`;
+  const lead =
+    pathname === "/schedules"
+      ? gt`Showing schedules for`
+      : pathname === "/connectors"
+        ? gt`Showing connectors for`
+        : gt`Applying settings for`;
   const props: SettingsScopeMenuProps = {
     value: scope.search,
     singleEnvironment: scope.singleEnvironment,
@@ -104,7 +109,14 @@ export function SettingsScopeSentence() {
   const onEnvironment = scope.search.machine || scope.scope.kind === "checkout";
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
-      {onEnvironment && hasCheckouts ? (
+      {(pathname === "/schedules" && environments.length <= 1) ||
+      (pathname === "/connectors" && !hasCheckouts) ? (
+        // Natron: with one box there is only the project to choose; Connectors has its own box switch.
+        <>
+          <span className="shrink-0">{lead}</span>
+          {project}
+        </>
+      ) : onEnvironment && hasCheckouts ? (
         <T context="settings scope sentence; each variable is a menu">
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">

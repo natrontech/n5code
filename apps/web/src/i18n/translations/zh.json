@@ -19466,9 +19466,6 @@
   "87f474254f5564fe": "已在设置中关闭。",
   "d7bf7c4fdd617190": "正在检查你的 MCP 服务器…",
   "0b5843cf39b250c2": "无法检查你的 MCP 服务器",
-  "91024f68f8908901": "没有 MCP 服务器",
-  "cdbde8a55afbeccc": "在这里添加，或从下方智能体使用的服务器中添加。",
-  "dd2e77252c30ab9d": "此环境尚未配置 MCP 服务器。",
   "d2186474e9a34805": "服务器",
   "e0f1789c4964d62c": "地址或命令",
   "27e7ad8e58037a82": "MCP 网关已关闭，因此无法在此登录。",
@@ -19484,8 +19481,6 @@
   "871c4d2ef9412bb1": "来自智能体自身配置的服务器。添加后会复制到 T3 Code，不会修改原文件。",
   "7d15dc75ec276b91": "正在读取智能体的配置…",
   "14f96c8b70800339": "无法读取智能体的配置",
-  "afa0931235ed3081": "未找到 MCP 服务器",
-  "4002187b09b9de57": "Claude、Codex、Grok Build、Kiro、Antigravity 和 fx 的配置中都没有服务器。",
   "3a47c1420ef44a91": "所有智能体",
   "e9f4c03a60bb16e0": "来源",
   "1c5d25b5c3efcf91": "SSE 传输",
@@ -22331,5 +22326,10 @@
   "84935ade6051db08": "Latest: {thread}",
   "2cef9163b71cf4e0": "{count} working",
   "ce96fc01807cae19": "Online",
-  "886b3f5d40d4cfb4": "Older settled threads are not listed."
+  "886b3f5d40d4cfb4": "Older settled threads are not listed.",
+  "219e61c3da321360": "No agent is working",
+  "396a5205c99553c2": "Showing connectors for",
+  "48b5fa25e6161167": "No connectors yet",
+  "d05e68b7d6300d8a": "A connector is an MCP server. It gives every agent on this box tools from another system, such as GitLab or Grafana.",
+  "4a5287661416bca4": "Older settled threads are not counted."
 }

@@ -19925,9 +19925,6 @@
   "87f474254f5564fe": "設定でオフになっています。",
   "d7bf7c4fdd617190": "MCP サーバーを確認しています…",
   "0b5843cf39b250c2": "MCP サーバーを確認できませんでした",
-  "91024f68f8908901": "MCP サーバーはありません",
-  "cdbde8a55afbeccc": "ここで追加するか、下のエージェントが使っているサーバーから追加してください。",
-  "dd2e77252c30ab9d": "この環境には MCP サーバーが設定されていません。",
   "d2186474e9a34805": "サーバー",
   "e0f1789c4964d62c": "アドレスまたはコマンド",
   "27e7ad8e58037a82": "MCP ゲートウェイがオフのため、ここではサインインできません。",
@@ -19943,8 +19940,6 @@
   "871c4d2ef9412bb1": "各エージェントの設定ファイルにあるサーバーです。追加すると元のファイルを変えずに T3 Code へコピーします。",
   "7d15dc75ec276b91": "エージェントの設定を読み込んでいます…",
   "14f96c8b70800339": "エージェントの設定を読み込めませんでした",
-  "afa0931235ed3081": "MCP サーバーが見つかりません",
-  "4002187b09b9de57": "Claude、Codex、Grok Build、Kiro、Antigravity、fx のいずれの設定にもサーバーがありません。",
   "3a47c1420ef44a91": "すべてのエージェント",
   "e9f4c03a60bb16e0": "取得元",
   "1c5d25b5c3efcf91": "SSE トランスポート",
@@ -22880,5 +22875,10 @@
   "84935ade6051db08": "Latest: {thread}",
   "2cef9163b71cf4e0": "{count} working",
   "ce96fc01807cae19": "Online",
-  "886b3f5d40d4cfb4": "Older settled threads are not listed."
+  "886b3f5d40d4cfb4": "Older settled threads are not listed.",
+  "219e61c3da321360": "No agent is working",
+  "396a5205c99553c2": "Showing connectors for",
+  "48b5fa25e6161167": "No connectors yet",
+  "d05e68b7d6300d8a": "A connector is an MCP server. It gives every agent on this box tools from another system, such as GitLab or Grafana.",
+  "4a5287661416bca4": "Older settled threads are not counted."
 }
