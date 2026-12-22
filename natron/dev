@@ -4,7 +4,8 @@
 #
 #   natron/dev init    once per person: a checkout of your own on the box, installed
 #   natron/dev sync    put your working tree (committed or not) on the box; the dev server reloads
-#   natron/dev up      start your dev server on the box and tunnel it here; prints the pairing link
+#   natron/dev up      start your dev server on the box, tunnel it here and print the pairing link;
+#                      then every save reaches the box and the page reloads, until Ctrl-C
 #   natron/dev check   sync, then on the box: format, regenerate the i18n catalogs, run T3's
 #                      checks for everything the fork changes; formatted and generated files come back
 #   natron/dev down    stop your dev server
@@ -27,15 +28,16 @@ STOP="tree() { for c in \$(pgrep -P \$1); do tree \$c; done; echo \$1; }
   for _ in \$(seq 20); do [ -n \"\$ids\" ] && ps -p \$ids >/dev/null || break; sleep 0.5; done
   rm -f ~/.t3-dev/$NAME/dev.pid"
 cd "$(git rev-parse --show-toplevel)"
-on_box() { ssh "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
+# One connection for every call: a new one per call costs seconds on each save.
+export GIT_SSH_COMMAND="ssh -o ControlMaster=auto -o ControlPersist=10m -o ControlPath=~/.ssh/nd-%C"
+on_box() { $GIT_SSH_COMMAND "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
 
-# The working tree as a commit on HEAD, untracked files included, index untouched.
-snapshot() {
-  local idx tree
+# The working tree as a git tree, untracked files included, index untouched.
+worktree() {
+  local idx
   idx=$(mktemp); cp "$(git rev-parse --git-path index)" "$idx"
   GIT_INDEX_FILE=$idx git add -A
-  tree=$(GIT_INDEX_FILE=$idx git write-tree); rm -f "$idx"
-  git commit-tree "$tree" -p HEAD -m "natron/dev snapshot"
+  GIT_INDEX_FILE=$idx git write-tree; rm -f "$idx"
 }
 
 # A checkout on the box: upstream's history from GitHub, so a push sends only ours.
@@ -44,11 +46,22 @@ clone() {
     git -C $1 config receive.denyCurrentBranch ignore"
 }
 
+# Chained with &&: live() calls it where set -e does not apply.
 sync() {
-  snap=$(snapshot)
-  git push -qf "$BOX:$DIR" "$snap:refs/heads/natron-dev"
-  on_box "git checkout -qf --detach natron-dev && git clean -fdq"
-  echo "box at $(git rev-parse --short "$snap") ($DIR)"
+  tree=$(worktree) &&
+    snap=$(git commit-tree "$tree" -p HEAD -m "natron/dev snapshot") &&
+    git push -qf "$BOX:$DIR" "$snap:refs/heads/natron-dev" &&
+    on_box "git checkout -qf --detach natron-dev && git clean -fdq" &&
+    echo "$(date +%T) box at $(git rev-parse --short "$snap") ($DIR)"
+}
+
+# Sync whenever the working tree differs from what the box has; a lost VPN is retried.
+live() {
+  local synced=$tree
+  while sleep 1; do
+    [ "$(worktree)" = "$synced" ] && continue
+    if sync; then synced=$tree; else echo "sync failed, trying again" >&2; sleep 4; fi
+  done
 }
 
 case ${1:-} in
@@ -70,6 +83,8 @@ up)
   pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
   ssh -fN -L "$WEB:127.0.0.1:$WEB" "$BOX"
   echo "open http://localhost:$WEB (pair with the link above, once per browser)"
+  echo "live: every save goes to the box; Ctrl-C ends that, natron/dev down stops the server"
+  live
   ;;
 down)
   on_box "$STOP; echo stopped"
@@ -95,5 +110,5 @@ check)
   # catalogs in the diff before committing.
   exit $rc
   ;;
-*) sed -n '2,13p' "$0"; exit 2 ;;
+*) sed -n '2,14p' "$0"; exit 2 ;;
 esac
