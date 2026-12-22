@@ -78,6 +78,7 @@ import {
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@t3tools/shared/model";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { requesterLabel } from "@t3tools/shared/scheduleOrigin";
 import { runRanAfter } from "@t3tools/shared/orchestrationV2ThreadError";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveModelFavoriteSlug } from "@t3tools/shared/serverSettings";
@@ -1234,7 +1235,7 @@ function threadDetail(
       : { delegatedFrom: projection.thread.delegatedFrom }),
     ...(shell.createdByClient === undefined
       ? {}
-      : { createdByClient: { label: shell.createdByClient.label } }),
+      : { createdByClient: { label: requesterLabel(shell.createdByClient) } }),
     runCount,
     itemCount,
     pendingRequestCount: projection.runtimeRequests.filter(

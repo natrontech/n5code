@@ -4,11 +4,13 @@ import {
   CalendarClockIcon,
   ChartNoAxesColumnIcon,
   HistoryIcon,
+  PlugIcon,
+  ServerIcon,
   SettingsIcon,
   UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
@@ -36,6 +38,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
   SidebarFooter,
+  SidebarGroup,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -45,8 +48,8 @@ import {
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
-import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
+import { SidebarOwnLabel, SidebarPageCount, useSidebarPageCounts } from "./SidebarPageCounts";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
@@ -235,136 +238,160 @@ function SidebarUtilityItem({
   );
 }
 
-const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+function SidebarPageItem({
+  icon,
+  label,
+  count,
+  active,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  count?: ReactNode;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton size="sm" isActive={active} onClick={onClick}>
+        {icon}
+        <span>{label}</span>
+        {count}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+/** Natron: the pages beside the threads, named and marked while open, at the top of the sidebar. */
+export const SidebarPageNav = memo(function SidebarPageNav() {
   const navigate = useNavigate();
-  const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
   const { isMobile, setOpenMobile } = useSidebarMobile();
-  const isOnUtilityPage = useLocation({
-    select: (location) => isSidebarUtilityPage(location.pathname),
-  });
-  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const pathname = useLocation({ select: (location) => location.pathname });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const counts = useSidebarPageCounts();
+  const at = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   const closeMobileSidebar = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
+    if (isMobile) setOpenMobile(false);
   };
-  const handlePullRequestsClick = () => {
-    closeMobileSidebar();
-    void navigate({
-      to: "/pull-requests",
-      search: readPullRequestListPreferences(),
-    });
-  };
-  const handleIssuesClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/issues", search: readIssueListPreferences() });
-  };
-  const handleSettingsClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/settings" });
-  };
-  const handleTeamClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/team" });
-  };
-  const handleRunsClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/runs" });
-  };
-  const handleScheduledTasksClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/schedules" });
-  };
+  return (
+    <SidebarGroup className="shrink-0">
+      <SidebarMenu>
+        {!hiddenEntries.includes("team") ? (
+          <SidebarPageItem
+            icon={<UsersIcon />}
+            label={gt({ context: "sidebar link: who is connected and working" })`Team`}
+            count={<SidebarPageCount value={counts.online} tone="online" />}
+            active={at("/team")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/team" });
+            }}
+          />
+        ) : null}
+        {!hiddenEntries.includes("scheduledTasks") ? (
+          <SidebarPageItem
+            icon={<CalendarClockIcon />}
+            label={gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
+            count={<SidebarPageCount value={counts.schedules} tone="muted" />}
+            active={at("/schedules")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/schedules" });
+            }}
+          />
+        ) : null}
+        {!hiddenEntries.includes("runs") ? (
+          <SidebarPageItem
+            icon={<HistoryIcon />}
+            label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
+            count={<SidebarPageCount value={counts.failed} tone="destructive" />}
+            active={at("/runs")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/runs" });
+            }}
+          />
+        ) : null}
+        <SidebarPageItem
+          icon={<ServerIcon />}
+          label={gt({ context: "sidebar link: the machines that run agents" })`Boxes`}
+          count={<SidebarPageCount value={counts.boxWarnings} tone="warning" />}
+          active={at("/boxes")}
+          onClick={() => {
+            closeMobileSidebar();
+            void navigate({ to: "/boxes" });
+          }}
+        />
+        <SidebarPageItem
+          icon={<PlugIcon />}
+          label={gt({ context: "sidebar link: MCP servers and tools agents can use" })`Connectors`}
+          count={<SidebarPageCount value={counts.connectorFailures} tone="destructive" />}
+          active={at("/connectors")}
+          onClick={() => {
+            closeMobileSidebar();
+            void navigate({ to: "/connectors" });
+          }}
+        />
+        {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
+          <SidebarPageItem
+            icon={<PullRequestGlyph.pullRequest />}
+            label={gt`Pull requests`}
+            active={at("/pull-requests")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
+            }}
+          />
+        ) : null}
+        {issuesSupported && !hiddenEntries.includes("issues") ? (
+          <SidebarPageItem
+            icon={<IssueGlyph.issue />}
+            label={gt({ context: "sidebar link to the list of issues" })`Issues`}
+            active={at("/issues")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/issues", search: readIssueListPreferences() });
+            }}
+          />
+        ) : null}
+      </SidebarMenu>
+    </SidebarGroup>
+  );
+});
 
-  const handleUsageClick = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-    void navigate({ to: "/usage" });
-  };
-
-  const handleBackClick = () => {
-    closeMobileSidebar();
-    void navigateToMainApp();
+const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+  const navigate = useNavigate();
+  const gt = useGT();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
+  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const [hiddenEntries] = useHiddenNavigationEntries();
+  const go = (to: "/settings" | "/usage") => {
+    if (isMobile) setOpenMobile(false);
+    void navigate({ to });
   };
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
     <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
-      {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleBackClick}>
-            <ArrowLeftIcon />
-            <span>
-              <T>Back</T>
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ) : (
-        <>
-          <SidebarUtilityItem
-            icon={
-              <>
-                <SettingsIcon />
-                {hasMcpFailures ? (
-                  <span
-                    aria-hidden
-                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
-                  />
-                ) : null}
-              </>
-            }
-            label={gt`Settings`}
-            onClick={handleSettingsClick}
-          />
-          {!hiddenEntries.includes("team") ? (
-            <SidebarUtilityItem
-              icon={<UsersIcon />}
-              label={gt({ context: "sidebar link: who is connected and working" })`Team`}
-              onClick={handleTeamClick}
-            />
+      <SidebarMenuItem className="min-w-0 flex-1">
+        <SidebarMenuButton onClick={() => go("/settings")}>
+          <SettingsIcon />
+          <span>{gt`Settings`}</span>
+          {hasMcpFailures ? (
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
           ) : null}
-          {!hiddenEntries.includes("runs") ? (
-            <SidebarUtilityItem
-              icon={<HistoryIcon />}
-              label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
-              onClick={handleRunsClick}
-            />
-          ) : null}
-          {!hiddenEntries.includes("scheduledTasks") ? (
-            <SidebarUtilityItem
-              icon={<CalendarClockIcon />}
-              label={gt`Scheduled tasks`}
-              onClick={handleScheduledTasksClick}
-            />
-          ) : null}
-          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
-            <SidebarUtilityItem
-              icon={<PullRequestGlyph.pullRequest />}
-              label={gt`Pull requests`}
-              onClick={handlePullRequestsClick}
-            />
-          ) : null}
-          {issuesSupported && !hiddenEntries.includes("issues") ? (
-            <SidebarUtilityItem
-              icon={<IssueGlyph.issue />}
-              label={gt({ context: "sidebar link to the list of issues" })`Issues`}
-              onClick={handleIssuesClick}
-            />
-          ) : null}
-          {!hiddenEntries.includes("usage") ? (
-            <SidebarUtilityItem
-              icon={<ChartNoAxesColumnIcon />}
-              label={gt`Usage`}
-              onClick={handleUsageClick}
-            />
-          ) : null}
-        </>
-      )}
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      {!hiddenEntries.includes("usage") ? (
+        <SidebarUtilityItem
+          icon={<ChartNoAxesColumnIcon />}
+          label={gt`Usage`}
+          onClick={() => go("/usage")}
+        />
+      ) : null}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
       <SidebarHostPressureWarning />
@@ -381,6 +408,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
     <SidebarFooter className="@container">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
+        <SidebarOwnLabel />
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>

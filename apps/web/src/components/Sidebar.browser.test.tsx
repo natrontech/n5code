@@ -96,6 +96,7 @@ vi.mock("../commandPaletteBus", () => ({
 vi.mock("./sidebar/SidebarChrome", () => ({
   SidebarChromeHeader: () => null,
   SidebarChromeFooter: () => null,
+  SidebarPageNav: () => null,
 }));
 
 function project(id: string): Project {
@@ -1018,6 +1019,7 @@ describe("sidebar thread card layout", () => {
           "subagents",
           "pullRequest",
           "issues",
+          "startedBy",
         ],
         keep: ["middle", "bottom"],
       },

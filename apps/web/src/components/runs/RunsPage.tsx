@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import {
@@ -6,7 +5,6 @@ import {
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import { Link } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react";
 import { BotIcon, CalendarClockIcon, HistoryIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -17,7 +15,7 @@ import {
   RelativeTimeLabel,
   resolveThreadStatusPresentation,
 } from "~/components/sidebar/SidebarThreadRow";
-import { PersonMark } from "~/components/team/TeamPage";
+import { PersonMark } from "~/components/team/PersonMark";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
@@ -34,6 +32,7 @@ import {
 } from "~/components/ui/table";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { isElectron } from "~/env";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import {
@@ -41,14 +40,9 @@ import {
   useProjects,
   useQuietThreadShells,
 } from "~/state/entities";
-import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironments } from "~/state/environments";
-import { serverEnvironment } from "~/state/server";
+import { countThreads, threadKey, threadSchedule, useScheduleByThread } from "~/state/n5";
 import { useOwnSessionIds } from "~/state/session";
-
-const scheduledTasksAtom = environmentAtomList("web-runs-scheduled-tasks", (environmentId) =>
-  serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
-);
 
 const RUNS_FILTERS = ["everyone", "mine", "schedules"] as const;
 type RunsFilter = (typeof RUNS_FILTERS)[number];
@@ -61,13 +55,11 @@ interface Run {
   readonly thread: EnvironmentThreadShell;
   readonly at: string | null;
   readonly atMs: number;
-  /** The scheduled task's title when the thread is the one a task keeps sending to. */
+  /** The scheduled task's title when a task started the thread or keeps sending to it. */
   readonly schedule: string | null;
   readonly project: string | null;
   readonly environment: string | null;
 }
-
-const runKey = (environmentId: string, id: string) => `${environmentId}\n${id}`;
 
 /** Every thread an agent ran, on every environment this client knows, newest activity first. */
 export function RunsPage() {
@@ -75,12 +67,7 @@ export function RunsPage() {
   const [filter, setFilter] = useState<RunsFilter>("everyone");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { environments } = useEnvironments();
-  const connectedIds = environments.flatMap((environment) =>
-    environment.connection.phase === "connected" && environment.serverConfig !== null
-      ? [environment.environmentId]
-      : [],
-  );
-  const taskResults = useAtomValue(scheduledTasksAtom(environmentIdsKey(connectedIds)));
+  const scheduleByThread = useScheduleByThread();
   const ownSessionIds = useOwnSessionIds(
     environments.map((environment) => environment.environmentId),
   );
@@ -88,24 +75,11 @@ export function RunsPage() {
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
 
-  // ponytail: only tasks that keep one thread (continue, fresh_session) name it. A new_thread
-  // task's threads don't record the task, so they show under no person until the shell carries it.
-  const scheduleByThread = new Map<string, string>();
-  connectedIds.forEach((environmentId, index) => {
-    const result = taskResults[index];
-    const tasks =
-      result === undefined ? [] : (AsyncResult.getOrElse(result, () => null)?.tasks ?? []);
-    for (const task of tasks) {
-      if (task.threadId !== null) {
-        scheduleByThread.set(runKey(environmentId, task.threadId), task.title);
-      }
-    }
-  });
   const environmentLabels = new Map(
     environments.map((environment) => [environment.environmentId, environment.label]),
   );
   const projectTitles = new Map(
-    projects.map((project) => [runKey(project.environmentId, project.id), project.title]),
+    projects.map((project) => [threadKey(project.environmentId, project.id), project.title]),
   );
 
   const runs: Run[] = threads
@@ -120,8 +94,8 @@ export function RunsPage() {
           thread,
           at,
           atMs: at === null ? 0 : Date.parse(at),
-          schedule: scheduleByThread.get(runKey(thread.environmentId, thread.id)) ?? null,
-          project: projectTitles.get(runKey(thread.environmentId, thread.projectId)) ?? null,
+          schedule: threadSchedule(thread, scheduleByThread),
+          project: projectTitles.get(threadKey(thread.environmentId, thread.projectId)) ?? null,
           environment: environmentLabels.get(thread.environmentId) ?? null,
         },
       ];
@@ -182,6 +156,7 @@ export function RunsPage() {
             <p className="px-3 text-sm text-muted-foreground">
               <T>Every agent run, started by a person or a schedule.</T>
             </p>
+            {loading ? null : <RunStats runs={runs} />}
             {loading ? (
               <RunsSkeleton />
             ) : visible.length === 0 ? (
@@ -217,7 +192,7 @@ export function RunsPage() {
                   </TableHeader>
                   <TableBody>
                     {shown.map((run) => (
-                      <RunRow key={runKey(run.thread.environmentId, run.thread.id)} run={run} />
+                      <RunRow key={threadKey(run.thread.environmentId, run.thread.id)} run={run} />
                     ))}
                   </TableBody>
                 </Table>
@@ -234,16 +209,75 @@ export function RunsPage() {
               </div>
             ) : null}
             <p className="px-3 text-xs text-muted-foreground">
-              <T>
-                A run shows its scheduled task when the task keeps one thread. Runs of tasks that
-                start a new thread each time, and threads from before people were recorded, show no
-                person. Older settled threads are not listed.
-              </T>
+              {gt`A run shows the person or scheduled task that started it. Threads from before people were recorded show no person. Older settled threads are not listed.`}
             </p>
           </WorkspacePageContainer>
         </div>
       </div>
     </SidebarInset>
+  );
+}
+
+/** The tick is a UTC minute without its zone; midnight is local. */
+const startOfLocalDay = (utcMinute: string) => new Date(`${utcMinute}Z`).setHours(0, 0, 0, 0);
+
+/** Today's runs, what is working, what waits on a person, and a way to the newest failure. */
+function RunStats(props: { readonly runs: ReadonlyArray<Run> }) {
+  const gt = useGT();
+  const startOfDay = startOfLocalDay(useNowMinute());
+  const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
+  const counts = countThreads(props.runs.map((run) => run.thread));
+  const newestFailed = props.runs.find((run) => resolveThreadListStatus(run.thread) === "failed");
+  return (
+    <>
+      {newestFailed ? (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm"
+        >
+          <span className="min-w-0 flex-1 truncate">
+            {gt`${{ count: counts.failed }} failed. Newest: ${{ title: newestFailed.thread.title }}`}
+          </span>
+          <Link
+            to="/$environmentId/$threadId"
+            params={{
+              environmentId: newestFailed.thread.environmentId,
+              threadId: newestFailed.thread.id,
+            }}
+            className="shrink-0 rounded-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {gt`Open`}
+          </Link>
+        </div>
+      ) : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <RunStat label={gt`Today`} value={today} />
+        <RunStat label={gt`Working`} value={counts.working} />
+        <RunStat
+          label={gt`Needs a person`}
+          value={counts.needsPerson}
+          className={counts.needsPerson > 0 ? "text-warning-foreground" : undefined}
+        />
+        <RunStat
+          label={gt`Failed`}
+          value={counts.failed}
+          className={counts.failed > 0 ? "text-destructive" : undefined}
+        />
+      </div>
+    </>
+  );
+}
+
+function RunStat(props: {
+  readonly label: string;
+  readonly value: number;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <SettingsGroup divided={false} className="flex flex-col gap-0.5 px-3 py-2.5">
+      <span className="text-xs text-muted-foreground">{props.label}</span>
+      <span className={cn("text-lg font-medium tabular-nums", props.className)}>{props.value}</span>
+    </SettingsGroup>
   );
 }
 
@@ -382,7 +416,7 @@ function RunsEmpty(props: { readonly filter: RunsFilter; readonly onShowEveryone
       : props.filter === "schedules"
         ? {
             title: gt`No scheduled runs`,
-            description: gt`Scheduled tasks that keep one thread show their runs here.`,
+            description: gt`Runs that scheduled tasks start show up here.`,
           }
         : {
             title: gt`No runs yet`,
