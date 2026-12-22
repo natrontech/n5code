@@ -1,22 +1,21 @@
-import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import { Link } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages } from "gt-react";
-import { CalendarClockIcon, ServerIcon } from "lucide-react";
+import { ServerIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { pressureCauses, useBoxTrouble } from "~/components/boxes/boxTrouble";
+import { boxTroubleText, useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { OwnPicture } from "~/components/team/OwnPicture";
 import { PersonMark } from "~/components/team/PersonMark";
-import { ThreadLine } from "~/components/team/ThreadLine";
+import { AttentionLine, ScheduleMark, ThreadLine } from "~/components/team/ThreadLine";
 import type { Person } from "~/components/team/teamPeople";
+import { usePlaceOf } from "~/components/team/usePlaceOf";
 import { useTeamPeople } from "~/components/team/useTeamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
@@ -25,7 +24,7 @@ import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { isElectron } from "~/env";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { useProjects, useQuietThreadShells } from "~/state/entities";
+import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import {
   NEEDS_PERSON,
@@ -53,26 +52,12 @@ export function TeamPage() {
   const { environments } = useEnvironments();
   const access = useAccessSnapshots();
   const threads = useQuietThreadShells();
-  const projects = useProjects();
   const scheduleByThread = useScheduleByThread();
   const starterName = useStarterName();
-  const projectTitles = new Map(
-    projects.map((project) => [
-      threadKey(project.environmentId, project.id),
-      project.isScratch ? gt`No project` : project.title,
-    ]),
-  );
+  const placeOf = usePlaceOf();
   const labelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label]),
   );
-  // Where a thread runs: its project, and its box once there is more than one.
-  const placeOf = (thread: EnvironmentThreadShell) =>
-    [
-      projectTitles.get(threadKey(thread.environmentId, thread.projectId)),
-      labelById.size > 1 ? labelById.get(thread.environmentId) : undefined,
-    ]
-      .filter((part) => part)
-      .join(" · ");
 
   const needsPerson: ActiveThread[] = [];
   const schedules: ActiveThread[] = [];
@@ -118,26 +103,14 @@ export function TeamPage() {
                       mark={<PersonMark label={entry.by} />}
                     />
                   ))}
-                  {boxTrouble.map(({ environment, pressure }) => (
-                    <Link
-                      key={environment.environmentId}
+                  {boxTrouble.map((trouble) => (
+                    <AttentionLine
+                      key={trouble.environment.environmentId}
                       to="/boxes"
-                      className="flex items-center gap-3 px-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    >
-                      <ServerIcon
-                        aria-hidden
-                        className="size-3.5 shrink-0 text-warning-foreground"
-                      />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-sm">{environment.label}</span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {pressure === undefined
-                            ? connectionStatusTitle(environment.connection, m)
-                            : gt`Work stalls on this box: ${{ causes: pressureCauses(gt, pressure).join(", ") }}`}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-xs font-medium">{gt`See box`}</span>
-                    </Link>
+                      icon={<ServerIcon />}
+                      title={trouble.environment.label}
+                      detail={boxTroubleText(gt, m, trouble)}
+                    />
                   ))}
                 </SettingsGroup>
               </TeamSection>
@@ -200,17 +173,6 @@ function TeamSection(props: { readonly title: string; readonly children: ReactNo
       <h2 className="px-3 text-xs font-medium text-muted-foreground">{props.title}</h2>
       {props.children}
     </section>
-  );
-}
-
-function ScheduleMark() {
-  return (
-    <span
-      aria-hidden
-      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"
-    >
-      <CalendarClockIcon />
-    </span>
   );
 }
 

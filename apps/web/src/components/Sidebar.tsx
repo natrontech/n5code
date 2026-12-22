@@ -268,7 +268,7 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
-import { SidebarChromeFooter, SidebarChromeHeader, SidebarPageNav } from "./sidebar/SidebarChrome";
+import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
@@ -3747,18 +3747,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
   return (
     <SidebarFolderDrop>
-      <SidebarChromeHeader isElectron={isElectron} />
-      <SidebarGroup className="-mb-2 shrink-0">
-        <SidebarNewThreadButton
-          disabled={projects.length === 0}
-          shortcutLabel={newThreadShortcutLabel}
-          inProjectShortcutLabel={newThreadInProjectShortcutLabel}
-          showInProjectHint={!canReuseCurrentProject}
-          onClick={handleNewThreadClick}
-        />
-      </SidebarGroup>
-      <SidebarPageNav />
-      <div className="shrink-0 border-b border-sidebar-border" />
+      <SidebarChromeHeader
+        isElectron={isElectron}
+        title={
+          <PeopleFilter
+            title
+            label={gt`Whose threads to show`}
+            value={threadOwner}
+            onChange={setThreadOwner}
+          />
+        }
+        newThread={
+          <SidebarNewThreadButton
+            disabled={projects.length === 0}
+            shortcutLabel={newThreadShortcutLabel}
+            inProjectShortcutLabel={newThreadInProjectShortcutLabel}
+            showInProjectHint={!canReuseCurrentProject}
+            onClick={handleNewThreadClick}
+          />
+        }
+      />
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -3804,13 +3812,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
-                />
-              }
-              ownerFilter={
-                <PeopleFilter
-                  label={gt`Whose threads to show`}
-                  value={threadOwner}
-                  onChange={setThreadOwner}
                 />
               }
               searchInputRef={threadSearchInputRef}
@@ -4554,8 +4555,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
-      <div className="shrink-0 border-b border-sidebar-border" />
-      <SidebarChromeFooter isElectron={isElectron} />
+      <SidebarChromeFooter />
     </SidebarFolderDrop>
   );
 }

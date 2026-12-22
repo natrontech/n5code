@@ -240,7 +240,7 @@ export function useStarterName(): (thread: EnvironmentThreadShell) => string {
   };
 }
 
-const alertScopeAtom = Atom.family((environmentId: EnvironmentId) =>
+export const alertScopeAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => ({
     sessionId:
       AsyncResult.getOrElse(get(environmentSession.sessionStateAtom(environmentId)), () => null)

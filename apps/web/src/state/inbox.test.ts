@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { makeThreadFixture } from "../test-fixtures";
+import { inboxState } from "./inbox";
+
+const now = "2026-06-20T12:00:00.000Z";
+const later = "2026-06-20T18:00:00.000Z";
+const earlier = "2026-06-20T06:00:00.000Z";
+
+const base = makeThreadFixture();
+const asking = { ...base, hasPendingUserInput: true };
+const done = {
+  ...base,
+  lastVisitedAt: earlier,
+  latestRun: { status: "completed", completedAt: "2026-06-20T11:00:00.000Z" },
+} as typeof base;
+
+describe("inboxState", () => {
+  it("lists a question, and a result nobody has opened", () => {
+    expect(inboxState(asking, now)).toBe("waiting");
+    expect(inboxState(done, now)).toBe("finished");
+    expect(inboxState({ ...done, lastVisitedAt: now }, now)).toBeNull();
+    expect(inboxState(base, now)).toBeNull();
+  });
+
+  it("leaves out settled threads, and snoozed ones until they are back", () => {
+    expect(inboxState({ ...asking, settledAt: earlier }, now)).toBeNull();
+    const snoozed = { ...done, snoozedAt: "2026-06-20T11:30:00.000Z" };
+    expect(inboxState({ ...snoozed, snoozedUntil: later }, now)).toBeNull();
+    expect(inboxState({ ...snoozed, snoozedUntil: "2026-06-20T11:45:00.000Z" }, now)).toBe(
+      "finished",
+    );
+  });
+});

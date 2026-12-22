@@ -25412,7 +25412,6 @@
   "74556100600e9f55": "Add a box",
   "35a280993e937a77": "Schedules breadcrumb",
   "1a8f8a9877d66425": "New schedule",
-  "8fee8153d40c7a06": "See box",
   "578195054aff3889": "Repeat on a schedule…",
   "79b5475ce977474c": "Last runs",
   "3ba9f02f2b5742e3": ["Run ", ["title"], ": ", ["status"]],
@@ -25588,5 +25587,19 @@
   "0eb5a02f81547cc5": "With a pairing link from the box.",
   "cc1f0c47cd9af8a5": "With your own SSH key and config.",
   "f2cb17f0065ad5df": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints.",
-  "9ecebe8669eac646": "Devices without a name"
+  "9ecebe8669eac646": "Devices without a name",
+  "98dcbd6627771439": [["count"], " waiting for you"],
+  "82c284fcc8b3ffcb": [["count"], " finished"],
+  "551c7a2e98124f2a": "Pages",
+  "2e5dede73d67a6c6": "Inbox",
+  "c554d6f14968201c": "PRs",
+  "4337c8a19c6fe516": "Plan almost used up",
+  "2dbf7c9dcced0417": ["You: ", ["name"]],
+  "25aa2b71f97dca81": ["Did not start on ", ["box"]],
+  "fa315fa4752d2b2b": "Finished",
+  "01e0499110394de2": "Mark all read",
+  "9b8ffb629b9ec8da": "Nothing waits for you. Threads that need an answer or finish show up here.",
+  "48e730f776fa58d4": "New",
+  "a5c510be6394cee8": "All threads",
+  "3505776aeddd9e42": "Your threads"
 }

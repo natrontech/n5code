@@ -1,0 +1,109 @@
+import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
+import {
+  hasUnseenCompletion,
+  resolveThreadListRowStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import type { ServerProvider } from "@t3tools/contracts";
+import { concernsPerson, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import { Atom } from "effect/reactivity";
+
+import { useBoxTrouble } from "../components/boxes/boxTrouble";
+import { useNowMinute } from "../hooks/useNowMinute";
+import { alertScopeAtom, NEEDS_PERSON, WORKING } from "./n5";
+import { mcpFailuresByEnvironmentAtom } from "./presentation";
+import { providersByEnvironmentIgnoringCheckedAtAtom } from "./server";
+import { environmentThreadShells } from "./threads";
+
+// Natron: what waits for this person, in one place. The rail's badges and its inbox read it.
+
+/** A plan this full stops scheduled runs, so everyone on the box should know. */
+const LIMIT_WARNING_PERCENT = 90;
+
+export interface InboxThread {
+  readonly thread: EnvironmentThreadShell;
+  /** False when it only finished and nobody has looked yet. */
+  readonly waiting: boolean;
+}
+
+export const isScheduled = (thread: EnvironmentThreadShell) =>
+  scheduledTaskIdOfOrigin(thread.createdByClient) !== null;
+
+const THREAD_FIELDS = ["environmentId", "id", "title", "updatedAt"] as const;
+
+const sameThreads = (left: readonly InboxThread[], right: readonly InboxThread[]) =>
+  left.length === right.length &&
+  left.every(
+    (entry, index) =>
+      entry.waiting === right[index]?.waiting &&
+      THREAD_FIELDS.every((field) => entry.thread[field] === right[index]?.thread[field]),
+  );
+
+/** Whether a thread waits for someone, has a result nobody opened, or neither. */
+export function inboxState(
+  thread: EnvironmentThreadShell,
+  now: string,
+): "waiting" | "finished" | null {
+  // A snoozed thread is back once its time is up, or as soon as it asks something.
+  if (thread.deletedAt !== null || thread.settledAt !== null || effectiveSnoozed(thread, { now })) {
+    return null;
+  }
+  // The row's status: a failure someone has opened is no news.
+  const status = resolveThreadListRowStatus(thread);
+  if (NEEDS_PERSON.has(status)) return "waiting";
+  return !WORKING.has(status) && hasUnseenCompletion(thread) ? "finished" : null;
+}
+
+const inboxThreadsAtom = Atom.family((now: string) =>
+  Atom.make((get): readonly InboxThread[] => {
+    const underParent = get(environmentThreadShells.delegatedUnderParentAtom);
+    return get(environmentThreadShells.visibleThreadShellsAtom).flatMap((thread) => {
+      const state = inboxState(thread, now);
+      if (state === null) return [];
+      const finished = state === "finished";
+      const ref = { environmentId: thread.environmentId, threadId: thread.id };
+      // The parent thread tells the person about its helpers.
+      if (isShownUnderParent(ref, thread.lineage, underParent)) return [];
+      const scope = get(alertScopeAtom(thread.environmentId));
+      return concernsPerson(thread.createdByClient, scope, finished)
+        ? [{ thread, waiting: !finished }]
+        : [];
+    });
+  }).pipe(Atom.withEquality(sameThreads), Atom.withLabel("web-n5-inbox-threads")),
+);
+
+const fullLimits = (provider: ServerProvider) =>
+  (provider.usageLimits?.windows ?? []).filter(
+    (window) => window.usedPercent >= LIMIT_WARNING_PERCENT,
+  );
+
+export function useInbox() {
+  const threads = useAtomValue(inboxThreadsAtom(`${useNowMinute()}:00.000Z`));
+  const boxes = useBoxTrouble();
+  const connectors = useAtomValue(mcpFailuresByEnvironmentAtom).flatMap(
+    ({ environmentId, label, failures }) =>
+      failures.map((failure) => ({ environmentId, box: label, name: failure.name })),
+  );
+  const limits = [...useAtomValue(providersByEnvironmentIgnoringCheckedAtAtom)].flatMap(
+    ([environmentId, providers]) =>
+      providers.flatMap((provider) =>
+        fullLimits(provider).map((window) => ({
+          key: `${environmentId}\n${provider.instanceId}\n${window.id}`,
+          name: `${provider.displayName ?? provider.driver}: ${window.label}`,
+          usedPercent: window.usedPercent,
+        })),
+      ),
+  );
+  const waiting = threads.filter((entry) => entry.waiting);
+  return {
+    waiting,
+    finished: threads.filter((entry) => !entry.waiting),
+    boxes,
+    connectors,
+    limits,
+    /** Everything that needs a hand; a finished thread only wants a look. */
+    urgent: waiting.length + boxes.length + connectors.length + limits.length,
+  };
+}
