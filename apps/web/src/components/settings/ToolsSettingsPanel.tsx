@@ -35,10 +35,11 @@ import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { McpSessionSignIn } from "../chat/McpSignInAction";
-import { useMcpSignInDialog } from "../chat/McpSignInDialog";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { AddConnector } from "../connectors/AddConnector";
 import { CodeHostAccounts } from "../connectors/CodeHostAccounts";
 import { ConnectorAudience } from "../connectors/ConnectorAudience";
+import { useConnectorSignIn } from "../connectors/useConnectorSignIn";
 import { ManagedControl } from "../ManagedPolicy";
 import { McpServerIcon } from "../McpServerIcon";
 import {
@@ -333,6 +334,9 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
           ) : null
         }
       />
+      {canEdit && addLockedReason === undefined ? (
+        <AddConnector environmentId={environmentId} configs={configs} />
+      ) : null}
       {canManage ? (
         <AgentMcpServerRows
           environmentId={environmentId}
@@ -786,29 +790,15 @@ function McpGatewayServerRow({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const start = useAtomCommand(serverEnvironment.mcpGatewaySignInStart, { reportFailure: false });
-  const complete = useAtomCommand(serverEnvironment.mcpGatewaySignInComplete, {
-    reportFailure: false,
-  });
   const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
   const save = useAtomCommand(serverEnvironment.updateSettings);
   const [signingOut, setSigningOut] = useState(false);
   const projectId = project?.id;
   const input = { server: server.name, ...(projectId === undefined ? {} : { projectId }) };
-  const { begin, dialog } = useMcpSignInDialog({
-    server: server.name,
-    start: async () => {
-      const result = await start({ environmentId, input });
-      return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
-        : { ok: true, value: result.value.authorizationUrl };
-    },
-    complete: async (callbackUrl) => {
-      const result = await complete({ environmentId, input: { ...input, callbackUrl } });
-      return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
-        : { ok: true, value: result.value };
-    },
+  const { begin, dialog } = useConnectorSignIn(environmentId, {
+    name: server.name,
+    projectId,
+    config,
   });
   const leave = async () => {
     setSigningOut(true);
@@ -828,10 +818,10 @@ function McpGatewayServerRow({
   const offersSignIn = server.signIn === "signed-out" && server.unavailable === undefined;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the sign-in a save asked for starts once the environment reports the new server's status
   useEffect(() => {
-    if (!signInNext) return;
+    if (!signInNext || isRefreshing) return;
     onSignInNextHandled?.();
     if (offersSignIn && canManage) void begin();
-  }, [signInNext, offersSignIn, canManage, begin, onSignInNextHandled]);
+  }, [signInNext, isRefreshing, offersSignIn, canManage, begin, onSignInNextHandled]);
 
   const note = mcpServerNote(server, config);
   const noteBadge =
@@ -978,7 +968,11 @@ function McpGatewayServerRow({
           )}
         >
           {project === undefined && config !== undefined ? (
-            <ConnectorAudience environmentId={environmentId} owner={config.owner} />
+            <ConnectorAudience
+              environmentId={environmentId}
+              config={config}
+              signedIn={server.accounts?.signedIn}
+            />
           ) : null}
           <ServerAddressText summary={server.summary} />
         </div>

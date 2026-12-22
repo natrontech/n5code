@@ -9,7 +9,7 @@ import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { McpServerIcon } from "../McpServerIcon";
 import { Button } from "../ui/button";
-import { useMcpSignInDialog } from "./McpSignInDialog";
+import { useMcpSignInDialog, useMcpSignInReturn } from "./McpSignInDialog";
 import { WorkLogRow } from "./WorkLog";
 
 /**
@@ -43,20 +43,27 @@ export function McpSignInCard({
   ).data;
   const listed = gateway?.servers.find((candidate) => candidate.name === server);
   // Another client may have signed T3 in. That grant serves this thread only through the gateway.
-  const signedIn = signedInHere || (gateway?.enabled === true && listed?.signIn === "signed-in");
+  // Natron: where each person has their own account, the list tells about mine, not this thread's.
+  const signedIn =
+    signedInHere ||
+    (gateway?.enabled === true && listed?.signIn === "signed-in" && listed.accounts === undefined);
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
   const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
   const input = { threadId, providerThreadId, server };
+  const returnTo = useMcpSignInReturn(environmentId);
   const { begin, dialog } = useMcpSignInDialog({
     server,
     start: async () => {
-      const result = await start({ environmentId, input });
+      const result = await start({ environmentId, input: { ...input, ...returnTo } });
       return result._tag === "Failure"
         ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
-        : { ok: true, value: result.value.authorizationUrl };
+        : { ok: true, value: result.value };
     },
     complete: async (callbackUrl) => {
-      const result = await complete({ environmentId, input: { ...input, callbackUrl } });
+      const result = await complete({
+        environmentId,
+        input: callbackUrl === undefined ? input : { ...input, callbackUrl },
+      });
       return result._tag === "Failure"
         ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
         : { ok: true, value: result.value };

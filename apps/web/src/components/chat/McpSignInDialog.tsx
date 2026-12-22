@@ -1,10 +1,12 @@
+import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { ensureLocalApi } from "../../localApi";
-import { Button } from "../ui/button";
+import { useEnvironmentHttpBaseUrl } from "../../state/environments";
+import { Button, InlineButton } from "../ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -15,28 +17,45 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 
-/** A step's outcome: the page to approve on (null: already signed in), or why it failed. */
+/** Natron: tells the environment where this client reaches it, so the browser can return there. */
+export function useMcpSignInReturn(environmentId: EnvironmentId): { returnOrigin?: string } {
+  const returnOrigin = useEnvironmentHttpBaseUrl(environmentId);
+  return returnOrigin === null ? {} : { returnOrigin };
+}
+
+/** The page to approve on (null: already signed in), and whether the browser returns by itself. */
+interface McpSignInPage {
+  readonly authorizationUrl: string | null;
+  readonly returns?: boolean;
+}
+
+/** A step's outcome, or why it failed. */
 export type McpSignInStep<A> =
-  | { readonly ok: true; readonly value: A }
-  | { readonly ok: false; readonly message: string };
+  { readonly ok: true; readonly value: A } | { readonly ok: false; readonly message: string };
 
 type SignIn =
   | { readonly phase: "starting" }
   | { readonly phase: "ready" | "finishing"; readonly url: string }
+  /** The browser returns by itself; `blocked` when it didn't open the page. */
+  | { readonly phase: "waiting"; readonly url: string; readonly blocked: boolean }
   | { readonly phase: "failed"; readonly url: string | null; readonly message: string };
 
 /**
- * The paste-back sign-in for an MCP server: the user approves in a browser, then pastes the
- * address it lands on, which is often a localhost page on another machine. Callers decide who
- * signs in, the agent or T3.
+ * The sign-in for an MCP server: the user approves in a browser, which returns to T3 by itself
+ * where it can reach it. Otherwise they paste the address it lands on, often a localhost page on
+ * another machine. Callers decide who signs in, the agent or T3.
  */
 export function useMcpSignInDialog(
   options: {
     readonly server: string;
-    readonly start: () => Promise<McpSignInStep<string | null>>;
-    readonly complete: (callbackUrl: string) => Promise<McpSignInStep<unknown>>;
+    /** Whose account to use, and who acts as it afterwards. */
+    readonly note?: ReactNode;
+    readonly start: () => Promise<McpSignInStep<McpSignInPage>>;
+    /** Without an address, waits for the browser to return. */
+    readonly complete: (callbackUrl?: string) => Promise<McpSignInStep<unknown>>;
   } | null,
 ) {
   const gt = useGT();
@@ -44,6 +63,7 @@ export function useMcpSignInDialog(
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const [signIn, setSignIn] = useState<SignIn | null>(null);
   const [callbackUrl, setCallbackUrl] = useState("");
+  const [pasting, setPasting] = useState(false);
   // Counts attempts, so a result that lands after a close or a restart changes nothing.
   const attempt = useRef(0);
   // A second thread may report the same failure while the browser is open.
@@ -65,14 +85,32 @@ export function useMcpSignInDialog(
     setActive(flow);
     setSignIn({ phase: "starting" });
     setCallbackUrl("");
+    setPasting(false);
     const result = await flow.start();
     if (current !== attempt.current) return;
     if (!result.ok) {
       setSignIn({ phase: "failed", url: null, message: result.message });
-    } else if (result.value === null) {
+      return;
+    }
+    const { authorizationUrl: page, returns } = result.value;
+    if (page === null) {
       done(flow.server);
+    } else if (returns !== true) {
+      setPasting(true);
+      setSignIn({ phase: "ready", url: page });
     } else {
-      setSignIn({ phase: "ready", url: result.value });
+      setSignIn({ phase: "waiting", url: page, blocked: false });
+      ensureLocalApi()
+        .shell.openExternal(page)
+        .catch(() => {
+          if (current === attempt.current) {
+            setSignIn({ phase: "waiting", url: page, blocked: true });
+          }
+        });
+      const returned = await flow.complete();
+      if (current !== attempt.current) return;
+      if (returned.ok) done(flow.server);
+      else setSignIn({ phase: "failed", url: null, message: returned.message });
     }
   };
   const finish = async (url: string) => {
@@ -100,10 +138,15 @@ export function useMcpSignInDialog(
         <DialogHeader>
           <DialogTitle>{gt`Sign in to ${{ server: active.server }}`}</DialogTitle>
           <DialogDescription>
-            <T>
-              Approve access in your browser. It then opens a page that may not load: copy that
-              page's address and paste it here.
-            </T>
+            {active.note === undefined ? null : <span className="block">{active.note}</span>}
+            {pasting ? (
+              <T>
+                Approve access in your browser. It then opens a page that may not load: copy that
+                page's address and paste it here.
+              </T>
+            ) : (
+              <T>Approve access on the page that opens in your browser.</T>
+            )}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -121,9 +164,21 @@ export function useMcpSignInDialog(
                 void finish(url);
               }}
             >
+              {signIn?.phase === "waiting" ? (
+                <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                  {signIn.blocked ? (
+                    <T>Your browser blocked the sign-in page. Open it here.</T>
+                  ) : (
+                    <>
+                      <Spinner size="sm" />
+                      <T>Waiting for your approval…</T>
+                    </>
+                  )}
+                </p>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button
-                  variant="outline"
+                  variant={signIn?.phase === "waiting" && signIn.blocked ? "default" : "outline"}
                   size="sm"
                   onClick={() => void ensureLocalApi().shell.openExternal(url)}
                 >
@@ -135,19 +190,27 @@ export function useMcpSignInDialog(
                   <T>Copy link</T>
                 </Button>
               </div>
-              <label className="grid gap-1.5 text-sm">
-                <T>Address of the page your browser opened</T>
-                <Input
-                  // Browsers can hide `http://`, which the environment adds back.
-                  inputMode="url"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={callbackUrl}
-                  maxLength={16_384}
-                  disabled={signIn?.phase === "finishing"}
-                  onChange={(event) => setCallbackUrl(event.target.value)}
-                />
-              </label>
+              {pasting ? (
+                <label className="grid gap-1.5 text-sm">
+                  <T>Address of the page your browser opened</T>
+                  <Input
+                    // Browsers can hide `http://`, which the environment adds back.
+                    inputMode="url"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={callbackUrl}
+                    maxLength={16_384}
+                    disabled={signIn?.phase === "finishing"}
+                    onChange={(event) => setCallbackUrl(event.target.value)}
+                  />
+                </label>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  <InlineButton onClick={() => setPasting(true)}>
+                    <T>Approved, but nothing happens here?</T>
+                  </InlineButton>
+                </p>
+              )}
             </form>
           ) : null}
           {signIn?.phase === "failed" ? (
@@ -164,7 +227,7 @@ export function useMcpSignInDialog(
             <Button onClick={() => void begin()}>
               <T>Try again</T>
             </Button>
-          ) : (
+          ) : !pasting ? null : (
             <Button
               type="submit"
               form={formId}

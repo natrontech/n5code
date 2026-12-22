@@ -235,9 +235,11 @@ const mcpServerConfig = Effect.fn("EnvironmentToolkit.mcpServerConfig")(function
   } satisfies McpServerConfig;
 });
 
-/** Natron: an agent's edit never hands a person's own server to everyone. */
-const ownerOf = (existing: McpServerConfig | undefined) =>
-  existing?.owner === undefined ? {} : { owner: existing.owner };
+/** Natron: an agent's edit never hands a person's own server, or their account, to everyone. */
+const ownerOf = (existing: McpServerConfig | undefined) => ({
+  ...(existing?.owner === undefined ? {} : { owner: existing.owner }),
+  ...(existing?.ownAccounts === undefined ? {} : { ownAccounts: existing.ownAccounts }),
+});
 
 /** A project's entry: its own server, or with only `enabled`, a switch on the environment's. */
 const projectServerEntry = Effect.fn("EnvironmentToolkit.projectServerEntry")(function* (

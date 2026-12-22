@@ -537,6 +537,27 @@ it.live("points every agent at the gateway while Labs is on", () =>
   }).pipe(Effect.scoped),
 );
 
+it.live("keeps a server waiting for someone's own account away from the agent's sign-in", () =>
+  Effect.gen(function* () {
+    const { gateway, logs } = yield* setup;
+    // T3 holds a shared sign-in to it, which isn't Ada's.
+    const tools = yield* gateway.route({
+      enabled: true,
+      providerInstanceId: claude,
+      threadId: threadA,
+      credentialId: "credential-a",
+      endpoint: "http://127.0.0.1:3773/mcp",
+      authorizationHeader: "Bearer session-a",
+      tools: agentTools([{ ...logs, person: "ada" }], []),
+    });
+    const [routed] = tools.servers;
+    assert.strictEqual(
+      routed?.transport.type === "http" ? routed.transport.url : undefined,
+      "http://127.0.0.1:3773/mcp/up/logs",
+    );
+  }).pipe(Effect.scoped),
+);
+
 it.live("relays a routed session to its upstream with T3's token added only there", () =>
   Effect.gen(function* () {
     const { route, services, upstream, servers } = yield* setup;

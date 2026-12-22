@@ -124,6 +124,22 @@ describe("resolveAgentTools", () => {
     expect(listed({ sessionId: "phone", label: "bob" })).toEqual(["github"]);
   });
 
+  it("gives a server with everyone's own accounts to people, each as themselves", () => {
+    const own = {
+      ...settings,
+      mcpServers: { docs: { ...settings.mcpServers.docs, ownAccounts: true } },
+    };
+    const people = (starter?: Parameters<typeof resolveAgentTools>[3]) =>
+      resolveAgentTools(own, null, undefined, starter).servers.map(({ person }) => person);
+
+    expect(people({ sessionId: "laptop", label: "ada" })).toEqual(["ada"]);
+    expect(people({ sessionId: "phone", label: "bob" })).toEqual(["bob"]);
+    // Nobody started a schedule's thread, so there is no account to use.
+    expect(people({ sessionId: "schedule:1", label: "ada" })).toEqual([]);
+    expect(people()).toEqual([]);
+    expect(people("anyone")).toEqual([undefined]);
+  });
+
   it("turns off only the agents' own servers, never one T3 gives them", () => {
     const off = { ...settings, disabledAgentMcpServers: ["figma", "docs", "tracker", "figma"] };
     const tools = resolveAgentTools(off, projectId);

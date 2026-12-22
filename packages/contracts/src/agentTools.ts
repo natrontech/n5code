@@ -112,6 +112,11 @@ export const McpServerConfig = Schema.Struct({
    * it; absent means every thread. It keeps threads apart, not people: all share one machine user.
    */
   owner: Schema.optionalKey(TrimmedNonEmptyString),
+  /**
+   * Natron: each person signs in with their own account, and a thread uses its starter's. Absent
+   * means one sign-in for every thread that gets it.
+   */
+  ownAccounts: Schema.optionalKey(Schema.Boolean),
 });
 export type McpServerConfig = typeof McpServerConfig.Type;
 
@@ -165,6 +170,8 @@ export type ThreadToolOverrides = typeof ThreadToolOverrides.Type;
 export interface ResolvedMcpServer {
   readonly name: McpServerName;
   readonly transport: McpServerTransport;
+  /** Natron: whose sign-in it uses, where each person has their own. */
+  readonly person?: string;
 }
 
 /** Variables as a provider needs them; a redacted value that never materialized is dropped. */

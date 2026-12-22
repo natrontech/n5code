@@ -23945,7 +23945,6 @@
   "4edb542f7a9a946d": "Everyone",
   "b41a6d301c1d8ce2": "Everyone",
   "af4c8d786e76f11e": "Only you",
-  "c38c45391f9eaa78": "Every thread and every schedule on this box gets it, and acts as the account you sign in with.",
   "978f7f2b28e6a558": "Only threads you start get it. Other people's threads and schedules don't.",
   "dacb4e2b972f3f8c": [
     "Only threads ",
@@ -23975,9 +23974,38 @@
   "1863f9b72da87f14": "Mentioning agents",
   "ff6429d208736dd7": "Open connectors",
   "b3f75fa14fd20bb9": ["Everyone on ", ["box"], " can see this thread"],
-  "7816071afd6d2f67": [
-    "Runs don't get your own connectors: ",
+  "3fa4827268885aa2": "Approve access on the page that opens in your browser.",
+  "0822d8b455db5810": "Your browser blocked the sign-in page. Open it here.",
+  "35f98b11308d5838": "Waiting for your approval…",
+  "58233689f0a89b40": "Approved, but nothing happens here?",
+  "93a54c6d84ad70f7": "Everyone, each with their own account",
+  "9b88af2a8578e650": "A thread acts as the person who started it. Schedules don't get it.",
+  "994b877622af7e02": "Everyone, with one shared account",
+  "7523fe52cb19a90a": "Every thread and schedule on this box acts as the account you sign in with.",
+  "72d17abae7bbf62a": "Every thread and schedule on this box gets it.",
+  "9c86e5cf5db7153a": "Own accounts",
+  "74596de1d1cdeb2d": "You approve it in your browser. Nobody copies a key.",
+  "867bcb2db04bc518": "Continue to sign-in",
+  "ce84661f4892f765": "Each person signs in with their own account. Nobody has yet.",
+  "0faf8e84401f5042": ["Each person signs in with their own account. Signed in: ", ["names"], "."],
+  "49198c8a2c964216": [
+    "Runs don't get these connectors: ",
     ["names"],
-    ". Set one to Everyone to use it here."
-  ]
+    ". A schedule only uses connectors everyone shares, with one account."
+  ],
+  "f4fb97896dae6b11": "Add a connector",
+  "51dfb64af362b16d": ["Connect ", ["connector"]],
+  "f4650eb673ac4fb6": ["Agents get tools for ", ["connector"], ". You sign in there next."],
+  "00f59cb9356bf483": "Use your own account. Only threads you start act as it.",
+  "e90cb1dceb066105": "Only threads you start act as this account.",
+  "98ddfcc513aff7e3": "Everyone's threads and schedules act as this account.",
+  "3055e992af29db45": "Jira work items and Confluence pages",
+  "e81db0bcf9b7db82": "Issues, merge requests and pipelines",
+  "53b33238ee2a82c2": "Dashboards, metrics and logs",
+  "aeacfeb94f63afd7": "Pages and databases",
+  "098081341dfbb286": "Issues, projects and cycles",
+  "3c349f89aca0d8a2": "Errors, traces and releases",
+  "aa138bb9613922db": "DNS, Workers and the rest of its API",
+  "87c9a07370fd2bab": "Screens and flows of real apps",
+  "b487ce6a770bf9e1": "Sign in to use"
 }

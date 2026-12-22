@@ -41,10 +41,21 @@ export type ProviderUploadFeedbackResult = typeof ProviderUploadFeedbackResult.T
 const McpServerName = TrimmedNonEmptyString.check(Schema.isMaxLength(256));
 
 /** One of an agent's MCP servers, in the thread whose session asked for a sign-in. */
+/**
+ * Natron: where this client reaches the environment, such as an ssh tunnel's local end. A sign-in
+ * sends the browser back there, so nobody copies an address; only a loopback origin is used.
+ */
+const McpSignInReturnOrigin = Schema.optionalKey(
+  TrimmedNonEmptyString.check(Schema.isMaxLength(2_048)),
+);
+/** Natron: the browser returns by itself, so completing without an address waits for that. */
+const McpSignInReturns = Schema.optionalKey(Schema.Boolean);
+
 export const ProviderMcpSignInStartInput = Schema.Struct({
   threadId: ThreadId,
   providerThreadId: ProviderThreadId,
   server: McpServerName,
+  returnOrigin: McpSignInReturnOrigin,
 });
 export type ProviderMcpSignInStartInput = typeof ProviderMcpSignInStartInput.Type;
 
@@ -53,13 +64,14 @@ export const ProviderMcpSignInStartResult = Schema.Struct({
   authorizationUrl: Schema.NullOr(SignInUrl),
   /** The environment's time when it found the server already signed in. */
   signedInAt: Schema.NullOr(IsoDateTime),
+  returns: McpSignInReturns,
 });
 export type ProviderMcpSignInStartResult = typeof ProviderMcpSignInStartResult.Type;
 
 export const ProviderMcpSignInCompleteInput = Schema.Struct({
   ...ProviderMcpSignInStartInput.fields,
-  /** The address the browser was sent to after approving, usually a localhost page. */
-  callbackUrl: TrimmedNonEmptyString.check(Schema.isMaxLength(16_384)),
+  /** The address the browser was sent to after approving; absent waits for it to return. */
+  callbackUrl: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(16_384))),
 });
 export type ProviderMcpSignInCompleteInput = typeof ProviderMcpSignInCompleteInput.Type;
 
@@ -112,6 +124,13 @@ export const McpGatewayServer = Schema.Struct({
    * a command), `unreachable` when nothing answered to tell.
    */
   signIn: Schema.Literals(["signed-in", "signed-out", "no-sign-in", "unreachable"]),
+  /**
+   * Natron: set where each person signs in with their own account. `signIn` is then the asking
+   * person's; `own` is their name, null for a client without one, which can't sign in.
+   */
+  accounts: Schema.optionalKey(
+    Schema.Struct({ own: Schema.NullOr(Schema.String), signedIn: Schema.Array(Schema.String) }),
+  ),
 });
 export type McpGatewayServer = typeof McpGatewayServer.Type;
 
@@ -151,13 +170,22 @@ export const McpGatewaySignOutInput = Schema.Struct({
 });
 export type McpGatewaySignOutInput = typeof McpGatewaySignOutInput.Type;
 
-export const McpGatewaySignInStartResult = Schema.Struct({ authorizationUrl: SignInUrl });
+export const McpGatewaySignInStartInput = Schema.Struct({
+  ...McpGatewayServerInput.fields,
+  returnOrigin: McpSignInReturnOrigin,
+});
+export type McpGatewaySignInStartInput = typeof McpGatewaySignInStartInput.Type;
+
+export const McpGatewaySignInStartResult = Schema.Struct({
+  authorizationUrl: SignInUrl,
+  returns: McpSignInReturns,
+});
 export type McpGatewaySignInStartResult = typeof McpGatewaySignInStartResult.Type;
 
 export const McpGatewaySignInCompleteInput = Schema.Struct({
   ...McpGatewayServerInput.fields,
-  /** The address the browser was sent to after approving, usually a localhost page. */
-  callbackUrl: TrimmedNonEmptyString.check(Schema.isMaxLength(16_384)),
+  /** The address the browser was sent to after approving; absent waits for it to return. */
+  callbackUrl: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(16_384))),
 });
 export type McpGatewaySignInCompleteInput = typeof McpGatewaySignInCompleteInput.Type;
 
