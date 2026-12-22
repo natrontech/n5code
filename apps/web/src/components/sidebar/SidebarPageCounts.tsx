@@ -24,12 +24,14 @@ export function useSidebarPageCounts() {
   for (const { tasks } of taskLists) {
     schedules += tasks?.filter((task) => task.enabled).length ?? 0;
   }
+  const { failed, needsPerson } = countThreads(threads);
   let connectorFailures = 0;
   for (const entry of mcpFailures) connectorFailures += entry.failures.length;
   return {
     online,
     schedules,
-    failed: countThreads(threads).failed,
+    failed,
+    needsPerson,
     boxWarnings,
     connectorFailures,
   };

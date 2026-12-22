@@ -1,8 +1,10 @@
 import { expect, it } from "@effect/vitest";
 import {
   EventId,
+  type OrchestrationV2ShellThreadStatus,
   ProjectId,
   ProviderInstanceId,
+  type ScheduledTask,
   ScheduledTaskUpsertInput,
   ThreadId,
 } from "@t3tools/contracts";
@@ -26,6 +28,7 @@ import {
   makeScheduledTaskServiceLayer,
   makeStubLaunchResult,
 } from "../../testkit/ScheduledTaskHarness.ts";
+import { makeThread } from "../../testkit/PersistenceFixtures.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -358,6 +361,69 @@ it.effect("the box's own check stops every schedule and says why", () =>
       });
       expect(yield* Queue.size(gates)).toBe(0);
     }).pipe(Effect.provide(gatedLayer));
+  }),
+);
+
+it.effect("starts no second run while the last one is still open, and says so", () =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(Date.parse("2026-11-01T08:00:00.000Z"));
+    const threadId = ThreadId.make("thread-open");
+    const launches = yield* Queue.unbounded<string>();
+    const status = yield* Ref.make<OrchestrationV2ShellThreadStatus>("waiting");
+    const layer = makeScheduledTaskServiceLayer({
+      decorateLaunch: (real) => ({
+        ...real,
+        launch: (launch) =>
+          Queue.offer(launches, launch.title).pipe(
+            Effect.as(makeStubLaunchResult(threadId, launch)),
+          ),
+        isNonGitProject: () => Effect.succeed(false),
+      }),
+      decorateThreadManagement: (real) => ({
+        ...real,
+        // The outcome watch never ends, so only the thread can say that its run did.
+        getThreadEventSequence: () => Effect.never,
+        getThreadShell: (id) =>
+          Effect.all([real.getThreadShell(id), Ref.get(status)]).pipe(
+            Effect.map(([shell, now]) => (shell === null ? null : { ...shell, status: now })),
+          ),
+      }),
+    });
+    yield* Effect.gen(function* () {
+      const eventSink = yield* EventSink.EventSinkV2;
+      const now = yield* DateTime.now;
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make("seed:thread-open"),
+            type: "thread.created",
+            threadId,
+            occurredAt: now,
+            payload: makeThread(threadId, now, { projectId: ProjectId.make(input.projectId) }),
+          },
+        ],
+      });
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const awaitTask = (matches: (task: ScheduledTask) => boolean) =>
+        service.subscribeList().pipe(
+          Stream.filter(({ tasks }) => tasks.some(matches)),
+          Stream.runHead,
+        );
+      yield* service.upsert(
+        yield* decodeInput({ ...input, schedule: { type: "interval", everyMs: 60_000 } }),
+      );
+      yield* TestClock.adjust("66 seconds");
+      yield* Queue.take(launches);
+      yield* awaitTask((task) => task.lastRunInProgress === true);
+
+      yield* TestClock.adjust("60 seconds");
+      yield* awaitTask((task) => task.lastRunError === "Skipped: the last run was still open");
+      expect(yield* Queue.size(launches)).toBe(0);
+
+      yield* Ref.set(status, "completed");
+      yield* TestClock.adjust("60 seconds");
+      yield* Queue.take(launches);
+    }).pipe(Effect.provide(layer));
   }),
 );
 
