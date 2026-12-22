@@ -62,6 +62,21 @@ describe("collectPeople", () => {
     expect(people.map((person) => person.name)).toEqual(["busy", "online", "recent", ""]);
   });
 
+  it("lists devices without a name once, while they are connected", () => {
+    const people = collectPeople(
+      [
+        session("", { device: "Chrome · macOS" }),
+        session("", { device: "Safari · iOS" }),
+        session("", { device: "Firefox · Linux", connected: false }),
+      ],
+      [],
+      0,
+    );
+    expect(people.map(({ name, devices }) => [name, devices])).toEqual([
+      ["", ["Chrome · macOS", "Safari · iOS"]],
+    ]);
+  });
+
   it("ignores finished threads nobody is recorded for", () => {
     expect(collectPeople([], [thread("", 90)], 50)).toEqual([]);
   });
@@ -80,11 +95,19 @@ describe("initialsOf", () => {
 });
 
 describe("isPersonName", () => {
-  // Counting the app's own machine as a person made a laptop say it was shared.
-  it("takes the desktop app's own name for a device", () => {
-    expect(isPersonName("N5 Code Desktop")).toBe(false);
-    expect(isPersonName("T3 Code Desktop")).toBe(false);
-    expect(isPersonName(undefined)).toBe(false);
-    expect(isPersonName("Person B")).toBe(true);
-  });
+  // Counting devices as people made a laptop say it was shared, and listed its owner twice.
+  it.each([
+    "N5 Code Desktop",
+    "T3 Code client",
+    "Chrome on macOS",
+    "Safari",
+    "Linux",
+    "",
+    undefined,
+  ])("takes %s for a device", (label) => expect(isPersonName(label)).toBe(false));
+
+  it.each(["Person B", "personc", "Chrome Person", "Linus on call"])(
+    "takes %s for a person",
+    (label) => expect(isPersonName(label)).toBe(true),
+  );
 });

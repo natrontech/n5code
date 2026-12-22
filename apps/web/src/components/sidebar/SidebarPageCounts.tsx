@@ -3,23 +3,18 @@ import { useAtomValue } from "@effect/atom-react";
 import { useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { cn } from "~/lib/utils";
 import { useQuietThreadShells } from "~/state/entities";
-import { clientName, countThreads, useAccessSnapshots, useScheduledTaskLists } from "~/state/n5";
+import { countThreads, useScheduledTaskLists } from "~/state/n5";
 import { mcpFailuresByEnvironmentAtom } from "~/state/presentation";
+import { useTeamPeople } from "../team/useTeamPeople";
 
 // Natron: the numbers beside the sidebar's pages, and who this client is.
 
 export function useSidebarPageCounts() {
-  const access = useAccessSnapshots();
   const taskLists = useScheduledTaskLists();
   const threads = useQuietThreadShells();
   const boxWarnings = useBoxTrouble().length;
   const mcpFailures = useAtomValue(mcpFailuresByEnvironmentAtom);
-  // People, not devices: one name can be connected from several.
-  const online = new Set(
-    access.flatMap(({ snapshot }) =>
-      (snapshot?.clientSessions ?? []).filter((session) => session.connected).map(clientName),
-    ),
-  ).size;
+  const online = useTeamPeople().filter((person) => person.online && person.name !== "").length;
   let schedules = 0;
   for (const { tasks } of taskLists) {
     schedules += tasks?.filter((task) => task.enabled).length ?? 0;

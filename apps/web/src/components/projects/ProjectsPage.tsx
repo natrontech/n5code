@@ -26,7 +26,7 @@ import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { threadKey, useIsShared, WORKING } from "~/state/n5";
+import { threadKey, useIsShared, useStarterName, WORKING } from "~/state/n5";
 
 const SHOWN_THREADS = 3;
 
@@ -165,17 +165,16 @@ function MachineProjects(props: {
 function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
   const gt = useGT();
   const startThread = useNewThreadHandler();
+  const starterName = useStarterName();
   const { project, threads } = entry;
   const title = project.isScratch ? gt`No project` : project.title;
   const people = [
     ...new Set(
-      threads.flatMap(({ createdByClient }) =>
-        createdByClient?.label && scheduledTaskIdOfOrigin(createdByClient) === null
-          ? [createdByClient.label]
-          : [],
+      threads.flatMap((thread) =>
+        scheduledTaskIdOfOrigin(thread.createdByClient) === null ? [starterName(thread)] : [],
       ),
     ),
-  ];
+  ].filter((person) => person !== "");
   const working = threads.filter((thread) => WORKING.has(resolveThreadListStatus(thread))).length;
   const repository = project.repositoryIdentity
     ? repositoryGroupingDisplayNameOf(project.repositoryIdentity)
@@ -219,7 +218,7 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           thread={thread}
           place={
             scheduledTaskIdOfOrigin(thread.createdByClient) === null
-              ? (thread.createdByClient?.label ?? "")
+              ? starterName(thread) || (thread.createdByClient?.label ?? "")
               : gt`Schedule`
           }
         />

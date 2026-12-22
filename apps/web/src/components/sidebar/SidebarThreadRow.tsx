@@ -367,6 +367,7 @@ function SidebarThreadTooltip({
     .filter((instanceId) => instanceId !== modelInstanceId)
     .map((instanceId) => providerEntryByInstanceId.get(instanceId)?.displayName ?? instanceId);
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
+  const starter = useOtherStarter(thread.environmentId, thread.createdByClient);
   const gt = useGT();
   const m = useMessages();
   return (
@@ -418,7 +419,7 @@ function SidebarThreadTooltip({
         ) : null}
         {thread.createdByClient ? (
           <div className="min-w-0 truncate text-muted-foreground" data-thread-started-by="">
-            {gt`Started by ${{ who: thread.createdByClient.label }}`}
+            {starter === null ? gt`Started by you` : gt`Started by ${{ who: starter.label }}`}
           </div>
         ) : null}
         {thread.branch ? (
