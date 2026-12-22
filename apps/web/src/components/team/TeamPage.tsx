@@ -1,3 +1,4 @@
+import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import {
@@ -7,10 +8,11 @@ import {
 import type { AuthAccessSnapshot, AuthClientSession } from "@t3tools/contracts";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, Var } from "gt-react";
-import { CalendarClockIcon } from "lucide-react";
+import { part, plural, T, useGT, useMessages, Var } from "gt-react";
+import { CalendarClockIcon, ServerIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { pressureCauses, useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { resolveThreadStatusPresentation } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { PersonMark } from "~/components/team/PersonMark";
@@ -25,6 +27,7 @@ import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import {
+  clientName,
   NEEDS_PERSON,
   threadKey,
   threadSchedule,
@@ -53,6 +56,8 @@ interface WeekProject {
 /** Who is connected and who works on what, across every environment this client knows. */
 export function TeamPage() {
   const gt = useGT();
+  const m = useMessages();
+  const boxTrouble = useBoxTrouble();
   const { environments } = useEnvironments();
   const access = useAccessSnapshots();
   const labelById = new Map(
@@ -103,7 +108,7 @@ export function TeamPage() {
         </WorkspacePageHeader>
         <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
           <WorkspacePageContainer width="wide" className="min-h-full gap-8">
-            {needsPerson.length > 0 ? (
+            {needsPerson.length + boxTrouble.length > 0 ? (
               <TeamSection title={gt`Needs a person`}>
                 <SettingsGroup>
                   {needsPerson.map((entry) => (
@@ -113,6 +118,27 @@ export function TeamPage() {
                       environmentLabel={labelById.get(entry.thread.environmentId) ?? null}
                       showPerson
                     />
+                  ))}
+                  {boxTrouble.map(({ environment, pressure }) => (
+                    <Link
+                      key={environment.environmentId}
+                      to="/boxes"
+                      className="flex items-center gap-3 px-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <ServerIcon
+                        aria-hidden
+                        className="size-3.5 shrink-0 text-warning-foreground"
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm">{environment.label}</span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {pressure === undefined
+                            ? connectionStatusTitle(environment.connection, m)
+                            : gt`Work stalls on this box: ${{ causes: pressureCauses(gt, pressure).join(", ") }}`}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs font-medium">{gt`See box`}</span>
+                    </Link>
                   ))}
                 </SettingsGroup>
               </TeamSection>
@@ -177,7 +203,16 @@ export function TeamPage() {
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-sm">{project.title}</span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {gt`${{ threads: project.threads }} threads, ${{ working: project.working }} working`}
+                          {gt`${plural(
+                            { count: project.threads },
+                            {
+                              one: part`${{ count: project.threads }} thread`,
+                              other: part`${{ count: project.threads }} threads`,
+                            },
+                          )}`}
+                          {project.working > 0
+                            ? ` · ${gt`${{ count: project.working }} working`}`
+                            : null}
                         </span>
                       </span>
                       <span className="flex shrink-0 -space-x-1.5">
@@ -259,16 +294,17 @@ function EnvironmentPeople(props: {
         </p>
       ) : (
         sessions.map((session) => {
-          const label = clientMetadata(session).label;
-          const name = label ?? gt`Unnamed client`;
+          const name = clientName(session);
           return (
             <div key={session.sessionId} className="flex items-center gap-2 px-3 py-2">
-              <PersonMark label={label ?? ""} />
+              <PersonMark label={name} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm">{name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {deviceText(session)}
-                </span>
+                <span className="truncate text-sm">{name || gt`Unnamed client`}</span>
+                {clientMetadata(session).label ? (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {deviceText(session)}
+                  </span>
+                ) : null}
               </span>
               {session.current ? (
                 <Badge size="sm" variant="secondary">

@@ -1,13 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { AuthAccessSnapshot, HostPressure, HostResourcesSnapshot } from "@t3tools/contracts";
+import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import type { AuthAccessSnapshot, HostResourcesSnapshot } from "@t3tools/contracts";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
-import { ServerIcon } from "lucide-react";
+import { CalendarClockIcon, ServerIcon } from "lucide-react";
 import { useState } from "react";
 
+import { APP_VERSION } from "~/branding";
+import { openCommandPalette } from "~/commandPaletteBus";
+import { pressureCauses } from "~/components/boxes/boxTrouble";
 import { PageEmptyState } from "~/components/PageEmptyState";
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
@@ -15,16 +20,31 @@ import { PersonMark } from "~/components/team/PersonMark";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
-import { SidebarInset } from "~/components/ui/sidebar";
+import { Button } from "~/components/ui/button";
+import { SidebarInset, useSidebarMobile } from "~/components/ui/sidebar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
 import { isElectron } from "~/env";
+import {
+  readLastUsedProjectKey,
+  resolveDefaultProjectRef,
+  useNewThreadHandler,
+} from "~/hooks/useHandleNewThread";
 import { formatBytes } from "~/lib/formatBytes";
 import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { useQuietThreadShells } from "~/state/entities";
+import { readProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { countThreads, useAccessSnapshots } from "~/state/n5";
+import { clientName, countThreads, useAccessSnapshots, useSidebarThreadOwner } from "~/state/n5";
 import { environmentHostPressureAtom } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
+import { useUiStateStore } from "~/uiStateStore";
 
 const IDLE_RESOURCES = Atom.make(AsyncResult.initial<HostResourcesSnapshot, never>()).pipe(
   Atom.withLabel("web-boxes:idle-resources"),
@@ -83,6 +103,7 @@ export function BoxesPage() {
               routeTarget={null}
               error={addError}
               savedEnvironments={savedEnvironments}
+              box
               onOpenChange={(open) => {
                 setAddOpen(open);
                 if (!open) setAddError(null);
@@ -115,6 +136,7 @@ export function BoxesPage() {
                 ))}
               </div>
             )}
+            <UseByPerson threads={threads} environments={environments} />
           </WorkspacePageContainer>
         </div>
       </div>
@@ -192,8 +214,7 @@ function BoxCard(props: {
             {people.slice(0, 6).map((session) => (
               <PersonMark
                 key={session.sessionId}
-                // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
-                label={session.client.label ?? ""}
+                label={clientName(session)}
                 className="ring-2 ring-card"
               />
             ))}
@@ -207,6 +228,7 @@ function BoxCard(props: {
         {version ? (
           <span className="me-auto truncate text-muted-foreground">
             {gt`Version`} {version}
+            {version === APP_VERSION ? `, ${gt`same as your app`}` : null}
           </span>
         ) : (
           <span className="me-auto" />
@@ -227,9 +249,150 @@ function BoxCard(props: {
           {gt`Settings`}
         </Link>
       </div>
+      {connected ? <BoxActions environmentId={environmentId} /> : null}
     </SettingsGroup>
   );
 }
+
+function BoxActions({ environmentId }: Pick<EnvironmentPresentation, "environmentId">) {
+  const gt = useGT();
+  const { environments } = useEnvironments();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
+  const handleNewThread = useNewThreadHandler();
+  const projectOrder = useUiStateStore((store) => store.projectOrder);
+  const excluded = useUiStateStore((store) => store.sidebarExcludedEnvironmentIds);
+  const [, setThreadOwner] = useSidebarThreadOwner();
+  const others = environments
+    .map((environment) => environment.environmentId)
+    .filter((id) => id !== environmentId);
+  const showsOnlyThis = others.length > 0 && others.every((id) => excluded.includes(id));
+
+  const startThread = () => {
+    const project = resolveDefaultProjectRef(
+      readProjects().filter((candidate) => candidate.environmentId === environmentId),
+      projectOrder,
+      readLastUsedProjectKey(),
+    );
+    if (project === null) openCommandPalette({ open: "add-project" });
+    else void handleNewThread(project);
+  };
+  const showThreads = () => {
+    useUiStateStore.setState({
+      sidebarExcludedEnvironmentIds: showsOnlyThis ? [] : others,
+      sidebarProjectScopeKeys: [],
+    });
+    setThreadOwner("everyone");
+    if (isMobile) setOpenMobile(true);
+  };
+
+  return (
+    <div className="flex items-center gap-2 px-3 py-2.5">
+      <Button size="xs" variant="outline" onClick={startThread}>
+        {gt`New thread here`}
+      </Button>
+      {others.length > 0 ? (
+        <Button size="xs" variant="ghost" onClick={showThreads}>
+          {showsOnlyThis ? gt`Show threads of all boxes` : gt`Show its threads`}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface PersonUse {
+  readonly name: string;
+  readonly schedules: boolean;
+  readonly total: number;
+  readonly byBox: ReadonlyMap<string, number>;
+}
+
+/** Threads active in the last seven days by who started them; schedules count as one. */
+function usageThisWeek(threads: ReadonlyArray<EnvironmentThreadShell>): PersonUse[] {
+  const since = Date.now() - WEEK_MS;
+  const byPerson = new Map<string, PersonUse>();
+  for (const thread of threads) {
+    const at = resolveThreadActivityTimestamp(thread);
+    if (thread.deletedAt !== null || at === null || Date.parse(at) < since) continue;
+    const origin = thread.createdByClient;
+    if (!origin) continue;
+    const schedules = scheduledTaskIdOfOrigin(origin) !== null;
+    const key = schedules ? "schedules" : `person:${origin.label}`;
+    const use = byPerson.get(key);
+    const byBox = new Map(use?.byBox);
+    byBox.set(thread.environmentId, (byBox.get(thread.environmentId) ?? 0) + 1);
+    byPerson.set(key, { name: origin.label, schedules, total: (use?.total ?? 0) + 1, byBox });
+  }
+  return [...byPerson.values()].sort((left, right) => right.total - left.total);
+}
+
+function UseByPerson(props: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly environments: ReadonlyArray<EnvironmentPresentation>;
+}) {
+  const gt = useGT();
+  const people = usageThisWeek(props.threads);
+  if (people.length === 0) return null;
+  const labels = new Map<string, string>(
+    props.environments.map((environment) => [environment.environmentId, environment.label]),
+  );
+  return (
+    <section className="mt-4 flex flex-col gap-2.5">
+      <h2 className="px-3 text-xs font-medium text-muted-foreground">
+        {gt`Use by person, last 7 days`}
+      </h2>
+      <SettingsGroup className="overflow-hidden">
+        <Table className="table-fixed" aria-label={gt`Use by person, last 7 days`}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{gt`Who`}</TableHead>
+              <TableHead className="w-24">{gt`Threads`}</TableHead>
+              <TableHead>{gt`Mostly on`}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {people.map((person) => (
+              <TableRow key={`${person.schedules}:${person.name}`}>
+                <TableCell>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {person.schedules ? (
+                      <CalendarClockIcon
+                        aria-hidden
+                        className="mx-1 size-4 shrink-0 text-muted-foreground"
+                      />
+                    ) : (
+                      <PersonMark label={person.name} />
+                    )}
+                    <span className="truncate">
+                      {person.schedules
+                        ? gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`
+                        : person.name || gt`Unnamed client`}
+                    </span>
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <span className="tabular-nums">{person.total}</span>
+                </TableCell>
+                <TableCell>
+                  <span className="block truncate text-muted-foreground">
+                    {labels.get(busiestBox(person.byBox))}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </SettingsGroup>
+      <p className="px-3 text-xs text-muted-foreground">
+        {gt`Counts the threads this app has loaded. Older settled threads are not included.`}
+      </p>
+    </section>
+  );
+}
+
+const busiestBox = (byBox: ReadonlyMap<string, number>) =>
+  [...byBox].reduce((best, entry) => (entry[1] > best[1] ? entry : best), ["", 0] as const)[0];
 
 function Gauge(props: { readonly label: string; readonly value: string; readonly warn: boolean }) {
   return (
@@ -242,13 +405,4 @@ function Gauge(props: { readonly label: string; readonly value: string; readonly
       </span>
     </span>
   );
-}
-
-function pressureCauses(gt: ReturnType<typeof useGT>, pressure: HostPressure | undefined) {
-  if (pressure === undefined) return [];
-  return [
-    pressure.memory !== "none" ? gt`Memory` : null,
-    pressure.cpu !== "none" ? gt`CPU` : null,
-    pressure.io !== "none" || pressure.disk !== "none" ? gt`Disk` : null,
-  ].filter((cause): cause is string => cause !== null);
 }

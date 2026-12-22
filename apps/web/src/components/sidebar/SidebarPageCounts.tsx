@@ -1,34 +1,20 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import type { HostPressure } from "@t3tools/contracts";
 import { T } from "gt-react";
 
+import { useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { PersonMark } from "~/components/team/PersonMark";
 import { cn } from "~/lib/utils";
 import { useQuietThreadShells } from "~/state/entities";
-import { useEnvironments } from "~/state/environments";
 import { countThreads, useAccessSnapshots, useOwnLabel, useScheduledTaskLists } from "~/state/n5";
-import { environmentHostPressureAtom, mcpFailuresByEnvironmentAtom } from "~/state/presentation";
+import { mcpFailuresByEnvironmentAtom } from "~/state/presentation";
 
 // Natron: the numbers beside the sidebar's pages, and who this client is.
-
-const BOX_TROUBLE: ReadonlySet<EnvironmentConnectionPhase> = new Set([
-  "offline",
-  "reconnecting",
-  "error",
-  "unsupported",
-]);
-
-const pressured = (pressure: HostPressure | undefined) =>
-  pressure !== undefined &&
-  [pressure.memory, pressure.cpu, pressure.io, pressure.disk].some((level) => level !== "none");
 
 export function useSidebarPageCounts() {
   const access = useAccessSnapshots();
   const taskLists = useScheduledTaskLists();
   const threads = useQuietThreadShells();
-  const { environments } = useEnvironments();
-  const pressure = useAtomValue(environmentHostPressureAtom);
+  const boxWarnings = useBoxTrouble().length;
   const mcpFailures = useAtomValue(mcpFailuresByEnvironmentAtom);
   let online = 0;
   for (const { snapshot } of access) {
@@ -38,11 +24,6 @@ export function useSidebarPageCounts() {
   for (const { tasks } of taskLists) {
     schedules += tasks?.filter((task) => task.enabled).length ?? 0;
   }
-  const boxWarnings = environments.filter(
-    (environment) =>
-      BOX_TROUBLE.has(environment.connection.phase) ||
-      pressured(pressure.get(environment.environmentId)),
-  ).length;
   let connectorFailures = 0;
   for (const entry of mcpFailures) connectorFailures += entry.failures.length;
   return {
