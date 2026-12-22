@@ -40,7 +40,7 @@ function RailItem(props: RailItemProps) {
     <>
       <span
         className={cn(
-          "relative flex h-8 w-11 items-center justify-center rounded-lg transition-colors group-focus-visible/rail:ring-2 group-focus-visible/rail:ring-ring [&>svg]:size-4.5",
+          "relative flex h-8 w-11 items-center justify-center rounded-lg transition-colors group-focus-visible/rail:ring-2 group-focus-visible/rail:ring-ring group-focus-visible/rail:ring-inset [&>svg]:size-4.5",
           active
             ? "n5-row-active bg-sidebar-row-active text-sidebar-foreground"
             : "text-sidebar-muted-foreground group-hover/rail:bg-sidebar-row-hover group-hover/rail:text-sidebar-foreground group-data-popup-open/rail:bg-sidebar-row-hover group-data-popup-open/rail:text-sidebar-foreground",
@@ -157,14 +157,14 @@ function Rail({ className }: { readonly className: string }) {
         <Link
           to="/"
           aria-label={gt`T3 Code home`}
-          className="n5-rail-logo rounded-md p-1 outline-none [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-ring"
+          className="n5-rail-logo rounded-md p-1 outline-none [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <T3Wordmark aria-hidden className="h-4 w-auto" />
         </Link>
       </div>
       <nav
         aria-label={gt`Pages`}
-        className="scrollbar-none flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto pt-1"
+        className="scrollbar-none scrollbar-gutter-both flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto pt-1"
       >
         <RailItem
           icon={<MessagesSquareIcon />}
@@ -301,7 +301,7 @@ function Rail({ className }: { readonly className: string }) {
                 type="button"
                 aria-label={gt`You: ${{ name: own }}`}
                 onClick={go(() => navigate({ to: "/team" }))}
-                className="mt-1.5 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-1 cursor-pointer rounded-full p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               />
             }
           >

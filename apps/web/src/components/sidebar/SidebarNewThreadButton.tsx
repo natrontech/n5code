@@ -35,7 +35,7 @@ export function SidebarNewThreadButton(props: {
         <Button
           type="button"
           size="sm"
-          className="h-7 w-17 shrink-0 px-2 [-webkit-app-region:no-drag] pointer-coarse:h-9 [&_svg]:ms-0 [&_svg]:me-0"
+          className="h-7 min-w-17 shrink-0 [-webkit-app-region:no-drag] pointer-coarse:h-9 [&_svg]:ms-0 [&_svg]:me-0"
           aria-label={gt`New thread`}
           disabled={props.disabled}
           onClick={props.onClick}

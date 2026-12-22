@@ -98,12 +98,29 @@
   display: none;
 }
 
+[data-n5-rail] {
+  padding-inline-start: var(--n5-rail-inset);
+}
+
+/* On a phone the rail opens with the list, inside its sheet. */
+[data-mobile] > [data-app-sidebar] {
+  padding-inline-start: calc(var(--n5-rail) + env(safe-area-inset-left, 0px));
+}
+
+/* On a Mac the window's own buttons can reach past the rail when the page is zoomed out. */
 @media (min-width: 48rem) {
+  .n5-list-head {
+    padding-inline-start: max(
+      var(--sidebar-content-inset),
+      calc(var(--workspace-controls-left) - var(--workspace-controls-left-inset))
+    );
+  }
+
   [data-n5-rail] {
     --n5-rail-inset: var(--n5-rail);
   }
 
-  .n5-thread-list {
+  [data-app-sidebar] {
     left: var(--n5-rail);
 
     [data-collapsible="offcanvas"] & {

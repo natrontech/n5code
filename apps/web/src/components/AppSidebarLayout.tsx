@@ -479,7 +479,7 @@ export function AppSidebarLayout({
   return (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider
-        className="h-dvh! min-h-0! ps-(--n5-rail-inset)"
+        className="h-dvh! min-h-0!"
         data-n5-rail={showSidebar ? "" : undefined}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         data-window-fullscreen={isWindowFullscreen ? "" : undefined}
@@ -494,7 +494,6 @@ export function AppSidebarLayout({
               side="left"
               collapsible="offcanvas"
               data-app-sidebar=""
-              className="n5-thread-list max-md:ps-(--n5-rail)"
               {...sidebarArea}
               role="navigation"
               aria-label={gt`Threads`}

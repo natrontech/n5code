@@ -53,9 +53,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   return (
     <div
       className={cn(
-        "relative flex h-[var(--workspace-topbar-height)] shrink-0 flex-row items-center gap-2 px-(--sidebar-content-inset)",
-        // On a Mac the window's own buttons can reach past the rail when the page is zoomed out.
-        "md:ps-[max(var(--sidebar-content-inset),calc(var(--workspace-controls-left)-var(--workspace-controls-left-inset)))]",
+        "n5-list-head relative flex h-[var(--workspace-topbar-height)] shrink-0 flex-row items-center gap-2 px-(--sidebar-content-inset)",
         isElectron && "drag-region",
       )}
     >
@@ -161,17 +159,19 @@ function HistoryNavigationButton({
 /** Natron: only what comes and goes. Settings, Usage and the person moved to the rail. */
 export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
   return (
-    <SidebarFooter className="@container border-t border-sidebar-border not-has-[li,button]:hidden">
-      {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
-      <div className="-mb-1 flex flex-col gap-2 empty:hidden">
-        <SidebarProviderUpdatePill />
-        <SidebarUpdateArchitectureWarning />
-      </div>
-      <SidebarMenu className="flex-row items-center">
-        <SidebarThreadUndoNotice />
-        <SidebarUpdatePill />
-        <SidebarHostPressureWarning />
-      </SidebarMenu>
-    </SidebarFooter>
+    <div className="border-t border-sidebar-border not-has-[li,button]:hidden">
+      <SidebarFooter className="@container">
+        {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
+        <div className="-mb-1 flex flex-col gap-2 empty:hidden">
+          <SidebarProviderUpdatePill />
+          <SidebarUpdateArchitectureWarning />
+        </div>
+        <SidebarMenu className="flex-row items-center">
+          <SidebarThreadUndoNotice />
+          <SidebarUpdatePill />
+          <SidebarHostPressureWarning />
+        </SidebarMenu>
+      </SidebarFooter>
+    </div>
   );
 });
