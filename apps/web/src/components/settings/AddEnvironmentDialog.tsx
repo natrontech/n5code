@@ -450,7 +450,7 @@ export function AddEnvironmentDialog({
   const renderBoxLinkField = () => (
     <label className="block">
       <span className="mb-1.5 block text-xs font-medium text-foreground">
-        <T>Pairing link</T>
+        {gt`Pairing link`}
       </span>
       <Input
         data-broadcast-field

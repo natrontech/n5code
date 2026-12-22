@@ -661,7 +661,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
   const [showScopes, setShowScopes] = useState(false);
   const isStandard = delegatableScopes.every(
     (scope) =>
-      selectedScopes.includes(scope) ===
+      selectedScopes.some((selected) => selected === scope) ===
       AuthStandardClientScopes.some((standard) => standard === scope),
   );
   const terminalSelected = selectedScopes.includes(AuthTerminalOperateScope);
