@@ -26,6 +26,7 @@ const issue = {
 
 const thread = (starter: string, fields: Partial<OwnedThread>): OwnedThread => ({
   starter,
+  pullRequests: [],
   deletedAt: null,
   archivedAt: null,
   settledAt: null,

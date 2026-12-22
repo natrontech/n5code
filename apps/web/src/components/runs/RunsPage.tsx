@@ -12,6 +12,7 @@ import { runStatusPresentation } from "~/components/runs/runStatus";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { PersonMark } from "~/components/team/PersonMark";
+import { ThreadWork } from "~/components/team/ThreadWork";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
@@ -375,7 +376,10 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
         >
           {thread.title}
         </Link>
-        <span className="block truncate text-muted-foreground">{project}</span>
+        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+          <span className="truncate">{project}</span>
+          <ThreadWork thread={thread} />
+        </span>
       </TableCell>
       <TableCell>
         <span className="flex min-w-0 items-center gap-2">

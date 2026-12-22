@@ -22354,5 +22354,6 @@
   "27f50021603c498c": ["Assigned to ", ["person"]],
   "c35cf8be83adc989": "Opened by agents",
   "1863f9b72da87f14": "Mentioning agents",
-  "ff6429d208736dd7": "Open connectors"
+  "ff6429d208736dd7": "Open connectors",
+  "b3f75fa14fd20bb9": ["Everyone on ", ["box"], " can see this thread"]
 }

@@ -43,7 +43,7 @@ export function collectWorkOwners<Thread extends OwnedThread>(
     if (thread.deletedAt !== null) continue;
     const owner = ownerOf(thread);
     if (owner === null) continue;
-    for (const link of thread.pullRequests ?? []) {
+    for (const link of thread.pullRequests) {
       // A thread that only reviews or watches a pull request didn't ask for it.
       if (link.source === "created") pullRequests.set(threadPullRequestKeyOf(link), owner);
     }

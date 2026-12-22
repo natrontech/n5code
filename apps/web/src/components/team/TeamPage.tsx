@@ -18,6 +18,7 @@ import { runStatusPresentation } from "~/components/runs/runStatus";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { PersonMark } from "~/components/team/PersonMark";
+import { ThreadWork } from "~/components/team/ThreadWork";
 import { collectPeople, type Person, type PersonThread } from "~/components/team/teamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
@@ -392,6 +393,7 @@ function ThreadLine(props: {
           {props.place}
         </span>
       </span>
+      <ThreadWork thread={thread} />
       {status ? (
         <span className={cn("shrink-0 text-xs font-medium", status.className)}>{status.label}</span>
       ) : null}
