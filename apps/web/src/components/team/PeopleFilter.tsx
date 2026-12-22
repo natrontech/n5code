@@ -109,7 +109,12 @@ export function PeopleFilter(props: {
       >
         <ComboboxTrigger
           aria-label={`${props.label}: ${current.name}`}
-          className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          render={
+            <button
+              type="button"
+              className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            />
+          }
         >
           {current.mark}
           <span className="min-w-0 truncate">{current.name}</span>

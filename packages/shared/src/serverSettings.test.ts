@@ -572,10 +572,12 @@ describe("serverSettings helpers", () => {
   });
 });
 
+const decodeServerSettingsPatch = Schema.decodeSync(ServerSettingsPatch);
+
 describe("peoplePictures", () => {
   it("changes one person's picture and leaves the others", () => {
     const patch = (peoplePictures: Record<string, string | null>) =>
-      Schema.decodeUnknownSync(ServerSettingsPatch)({ peoplePictures });
+      decodeServerSettingsPatch({ peoplePictures });
     const both = applyServerSettingsPatch(
       applyServerSettingsPatch(
         DEFAULT_SERVER_SETTINGS,
