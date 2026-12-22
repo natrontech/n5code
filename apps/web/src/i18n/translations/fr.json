@@ -19489,7 +19489,6 @@
   "6d59e1e516e53d17": "Voir les licences",
   "717fd012104018c8": "Archivé",
   "d797fbfe831c7e34": "Ouvrir tous les environnements",
-  "3bab0a3c468baafe": "Showing tasks for",
   "5c66cf231d27b233": "Paramètres appliqués à",
   "f8b3f2e302dc515d": "Portée des environnements",
   "6cecf6b05caea42f": "Aucun environnement",
@@ -24041,5 +24040,6 @@
   "1422b5bc48808d7b": "Edit schedule",
   "03323903a80ba071": "New schedule",
   "16ca2702780d3bab": "Save schedule",
-  "bdfa34f0ebb473bc": "Create schedule"
+  "bdfa34f0ebb473bc": "Create schedule",
+  "8a792f2a6a072418": "Showing schedules for"
 }

@@ -18379,7 +18379,6 @@
   "6d59e1e516e53d17": "라이선스 보기",
   "717fd012104018c8": "보관됨",
   "d797fbfe831c7e34": "모든 환경 열기",
-  "3bab0a3c468baafe": "Showing tasks for",
   "5c66cf231d27b233": "설정 적용 대상:",
   "f8b3f2e302dc515d": "환경 범위",
   "6cecf6b05caea42f": "환경 없음",
@@ -22707,5 +22706,6 @@
   "1422b5bc48808d7b": "Edit schedule",
   "03323903a80ba071": "New schedule",
   "16ca2702780d3bab": "Save schedule",
-  "bdfa34f0ebb473bc": "Create schedule"
+  "bdfa34f0ebb473bc": "Create schedule",
+  "8a792f2a6a072418": "Showing schedules for"
 }

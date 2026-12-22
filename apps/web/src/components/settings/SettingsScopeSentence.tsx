@@ -88,7 +88,7 @@ export function SettingsScopeSentence() {
   const { environments } = useEnvironments();
   const gt = useGT();
   if (scope === null || SETTINGS_DEVICE_ONLY_PATHS.has(pathname)) return null;
-  const lead = pathname === "/schedules" ? gt`Showing tasks for` : gt`Applying settings for`;
+  const lead = pathname === "/schedules" ? gt`Showing schedules for` : gt`Applying settings for`;
   const props: SettingsScopeMenuProps = {
     value: scope.search,
     singleEnvironment: scope.singleEnvironment,
