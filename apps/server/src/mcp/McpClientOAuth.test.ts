@@ -138,7 +138,8 @@ const oauthServer = (
             tokenRequests,
             refresh: undefined as { readonly status: number; readonly body: unknown } | undefined,
             held: undefined as
-              { readonly arrived: () => void; readonly release: Promise<void> } | undefined,
+              | { readonly arrived: () => void; readonly release: Promise<void> }
+              | undefined,
             close: () => server.close(),
           };
           server.listen(0, "127.0.0.1", () => {
