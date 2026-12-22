@@ -115,11 +115,7 @@ import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState
 import { ConnectionStatusDot, connectionPhaseDotClassName } from "../ConnectionStatusDot";
 import { AuthOrchestrationOperateScope, clampManagedRuntimeMode } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
-<<<<<<< Updated upstream
-=======
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { SCHEDULE_SKIPPED } from "@t3tools/shared/scheduleOrigin";
->>>>>>> Stashed changes
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
