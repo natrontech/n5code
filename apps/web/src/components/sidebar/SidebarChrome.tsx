@@ -3,6 +3,7 @@ import {
   ArrowRightIcon,
   CalendarClockIcon,
   ChartNoAxesColumnIcon,
+  FolderIcon,
   HistoryIcon,
   PlugIcon,
   ServerIcon,
@@ -202,8 +203,8 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
-      <T3Wordmark aria-label="T3" className="h-[1cap] w-auto shrink-0" />
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-tight">
+      <T3Wordmark aria-label="N5" className="h-4 w-auto shrink-0" />
       <span
         className={cn(
           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
@@ -299,24 +300,39 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
             }}
           />
         ) : null}
-        {!hiddenEntries.includes("scheduledTasks") ? (
+        <SidebarPageItem
+          icon={<FolderIcon />}
+          label={gt({ context: "sidebar link: every project on every machine" })`Projects`}
+          active={at("/projects")}
+          onClick={() => {
+            closeMobileSidebar();
+            void navigate({ to: "/projects" });
+          }}
+        />
+        {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
           <SidebarPageItem
-            icon={<CalendarClockIcon />}
-            label={gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
-            count={
-              <SidebarPageCount
-                value={counts.schedules}
-                label={gt`${{ count: counts.schedules }} active`}
-                tone="muted"
-              />
-            }
-            active={at("/schedules")}
+            icon={<PullRequestGlyph.pullRequest />}
+            label={gt`Pull requests`}
+            active={at("/pull-requests")}
             onClick={() => {
               closeMobileSidebar();
-              void navigate({ to: "/schedules" });
+              void navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
             }}
           />
         ) : null}
+        {issuesSupported && !hiddenEntries.includes("issues") ? (
+          <SidebarPageItem
+            icon={<IssueGlyph.issue />}
+            label={gt({ context: "sidebar link to the list of issues" })`Issues`}
+            active={at("/issues")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/issues", search: readIssueListPreferences() });
+            }}
+          />
+        ) : null}
+      </SidebarMenu>
+      <SidebarMenu className="mt-2">
         {!hiddenEntries.includes("runs") ? (
           <SidebarPageItem
             icon={<HistoryIcon />}
@@ -332,6 +348,24 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
             onClick={() => {
               closeMobileSidebar();
               void navigate({ to: "/runs" });
+            }}
+          />
+        ) : null}
+        {!hiddenEntries.includes("scheduledTasks") ? (
+          <SidebarPageItem
+            icon={<CalendarClockIcon />}
+            label={gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
+            count={
+              <SidebarPageCount
+                value={counts.schedules}
+                label={gt`${{ count: counts.schedules }} active`}
+                tone="muted"
+              />
+            }
+            active={at("/schedules")}
+            onClick={() => {
+              closeMobileSidebar();
+              void navigate({ to: "/schedules" });
             }}
           />
         ) : null}
@@ -367,28 +401,6 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
             void navigate({ to: "/connectors" });
           }}
         />
-        {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
-          <SidebarPageItem
-            icon={<PullRequestGlyph.pullRequest />}
-            label={gt`Pull requests`}
-            active={at("/pull-requests")}
-            onClick={() => {
-              closeMobileSidebar();
-              void navigate({ to: "/pull-requests", search: readPullRequestListPreferences() });
-            }}
-          />
-        ) : null}
-        {issuesSupported && !hiddenEntries.includes("issues") ? (
-          <SidebarPageItem
-            icon={<IssueGlyph.issue />}
-            label={gt({ context: "sidebar link to the list of issues" })`Issues`}
-            active={at("/issues")}
-            onClick={() => {
-              closeMobileSidebar();
-              void navigate({ to: "/issues", search: readIssueListPreferences() });
-            }}
-          />
-        ) : null}
       </SidebarMenu>
     </SidebarGroup>
   );

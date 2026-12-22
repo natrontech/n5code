@@ -25,6 +25,7 @@ import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
+import { ThreadDetailsSharing } from "./ThreadDetailsSharing";
 import {
   ThreadDetailsContext,
   ThreadDetailsUsage,
@@ -272,6 +273,13 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 onDeleteScript={props.onDeleteProjectScript}
               />
             ) : null,
+          sharing: visible.sharing ? (
+            <ThreadDetailsSharing
+              environmentId={props.environmentId}
+              projectId={props.projectId}
+              threadId={props.isServerThread ? props.threadId : null}
+            />
+          ) : null,
           branch:
             show.branch || show.pullRequests ? (
               <>

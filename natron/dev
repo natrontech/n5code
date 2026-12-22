@@ -5,7 +5,8 @@
 #   natron/dev init    once per person: a checkout of your own on the box, installed
 #   natron/dev sync    put your working tree (committed or not) on the box; the dev server reloads
 #   natron/dev up      start your dev server on the box, tunnel it here and open it in your browser
-#                      (NATRON_BROWSER="Google Chrome" for another than the default);
+#                      (NATRON_BROWSER="Google Chrome" for another than the default;
+#                      NATRON_CONNECTORS=<file> shows your team's connectors.json on Connectors);
 #                      then every save reaches the box and the page reloads, until Ctrl-C
 #   natron/dev check   sync, then on the box: format, regenerate the i18n catalogs, run T3's
 #                      checks for everything the fork changes; formatted and generated files come back
@@ -105,6 +106,9 @@ init)
 sync) sync ;;
 up)
   sync
+  if [ -n "${NATRON_CONNECTORS:-}" ]; then
+    on_box "mkdir -p ~/.t3-dev/$NAME && cat > ~/.t3-dev/$NAME/connectors.json" < "$NATRON_CONNECTORS"
+  fi
   # A server that died says why in its log, which the start below replaces.
   on_box "[ ! -f ~/.t3-dev/$NAME/dev.pid ] || curl -s -o /dev/null -m 5 http://127.0.0.1:$WEB/ || tail -25 ~/.t3-dev/$NAME/dev.log" >&2
   link=$(start)
@@ -140,5 +144,5 @@ check)
   # catalogs in the diff before committing.
   exit $rc
   ;;
-*) sed -n '2,15p' "$0"; exit 2 ;;
+*) sed -n '2,16p' "$0"; exit 2 ;;
 esac

@@ -11,23 +11,21 @@ import {
 describe("thread details items", () => {
   it.each([
     {
-      legacy: true,
       items: { usage: false },
       usage: false,
       context: true,
       repositories: true,
     },
     {
-      legacy: false,
-      items: { usage: true, retired: false, gitActions: false },
+      items: { context: false, retired: false, gitActions: false },
       usage: true,
       context: false,
       repositories: false,
     },
-  ])("resolves Usage and Context from overrides and the retired Labs flag: %o", (row) => {
+  ])("shows Usage and Context until someone hides them: %o", (row) => {
     const visibility = resolveThreadDetailsVisibility({
       threadDetailsItems: row.items,
-      threadDetailsUsageEnabled: row.legacy,
+      threadDetailsUsageEnabled: false,
     });
     expect(visibility.usage).toBe(row.usage);
     expect(visibility.context).toBe(row.context);
@@ -68,6 +66,7 @@ describe("thread details items", () => {
       "workspace",
       "openIn",
       "scripts",
+      "sharing",
       "branch",
       "git",
       "repositories",

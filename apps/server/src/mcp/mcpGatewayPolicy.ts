@@ -124,7 +124,7 @@ export const gatewayStillAllows = (
     thread.toolOverrides,
     thread.createdByClient,
   ).servers.find((candidate) => candidate.name === upstream.name);
-  if (server?.transport.type !== "http") return false;
+  if (server?.transport.type !== "http" || server.person !== upstream.person) return false;
   // The whole effective configuration, secrets included: a rotated or removed header or client
   // secret ends the route just as a new address does, so a route never outlives its credentials.
   // Routes hold the expanded config sessions use; settings keep the `${NAME}` references.
@@ -148,7 +148,5 @@ export const gatewayCandidate = (
     thread.toolOverrides,
     thread.createdByClient,
   ).servers.find((candidate) => candidate.name === name);
-  return server?.transport.type === "http"
-    ? { name: server.name, transport: server.transport }
-    : undefined;
+  return server?.transport.type === "http" ? { ...server, transport: server.transport } : undefined;
 };

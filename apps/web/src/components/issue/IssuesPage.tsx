@@ -120,6 +120,7 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { useBoxName, useWorkOwners } from "~/state/n5";
+import { CodeHostSignInButton, codeHostToSignIn } from "../connectors/CodeHostSignIn";
 import { issueOwner } from "../team/workOwners";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { environmentSummaries } from "~/state/presentation";
@@ -614,6 +615,19 @@ export function IssuesPage() {
 
   const showTracker = groups.length > 1;
   const noneAnswered = list.answers.length === 0;
+  /** Natron: the environment that has no account on this tracker's host, when a code signs it in. */
+  const signInFor = (tracker: IssueTrackerSummary) => {
+    const kind = tracker.configured ? null : codeHostToSignIn(tracker.tracker);
+    if (kind === null) return null;
+    const environmentId = [...held].find(([, page]) =>
+      page.answer.trackers.some(
+        (it) => !it.configured && issueTrackerKey(it) === issueTrackerKey(tracker),
+      ),
+    )?.[0];
+    return environmentId === undefined ? null : { kind, environmentId };
+  };
+  const onlyGroup = groups.length === 1 ? groups[0] : undefined;
+  const onlySignIn = onlyGroup === undefined ? null : signInFor(onlyGroup.tracker);
 
   const listBody: ReactNode = !issuesSupported ? (
     <PullRequestsUnavailableState
@@ -658,6 +672,14 @@ export function IssuesPage() {
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
+  ) : onlySignIn ? (
+    <PullRequestsUnavailableState
+      error=""
+      settingsEnvironmentId={onlySignIn.environmentId}
+      signIn={onlySignIn.kind}
+      onRetry={list.retry}
+      refreshing={list.isPending}
+    />
   ) : (
     <div className="flex flex-col gap-6">
       {list.error ? (
@@ -674,6 +696,7 @@ export function IssuesPage() {
       ) : null}
       {groups.map((group) => {
         const presentation = issueTrackerPresentation(group.tracker.tracker);
+        const signIn = signInFor(group.tracker);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
@@ -694,7 +717,15 @@ export function IssuesPage() {
                 )}`}
               </span>
             </h2>
-            {!group.tracker.configured ? (
+            {signIn ? (
+              <div className="px-3 py-1">
+                <CodeHostSignInButton
+                  environmentId={signIn.environmentId}
+                  kind={signIn.kind}
+                  onSignedIn={list.retry}
+                />
+              </div>
+            ) : !group.tracker.configured ? (
               <p className="px-3 text-sm text-muted-foreground">
                 {group.tracker.detail === null
                   ? gt`This tracker cannot be read right now.`

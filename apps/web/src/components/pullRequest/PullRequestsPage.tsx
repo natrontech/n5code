@@ -1363,9 +1363,8 @@ export function PullRequestsPage() {
   const listError = listQuery.error
     ? `${environmentLabels.get(listQuery.error.environmentId) || gt`Environment`}: ${listQuery.error.message}`
     : null;
-  const settingsEnvironmentId = pullRequestAuthenticationSettingsProvider(listQuery.error?.failure)
-    ? listQuery.error?.environmentId
-    : undefined;
+  const signInProvider = pullRequestAuthenticationSettingsProvider(listQuery.error?.failure);
+  const settingsEnvironmentId = signInProvider ? listQuery.error?.environmentId : undefined;
   const carriedToNothing =
     shownCount === 0 &&
     typedQuery.length === 0 &&
@@ -1385,6 +1384,7 @@ export function PullRequestsPage() {
         <PullRequestsUnavailableState
           error={listError}
           {...(settingsEnvironmentId === undefined ? {} : { settingsEnvironmentId })}
+          signIn={signInProvider}
           refreshing={listQuery.isPending}
           onRetry={listQuery.retry}
         />

@@ -50,6 +50,8 @@ export const mcpFailuresByEnvironmentAtom = Atom.make((get) => {
           ? []
           : (provider.mcpStartupFailures ?? [])
               .filter(({ name }) => !isAgentMcpServerOff(settings, name))
+              // Natron: one person not signed in yet is no failure, least of all for the others.
+              .filter((it) => !it.signIn || !settings.mcpServers[it.name]?.ownAccounts)
               .map((failure) => ({
                 ...failure,
                 instanceId: provider.instanceId,

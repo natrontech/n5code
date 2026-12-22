@@ -2,9 +2,7 @@ import {
   type AgentToolsList,
   type AgentToolsMcpServer,
   type AgentToolsSkill,
-  type McpServerConfig,
   mcpServerTransportSummary,
-  type OrchestrationV2ClientOrigin,
   type ProjectId,
   type ProviderInstanceId,
   type ResolvedMcpServer,
@@ -16,20 +14,13 @@ import {
   applyThreadToolOverrides,
   isSkillDisabled,
   isT3McpServer,
+  personOf,
+  reaches,
+  type ThreadStarter,
 } from "@t3tools/shared/agentTools";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { isOwnOrigin } from "@t3tools/shared/scheduleOrigin";
 
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
-
-/** Who started the thread, or "anyone" where no thread is asked about, as on the settings page. */
-type ThreadStarter = OrchestrationV2ClientOrigin | "anyone" | undefined;
-
-/** Natron: a server with an owner reaches only threads that person started, never a schedule's. */
-const reaches = (server: McpServerConfig, starter: ThreadStarter) =>
-  server.owner === undefined ||
-  starter === "anyone" ||
-  isOwnOrigin(starter, { sessionId: null, name: server.owner });
 
 /**
  * A thread's tools from secret-materialized settings: project overrides, then
@@ -46,9 +37,14 @@ export function resolveAgentTools(
     resolveProjectSettings(settings, projectId).settings,
     threadOverrides,
   );
+  const person = personOf(starter);
   const servers: ResolvedMcpServer[] = Object.entries(effective.mcpServers)
     .filter(([, server]) => server.enabled && reaches(server, starter))
-    .map(([name, server]) => ({ name, transport: server.transport }))
+    .map(([name, server]) => ({
+      name,
+      transport: server.transport,
+      ...(server.ownAccounts === true && person !== undefined ? { person } : {}),
+    }))
     .toSorted((left, right) => left.name.localeCompare(right.name));
   // A server T3 itself gives the agent has its own switch; the list only reaches the agent's own.
   const agentServersOff = settings.disabledAgentMcpServers.filter(

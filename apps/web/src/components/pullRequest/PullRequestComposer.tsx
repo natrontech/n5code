@@ -256,6 +256,14 @@ export function PullRequestComposer({
             />
           </div>
         ) : null}
+        {/* Natron: a box shares one login, so say who the host will name. */}
+        {detail.viewer === undefined ? null : (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {detail.author?.login === detail.viewer && !verdicts.includes("approve")
+              ? gt`Goes out as ${{ account: detail.viewer }}, who opened it and can't approve it`
+              : gt`Goes out as ${{ account: detail.viewer }}`}
+          </p>
+        )}
       </PopoverPopup>
     </Popover>
   );

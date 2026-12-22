@@ -7,7 +7,12 @@ import { formatEnvironmentQueryError } from "../../state/query";
 import { useOwnName } from "../../state/n5";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { ConnectorAudienceField } from "../connectors/ConnectorAudience";
+import {
+  audienceConfig,
+  audienceOf,
+  ConnectorAudienceField,
+  type ConnectorAudienceValue,
+} from "../connectors/ConnectorAudience";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import {
@@ -45,7 +50,7 @@ export function useMcpServerDialog(options: {
   readonly environmentId: EnvironmentId;
   /** The environment's server names. */
   readonly names: ReadonlySet<string>;
-  /** After a server is added, by hand or from an agent's config. */
+  /** After a server is added, by hand or from an agent's config, or needs a new sign-in. */
   readonly onAdded?: (name: string, config: McpServerConfig) => void;
 }) {
   const [session, setSession] = useState<{ readonly mode: Mode; readonly id: number } | null>(null);
@@ -125,10 +130,16 @@ function McpServerForm({
   const ownName = useOwnName(environmentId);
   const savedOwner = mode.kind === "edit" ? mode.config.owner : undefined;
   const person = savedOwner ?? ownName;
-  const [audience, setAudience] = useState<"person" | "everyone" | null>(null);
-  const owned =
-    person !== null &&
-    (audience ?? (mode.kind === "add" || savedOwner ? "person" : "everyone")) === "person";
+  const [chosen, setChosen] = useState<ConnectorAudienceValue>(
+    mode.kind === "edit"
+      ? audienceOf(mode.config)
+      : mode.kind === "add" && person !== null
+        ? "person"
+        : "everyone",
+  );
+  // A header carries one key for all, and a command signs in nowhere.
+  const signsIn = draft.kind === "http" && draft.variables.length === 0;
+  const audience = chosen === "own-accounts" && !signsIn ? "everyone" : chosen;
 
   const update = (patch: Partial<McpServerDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -153,7 +164,7 @@ function McpServerForm({
             ? { enabled: mode.server.sources.some((source) => source.disabled !== true) }
             : undefined,
       ),
-      ...(owned ? { owner: person } : {}),
+      ...audienceConfig(audience, person),
     };
     setSaving(true);
     setFailure(null);
@@ -163,7 +174,20 @@ function McpServerForm({
     const moved =
       previous?.type === "http" &&
       (config.transport.type !== "http" || config.transport.url !== previous.url);
-    const signedOut = moved ? await signOut({ environmentId, input: { server: name } }) : undefined;
+    // Natron: the same goes for a change between everyone's own accounts and one.
+    const switched =
+      mode.kind === "edit" && (mode.config.ownAccounts === true) !== (config.ownAccounts === true);
+    const signedOut =
+      previous?.type === "http" && (moved || switched)
+        ? await signOut({
+            environmentId,
+            // Naming where it goes from signs everyone out, not only this person.
+            input: {
+              server: name,
+              ...(switched || config.ownAccounts ? { removingFrom: null } : {}),
+            },
+          })
+        : undefined;
     const result =
       signedOut?._tag === "Failure"
         ? signedOut
@@ -177,7 +201,7 @@ function McpServerForm({
       return;
     }
     onClose();
-    if (mode.kind !== "edit") onAdded?.(name, config);
+    if (mode.kind !== "edit" || signedOut !== undefined) onAdded?.(name, config);
     toastManager.add({
       type: "success",
       title: mode.kind === "edit" ? gt`Saved ${{ server: name }}` : gt`Added ${{ server: name }}`,
@@ -220,6 +244,7 @@ function McpServerForm({
               value={draft.name}
               disabled={mode.kind === "edit"}
               autoComplete="off"
+              data-1p-ignore
               spellCheck={false}
               aria-invalid={problem?.field === "name"}
               onChange={(event) => update({ name: event.target.value })}
@@ -424,8 +449,9 @@ function McpServerForm({
             <ConnectorAudienceField
               person={person}
               isOwn={person === ownName}
-              value={owned ? "person" : "everyone"}
-              onChange={setAudience}
+              signsIn={signsIn}
+              value={audience}
+              onChange={setChosen}
             />
           )}
           {mode.kind === "import" && mode.server.dropped.length > 0 ? (

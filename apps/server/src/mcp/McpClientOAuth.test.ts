@@ -37,6 +37,8 @@ const oauthServer = (
     readonly discovery?: "standard" | "oidc-appended" | "challenge";
     /** Metadata past the size T3 reads. */
     readonly oversizedMetadata?: boolean;
+    /** Clients are documents at an address; none registers itself. */
+    readonly clientDocuments?: boolean;
   } = {},
 ) =>
   Effect.acquireRelease(
@@ -95,7 +97,9 @@ const oauthServer = (
                   issuer,
                   authorization_endpoint: `${base}/authorize`,
                   token_endpoint: `${options.tokenEndpointBase ?? base}/token`,
-                  registration_endpoint: `${options.tokenEndpointBase ?? base}/register`,
+                  ...(options.clientDocuments
+                    ? { client_id_metadata_document_supported: true }
+                    : { registration_endpoint: `${options.tokenEndpointBase ?? base}/register` }),
                   ...(options.basicOnly
                     ? { token_endpoint_auth_methods_supported: ["client_secret_basic"] }
                     : {}),
@@ -478,6 +482,56 @@ it.effect("keeps one grant per server address, even when two share a name", () =
     yield* signedIn(named(second.url));
     assert.isTrue(yield* oauth.holdsToken(named(first.url)));
     assert.isTrue(yield* oauth.holdsToken(named(second.url)));
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("keeps each person's own sign-in apart, and signs everyone out at once", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const shared: ResolvedMcpServer = {
+      name: "wiki",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const as = (person: string): ResolvedMcpServer => ({ ...shared, person });
+    const oauth = yield* signedIn(as("ada"));
+    assert.isTrue(yield* oauth.holdsToken(as("ada")));
+    assert.isFalse(yield* oauth.holdsToken(as("bob")));
+    assert.isFalse(yield* oauth.holdsToken(shared));
+
+    yield* signedIn(as("bob"));
+    assert.deepStrictEqual(yield* oauth.people(shared), ["ada", "bob"]);
+    yield* oauth.signOut(as("ada"));
+    assert.deepStrictEqual(yield* oauth.people(as("ada")), ["bob"]);
+
+    yield* signedIn(shared);
+    yield* oauth.signOutEveryone(shared);
+    assert.deepStrictEqual(yield* oauth.people(shared), []);
+    assert.isFalse(yield* oauth.holdsToken(as("bob")));
+    assert.isFalse(yield* oauth.holdsToken(shared));
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("sends the browser back to this machine's address, and to no other", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer({ clientDocuments: true });
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "wiki",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const started = yield* oauth.start(server, "http://localhost:6223/team");
+    const approved = new URL(started.authorizationUrl).searchParams;
+    assert.deepStrictEqual(started.returnsTo, {
+      redirectUri: "http://localhost:6223/oauth/mcp/callback",
+      state: approved.get("state"),
+    });
+    assert.strictEqual(approved.get("redirect_uri"), started.returnsTo?.redirectUri);
+    // Nothing registered: the client is the document N5 publishes.
+    assert.match(approved.get("client_id") ?? "", /^https:\/\/.*\/mcp-client\.json$/);
+
+    for (const origin of ["https://elsewhere.example", "http://192.0.2.1", "nonsense"]) {
+      assert.isUndefined((yield* oauth.start(server, origin)).returnsTo);
+    }
   }).pipe(Effect.scoped, Effect.provide(layer)),
 );
 

@@ -17,6 +17,7 @@ import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequ
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
+import { readTeamConnectors } from "./mcp/teamConnectors.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import { CanRememberProjectApproval } from "./orchestration-v2/CommandPolicy.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
@@ -2270,6 +2271,9 @@ export const layerServerConfigWsRpc = (options: {
       const deviceHostContext =
         yield* Effect.context<Effect.Services<ReturnType<typeof remoteSshDeviceHosts>>>();
       const canManageProviders = currentSession.scopes.includes(AuthProvidersManageScope);
+      const teamConnectors = readTeamConnectors(config.baseDir).pipe(
+        Effect.provideContext(yield* Effect.context<FileSystem.FileSystem | Path.Path>()),
+      );
       const withMcpFailures = (
         providers: ReadonlyArray<ServerProvider>,
         failures: Effect.Success<typeof mcpSessions.startupFailures>,
@@ -2433,6 +2437,7 @@ export const layerServerConfigWsRpc = (options: {
             onSome: (root) => ({ scratchWorkspaceRoot: root }),
           }),
           newProjectsRoot: managedFolders.namedProjectsRoot,
+          teamConnectors: yield* teamConnectors,
           ...(lastEventLoopStall === undefined ? {} : { lastEventLoopStall }),
           serverTime: DateTime.formatIso(yield* DateTime.now),
         };
@@ -3469,6 +3474,13 @@ const layerWsRpc = (
           yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
         const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        // Natron: the name this client paired with; null for one without, whose fallback is shared.
+        const ownName = serverAuth.listClientSessions(currentSessionId).pipe(
+          Effect.map(
+            (sessions) => sessions.find((session) => session.current)?.client.label ?? null,
+          ),
+          Effect.orElseSucceed(() => null),
+        );
         const usageLimitSources = yield* UsageLimitSources.UsageLimitSources;
         const sourceControlDiscovery = yield* SourceControlDiscovery.SourceControlDiscovery;
         const secretCheck = yield* SecretCheck.SecretCheck;
@@ -4176,13 +4188,21 @@ const layerWsRpc = (
           [WS_METHODS.mcpAppsUpdateModelContext]: (input) =>
             mcpAppRequests.updateModelContext(input),
           [WS_METHODS.mcpAppsReadResource]: (input) => mcpAppRequests.readResource(input),
-          [WS_METHODS.providerMcpSignInStart]: (input) => mcpSignIn.start(input),
-          [WS_METHODS.providerMcpSignInComplete]: (input) => mcpSignIn.complete(input),
-          [WS_METHODS.mcpGatewayServers]: (input) => mcpSignIn.gatewayServers(input),
+          [WS_METHODS.providerMcpSignInStart]: (input) =>
+            ownName.pipe(Effect.flatMap((person) => mcpSignIn.start(input, person))),
+          [WS_METHODS.providerMcpSignInComplete]: (input) =>
+            ownName.pipe(Effect.flatMap((person) => mcpSignIn.complete(input, person))),
+          [WS_METHODS.mcpGatewayServers]: (input) =>
+            ownName.pipe(Effect.flatMap((person) => mcpSignIn.gatewayServers(input, person))),
           [WS_METHODS.mcpServerIcons]: () => mcpSignIn.serverIcons,
-          [WS_METHODS.mcpGatewaySignInStart]: (input) => mcpSignIn.gatewaySignInStart(input),
-          [WS_METHODS.mcpGatewaySignInComplete]: (input) => mcpSignIn.gatewaySignInComplete(input),
-          [WS_METHODS.mcpGatewaySignOut]: (input) => mcpSignIn.gatewaySignOut(input),
+          [WS_METHODS.mcpGatewaySignInStart]: (input) =>
+            ownName.pipe(Effect.flatMap((person) => mcpSignIn.gatewaySignInStart(input, person))),
+          [WS_METHODS.mcpGatewaySignInComplete]: (input) =>
+            ownName.pipe(
+              Effect.flatMap((person) => mcpSignIn.gatewaySignInComplete(input, person)),
+            ),
+          [WS_METHODS.mcpGatewaySignOut]: (input) =>
+            ownName.pipe(Effect.flatMap((person) => mcpSignIn.gatewaySignOut(input, person))),
           [WS_METHODS.providerUploadFeedback]:
             /* Request instrumentation already owns the span; keep this helper in that context. */
             Effect.fnUntraced(
