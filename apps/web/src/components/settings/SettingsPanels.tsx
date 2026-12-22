@@ -139,6 +139,7 @@ import { PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
 import { StorageCleanupSections } from "./StorageSettings";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
 import { environmentIdsKey } from "~/state/environmentAtomList";
+import { useBoxName } from "~/state/n5";
 import { environmentSessionStatesAtom } from "~/state/session";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
 import { canUpdateServer } from "../ServerUpdateAction";
@@ -866,6 +867,7 @@ export function GeneralSettingsPanel() {
   const gt = useGT();
   const m = useMessages();
   const setting = useSearchableSetting();
+  const boxName = useBoxName();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const lastEnabledProjectGroupingMode = useRef<SidebarProjectGroupingMode>(
@@ -877,7 +879,15 @@ export function GeneralSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="notifications" title={gt`Notifications`}>
+      <SettingsSection
+        id="notifications"
+        title={gt`Notifications`}
+        description={
+          boxName === null
+            ? undefined
+            : gt`On a shared box you hear about your own threads, and about a schedule only when it needs a person.`
+        }
+      >
         <NotificationSettings />
         <SettingsRow
           {...setting("in-app-notifications")}

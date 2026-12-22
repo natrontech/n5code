@@ -11,10 +11,14 @@ import {
   type EnvironmentId,
   type ScheduledTask,
 } from "@t3tools/contracts";
-import { isOwnOrigin, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import {
+  concernsPerson,
+  isOwnOrigin,
+  scheduledTaskIdOfOrigin,
+} from "@t3tools/shared/scheduleOrigin";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 
 import { isPersonName } from "../components/team/teamPeople";
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
@@ -24,7 +28,7 @@ import { useQuietThreadShells } from "./entities";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
-import { useEnvironmentSessionId, useOwnSessionIds } from "./session";
+import { environmentSession, useEnvironmentSessionId, useOwnSessionIds } from "./session";
 
 // Natron: what the team pages and the sidebar counts read, shared so each stream opens once.
 
@@ -203,6 +207,29 @@ function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
       name: nameById.get(environmentId) ?? null,
     });
 }
+
+const alertScopeAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) => ({
+    sessionId:
+      AsyncResult.getOrElse(get(environmentSession.sessionStateAtom(environmentId)), () => null)
+        ?.sessionId ?? null,
+    name: get(ownNameAtom(environmentId)),
+    shared: get(sharedAtom(environmentId)) === true,
+  })).pipe(Atom.withLabel(`web-n5-alert-scope:${environmentId}`)),
+);
+
+/** Whether an alert about a thread is for this person. Alerts live outside React. */
+export const isNewsForMe = (
+  registry: AtomRegistry.AtomRegistry,
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">,
+  finished: boolean,
+) =>
+  !thread.createdByClient ||
+  concernsPerson(
+    thread.createdByClient,
+    registry.get(alertScopeAtom(thread.environmentId)),
+    finished,
+  );
 
 /** Who started a thread: another person or a schedule. Null for this person's own threads. */
 export function useOtherStarter(

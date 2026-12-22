@@ -7,6 +7,7 @@ import type { AtomRegistry } from "effect/reactivity";
 import type { MessageResolver } from "../i18n/messages";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { createLiveRegion } from "../hooks/useLiveRegion";
+import { isNewsForMe } from "../state/n5";
 import { liveShellEnvironmentIdsAtom } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
 import { resolveActiveThreadRouteRef, resolveThreadRouteTarget } from "../threadRoutes";
@@ -49,6 +50,7 @@ export function startBackgroundThreadAnnouncements(
       // Subagents and side chats have no row of their own; their requests surface on the parent.
       if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) continue;
       if (!liveEnvironmentIds.has(thread.environmentId)) continue;
+      if (!isNewsForMe(registry, thread, false)) continue;
       snapshots.push({
         key: scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
         title: thread.title,

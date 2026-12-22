@@ -22,6 +22,7 @@ import {
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
+import { isNewsForMe } from "../state/n5";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
@@ -187,7 +188,8 @@ export function startThreadNotifications(
       !inProjectScope(environmentId, thread) ||
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
-        .has(threadKey({ environmentId, threadId: thread.id }))
+        .has(threadKey({ environmentId, threadId: thread.id })) ||
+      !isNewsForMe(registry, thread, kind === "completion")
     )
       return;
     const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();
