@@ -12,14 +12,19 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
+import { personOf } from "../mcp/resolveAgentTools.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AgentSourceControlEnvironment from "../sourceControl/AgentSourceControlEnvironment.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as ProjectStore from "./ProjectStore.ts";
+
+/** Natron: who started the thread, for the agent's processes. Absent for a schedule. */
+const STARTED_BY_ENV = "T3CODE_STARTED_BY";
 
 export class RuntimePolicyResolveError extends Schema.TaggedError<RuntimePolicyResolveError>()(
   "RuntimePolicyResolveError",
@@ -212,7 +217,13 @@ export const layerFromProjectStore: Layer.Layer<
           ),
           Effect.orElseSucceed(() => false),
         );
-        const environment = instanceSetsToken ? {} : yield* agentEnvironment.forCheckout(cwd);
+        // Natron: a box runs everyone's agents as one machine user, so tools that keep something
+        // per person, such as clonnect's shared notes, need the thread's starter by name.
+        const person = personOf(input.thread.createdByClient);
+        const environment = {
+          ...(instanceSetsToken ? {} : yield* agentEnvironment.forCheckout(cwd)),
+          ...(person === undefined ? {} : { [STARTED_BY_ENV]: Redacted.make(person) }),
+        };
         return ProviderAdapter.ProviderAdapterRuntimePolicy.make({
           ...policy,
           ...(workspace === undefined || workspace.folders.length === 0 ? {} : { workspace }),

@@ -6,12 +6,14 @@ import {
   type ManagedPolicySummary,
   type ModelSelection,
   type OrchestrationV2AppThread,
+  type OrchestrationV2ClientOrigin,
   ProjectId,
   ProviderInstanceId,
   type RuntimeMode,
   type ServerProvider,
   ThreadId,
 } from "@t3tools/contracts";
+import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -248,6 +250,21 @@ it.effect(
       assert.deepEqual(ProviderAdapter.runtimePolicyEnvironment(turn), { GH_TOKEN: "work-token" });
     }).pipe(Effect.provide(layerWithPolicy(undefined, { agentEnvironment })));
   },
+);
+
+it.effect("names the person who started the thread to its agent, and nobody for a schedule", () =>
+  Effect.gen(function* () {
+    const policy = yield* RuntimePolicy.RuntimePolicyV2;
+    const base = makeThread({ now: yield* DateTime.now, worktreePath: null });
+    const startedBy = (createdByClient: OrchestrationV2ClientOrigin | undefined) =>
+      policy
+        .resolve({ thread: { ...base, createdByClient }, modelSelection })
+        .pipe(Effect.map(ProviderAdapter.runtimePolicyEnvironment));
+    assert.deepEqual(yield* startedBy({ sessionId: "b", label: "Person B" }), {
+      T3CODE_STARTED_BY: "Person B",
+    });
+    assert.deepEqual(yield* startedBy(scheduleClientOrigin("task-1", "Nightly")), {});
+  }).pipe(Effect.provide(layerWithPolicy(undefined))),
 );
 
 it.effect("leaves a provider instance's own GitHub token in charge of its agents", () =>

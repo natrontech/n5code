@@ -26,7 +26,7 @@ import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpS
 type ThreadStarter = OrchestrationV2ClientOrigin | "anyone" | undefined;
 
 /** Natron: the person who started the thread; a schedule is nobody. */
-const personOf = (starter: ThreadStarter) =>
+export const personOf = (starter: ThreadStarter) =>
   starter === undefined || starter === "anyone" || scheduledTaskIdOfOrigin(starter) !== null
     ? undefined
     : starter.label;
