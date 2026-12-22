@@ -48,13 +48,20 @@ import { EnvironmentId } from "@t3tools/contracts";
 import type { AddEnvironmentPrefill } from "~/state/linkedThreadView";
 import { AddEnvironmentDialog } from "./AddEnvironmentDialog";
 
-function Owner({ prefill = null }: { readonly prefill?: AddEnvironmentPrefill | null }) {
+function Owner({
+  prefill = null,
+  box = false,
+}: {
+  readonly prefill?: AddEnvironmentPrefill | null;
+  readonly box?: boolean;
+}) {
   const [open, setOpen] = useState(prefill !== null);
   const [error, setError] = useState<string | null>(null);
   return (
     <AppAtomRegistryProvider>
       <AddEnvironmentDialog
         open={open}
+        box={box}
         prefill={prefill}
         routeTarget={null}
         error={error}
@@ -122,6 +129,27 @@ describe("AddEnvironmentDialog", () => {
     await vi.waitFor(() => expect(mocks.connectSshEnvironment).toHaveBeenCalledOnce());
     expect(mocks.connectSshEnvironment.mock.calls[0]![0]).toMatchObject({
       expectedEnvironmentId: vm,
+    });
+  });
+
+  it("takes the whole pairing link to add a box", async () => {
+    using _bridge = setup();
+    await using _screen = await render(<Owner box />);
+    await userEvent.click(page.getByRole("button", { name: "Add a box" }));
+    await userEvent.click(remoteCard());
+
+    const link = page.getByLabelText("Pairing link");
+    await userEvent.fill(link, "box.example.com");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByText(/Paste the whole pairing link/)).toBeVisible();
+    expect(mocks.connectPairing).not.toHaveBeenCalled();
+
+    await userEvent.fill(link, "http://box.example.com:3773/pair#token=CODE");
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => expect(mocks.connectPairing).toHaveBeenCalledOnce());
+    expect(mocks.connectPairing.mock.calls[0]![0]).toMatchObject({
+      host: "http://box.example.com:3773",
+      pairingCode: "CODE",
     });
   });
 

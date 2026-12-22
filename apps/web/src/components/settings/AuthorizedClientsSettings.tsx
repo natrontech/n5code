@@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@t3tools/shared/authScopeOptions";
-import { CheckIcon, PlugIcon, PlusIcon, QrCodeIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, PlugIcon, PlusIcon, QrCodeIcon } from "lucide-react";
 import { type ReactNode, memo, useId, useRef, useState } from "react";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import {
@@ -658,6 +658,12 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
     ...AuthStandardClientScopes,
   ]);
   const selectedScopes = pairingScopes.filter((scope) => delegatableScopes.includes(scope));
+  const [showScopes, setShowScopes] = useState(false);
+  const isStandard = delegatableScopes.every(
+    (scope) =>
+      selectedScopes.includes(scope) ===
+      AuthStandardClientScopes.some((standard) => standard === scope),
+  );
   const terminalSelected = selectedScopes.includes(AuthTerminalOperateScope);
   const relayAdminSelected = selectedScopes.includes(AuthRelayConfigureScope);
   const [isCreatingPairingLink, setIsCreatingPairingLink] = useState(false);
@@ -666,6 +672,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
     setDialogOpen(open);
     if (!open) {
       pairingDialogSessionRef.current += 1;
+      setShowScopes(false);
       setPairingLabel(null);
       setPairingScopes(
         AuthStandardClientScopes.filter((scope) => delegatableScopes.includes(scope)),
@@ -761,10 +768,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
               <T>Create pairing link</T>
             </DialogTitle>
             <DialogDescription>
-              <T>
-                Generate a one-time link that another device can use to pair with this backend as an
-                authorized client.
-              </T>
+              <T>Open the link on another phone or laptop to connect it. It works once.</T>
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -798,12 +802,32 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
                 )}
               </span>
             </label>
-            <section className="space-y-3">
+            {/* Natron: most links need only a name; the rest is there for who wants less. */}
+            <button
+              type="button"
+              aria-expanded={showScopes}
+              onClick={() => setShowScopes(!showScopes)}
+              className="flex w-full cursor-pointer items-center gap-1.5 rounded-md py-1 text-start text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <ChevronRightIcon
+                aria-hidden
+                className={cn(
+                  "size-3.5 shrink-0 text-muted-foreground transition-transform",
+                  showScopes && "rotate-90",
+                )}
+              />
+              <span className="font-medium text-foreground">
+                <T>Permissions</T>
+              </span>
+              <span className="text-muted-foreground">
+                {isStandard
+                  ? gt({ context: "standard permission preset" })`Standard`
+                  : `${selectedScopes.length} / ${delegatableScopes.length}`}
+              </span>
+            </button>
+            <section className="space-y-3" hidden={!showScopes}>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xs font-medium text-foreground">
-                    <T>Permissions</T>
-                  </h3>
                   <p className="text-xs text-muted-foreground">
                     <T>Limit what the paired client can do.</T>
                   </p>

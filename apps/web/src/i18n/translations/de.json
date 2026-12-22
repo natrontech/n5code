@@ -16067,7 +16067,6 @@
   "ee9249732796c1e0": "In einer anderen App verwenden (MCP)",
   "fd10d26cf062a1f3": "Link erstellen",
   "1565dfce5dec4b82": "Kopplungslink erstellen",
-  "b40e476b23c85e10": "Einen Einmal-Link erzeugen, mit dem sich ein anderes Gerät als autorisierter Client mit diesem Backend koppeln kann.",
   "124256c811685bfa": "Who is it for?",
   "cf491a7dd0476327": "For a colleague, enter their name. It shows on every thread they start.",
   "31d34662905d644a": "Keep your name for your own phone or laptop. For a colleague, enter theirs: it shows on every thread they start.",
@@ -24131,5 +24130,11 @@
   "a5c510be6394cee8": "All threads",
   "3505776aeddd9e42": "Your threads",
   "68a7eea3f4fa86d0": "Device without a name",
-  "6b0240918d786b23": ["Also here: ", ["names"]]
+  "6b0240918d786b23": ["Also here: ", ["names"]],
+  "bdc3b984fc975379": "Box added",
+  "dbaa41e508211a3c": "Its projects and threads are in your lists now.",
+  "a6beea12a1f35ef5": "Could not add the box",
+  "a6595dc26945a125": "Paste the whole pairing link, with the code at its end.",
+  "0ecc50ec0c9cf5c6": "from your SSH config",
+  "dac132f353c212c7": "Open the link on another phone or laptop to connect it. It works once."
 }
