@@ -11,6 +11,7 @@ import { PageEmptyState } from "~/components/PageEmptyState";
 import { runStatusPresentation } from "~/components/runs/runStatus";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
+import { PeopleFilter } from "~/components/team/PeopleFilter";
 import { PersonMark } from "~/components/team/PersonMark";
 import { ThreadWork } from "~/components/team/ThreadWork";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
@@ -27,7 +28,6 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
-import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { isElectron } from "~/env";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { cn } from "~/lib/utils";
@@ -41,15 +41,13 @@ import { useEnvironments } from "~/state/environments";
 import {
   countThreads,
   NEEDS_PERSON,
+  ownerPerson,
   threadKey,
   threadSchedule,
-  useIsOwnThread,
+  useOwnerThreads,
   useScheduleByThread,
   WORKING,
 } from "~/state/n5";
-
-const RUNS_FILTERS = ["mine", "everyone", "scheduled"] as const;
-type RunsFilter = (typeof RUNS_FILTERS)[number];
 
 type RunsStatus = "working" | "needsPerson" | "failed";
 
@@ -76,12 +74,12 @@ interface Run {
 /** Every thread an agent ran, on every environment this client knows, newest activity first. */
 export function RunsPage() {
   const gt = useGT();
-  const [filter, setFilter] = useState<RunsFilter>("everyone");
+  const [filter, setFilter] = useState("everyone");
   const [status, setStatus] = useState<RunsStatus | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { environments } = useEnvironments();
   const scheduleByThread = useScheduleByThread();
-  const isOwnThread = useIsOwnThread();
+  const isOwnerThread = useOwnerThreads(filter);
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -112,13 +110,7 @@ export function RunsPage() {
       ];
     })
     .sort((left, right) => right.atMs - left.atMs);
-  const chosen = runs.filter((run) =>
-    filter === "mine"
-      ? isOwnThread(run.thread)
-      : filter === "scheduled"
-        ? run.schedule !== null
-        : true,
-  );
+  const chosen = runs.filter((run) => isOwnerThread(run.thread));
   const visible =
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
@@ -143,25 +135,7 @@ export function RunsPage() {
             className="ms-auto flex items-center gap-1 [-webkit-app-region:no-drag]"
             data-workspace-titlebar-controls
           >
-            <ToggleGroup
-              aria-label={gt`Whose runs to show`}
-              variant="segmented"
-              value={[filter]}
-              onValueChange={(next) => {
-                const selected = RUNS_FILTERS.find((option) => option === next[0]);
-                if (selected) setFilter(selected);
-              }}
-            >
-              <Toggle value="mine">
-                <T context="runs filter: runs this person started">Mine</T>
-              </Toggle>
-              <Toggle value="everyone">
-                <T context="runs filter: runs started by anyone">Everyone</T>
-              </Toggle>
-              <Toggle value="scheduled">
-                <T context="runs filter: runs started by a scheduled task">Scheduled</T>
-              </Toggle>
-            </ToggleGroup>
+            <PeopleFilter label={gt`Whose runs to show`} value={filter} onChange={setFilter} />
           </div>
         </WorkspacePageHeader>
         <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
@@ -472,7 +446,8 @@ function RunsSkeleton() {
 }
 
 function RunsEmpty(props: {
-  readonly filter: RunsFilter | "status";
+  /** The chosen owner, or "status" when a status hides the rest. */
+  readonly filter: string;
   readonly onShowAll: () => void;
 }) {
   const gt = useGT();
@@ -487,10 +462,13 @@ function RunsEmpty(props: {
             title: gt`No scheduled runs`,
             description: gt`Runs that scheduled tasks start show up here.`,
           }
-        : props.filter === "status"
+        : props.filter !== "everyone"
           ? {
               title: gt`No runs like that`,
-              description: gt`No run has this status right now.`,
+              description:
+                props.filter === "status"
+                  ? gt`No run has this status right now.`
+                  : gt`${{ person: ownerPerson(props.filter) ?? "" }} has not run anything lately.`,
             }
           : {
               title: gt`No runs yet`,

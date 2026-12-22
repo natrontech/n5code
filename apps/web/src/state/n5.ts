@@ -215,12 +215,32 @@ interface ThreadCounts {
   readonly failed: number;
 }
 
-const SidebarThreadOwner = Schema.Literals(["everyone", "mine", "scheduled"]);
-const DEFAULT_THREAD_OWNER: typeof SidebarThreadOwner.Type = "everyone";
-
-/** Whose threads the sidebar lists. */
+/** Whose threads the sidebar lists: "everyone", "mine", "scheduled" or a `personOwner`. */
 export const useSidebarThreadOwner = () =>
-  useLocalStorage("t3code.sidebarThreadOwner", DEFAULT_THREAD_OWNER, SidebarThreadOwner);
+  useLocalStorage("t3code.sidebarThreadOwner", "everyone", Schema.String);
+
+const PERSON_PREFIX = "person:";
+
+export const personOwner = (name: string) => `${PERSON_PREFIX}${name}`;
+
+/** The name in a `personOwner`, or null for the other choices. */
+export const ownerPerson = (owner: string) =>
+  owner.startsWith(PERSON_PREFIX) ? owner.slice(PERSON_PREFIX.length) : null;
+
+/** Tells the threads of the chosen owner. */
+export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell) => boolean {
+  const isOwn = useIsOwnThread();
+  const byThread = useScheduleByThread();
+  const person = ownerPerson(owner);
+  return (thread) => {
+    if (owner === "mine") return isOwn(thread);
+    if (owner === "scheduled") return threadSchedule(thread, byThread) !== null;
+    return (
+      person === null ||
+      (thread.createdByClient?.label === person && threadSchedule(thread, byThread) === null)
+    );
+  };
+}
 
 /** Live threads by what they need, for the sidebar's page counts. */
 export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): ThreadCounts {

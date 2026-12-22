@@ -1,0 +1,226 @@
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/shell";
+import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { repositoryGroupingDisplayNameOf } from "@t3tools/contracts";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import { T, useGT } from "gt-react";
+import { FolderPlusIcon, LaptopIcon, UsersIcon } from "lucide-react";
+
+import { openCommandPalette } from "~/commandPaletteBus";
+import { PageEmptyState } from "~/components/PageEmptyState";
+import { ProjectFavicon } from "~/components/ProjectFavicon";
+import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import { PersonMark } from "~/components/team/PersonMark";
+import { ThreadLine } from "~/components/team/ThreadLine";
+import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
+import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
+import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
+import { Button } from "~/components/ui/button";
+import { SidebarInset } from "~/components/ui/sidebar";
+import { isElectron } from "~/env";
+import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
+import { workspaceAreaProps } from "~/lib/workspaceFocus";
+import { useProjects, useQuietThreadShells } from "~/state/entities";
+import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
+import { threadKey, useOwnName, WORKING } from "~/state/n5";
+
+const SHOWN_THREADS = 3;
+
+interface ProjectEntry {
+  readonly project: EnvironmentProject;
+  /** Newest activity first. */
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly at: number;
+}
+
+const activityOf = (thread: EnvironmentThreadShell) =>
+  Date.parse(resolveThreadActivityTimestamp(thread) ?? "") || 0;
+
+/** Natron: every project by the machine it lives on, who shares it and what was done there. */
+export function ProjectsPage() {
+  const gt = useGT();
+  const { environments } = useEnvironments();
+  const projects = useProjects();
+  const threads = useQuietThreadShells();
+  const threadsByProject = new Map<string, EnvironmentThreadShell[]>();
+  for (const thread of threads) {
+    if (thread.deletedAt !== null) continue;
+    const key = threadKey(thread.environmentId, thread.projectId);
+    threadsByProject.set(key, [...(threadsByProject.get(key) ?? []), thread]);
+  }
+  const entries = projects
+    .filter((project) => !project.archivedAt)
+    .map((project): ProjectEntry => {
+      const own = (
+        threadsByProject.get(threadKey(project.environmentId, project.id)) ?? []
+      ).toSorted((left, right) => activityOf(right) - activityOf(left));
+      const newest = own[0];
+      return { project, threads: own, at: newest === undefined ? 0 : activityOf(newest) };
+    })
+    // "No project" is where loose threads go: worth a row only once there are some.
+    .filter(({ project, threads: own }) => !project.isScratch || own.length > 0)
+    .toSorted(
+      (left, right) =>
+        Number(left.project.isScratch ?? false) - Number(right.project.isScratch ?? false) ||
+        right.at - left.at ||
+        left.project.title.localeCompare(right.project.title),
+    );
+
+  return (
+    <SidebarInset
+      {...workspaceAreaProps("projects", 1)}
+      className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
+        <WorkspacePageHeader electron={isElectron} className="relative bg-background">
+          <WorkspaceBreadcrumb ariaLabel={gt`Projects breadcrumb`}>
+            <WorkspaceBreadcrumbItem current>
+              <h1 className="truncate">
+                {gt({ context: "sidebar link: every project on every machine" })`Projects`}
+              </h1>
+            </WorkspaceBreadcrumbItem>
+          </WorkspaceBreadcrumb>
+          <div
+            className="ms-auto flex items-center gap-1 [-webkit-app-region:no-drag]"
+            data-workspace-titlebar-controls
+          >
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openCommandPalette({ open: "add-project" })}
+            >
+              <FolderPlusIcon />
+              <T>Add project</T>
+            </Button>
+          </div>
+        </WorkspacePageHeader>
+        <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
+          <WorkspacePageContainer width="wide" className="min-h-full gap-8">
+            <p className="px-3 text-sm text-muted-foreground">
+              {gt`A project is a folder on one machine. On a box everyone works in the same projects. On your own machine they are only yours.`}
+            </p>
+            {environments.map((environment) => (
+              <MachineProjects
+                key={environment.environmentId}
+                environment={environment}
+                entries={entries.filter(
+                  ({ project }) => project.environmentId === environment.environmentId,
+                )}
+              />
+            ))}
+          </WorkspacePageContainer>
+        </div>
+      </div>
+    </SidebarInset>
+  );
+}
+
+function MachineProjects(props: {
+  readonly environment: EnvironmentPresentation;
+  readonly entries: ReadonlyArray<ProjectEntry>;
+}) {
+  const gt = useGT();
+  const { environment, entries } = props;
+  // Someone who paired by name is on a box others share; without one the machine is their own.
+  const shared = useOwnName(environment.environmentId) !== null;
+  const Icon = shared ? UsersIcon : LaptopIcon;
+  return (
+    <section className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3">
+        <h2 className="text-sm font-medium">{environment.label}</h2>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Icon aria-hidden className="size-3.5 shrink-0" />
+          {shared ? gt`Shared with everyone on this box` : gt`Only you`}
+        </p>
+      </div>
+      {entries.length === 0 ? (
+        <PageEmptyState
+          className="py-8"
+          icon={<FolderPlusIcon />}
+          title={gt`No projects yet`}
+          description={
+            shared
+              ? gt`Add a repository once, and everyone on this box can start threads in it.`
+              : gt`Add a repository to start threads in it.`
+          }
+        />
+      ) : (
+        <SettingsGroup>
+          {entries.map((entry) => (
+            <ProjectRow key={entry.project.id} entry={entry} />
+          ))}
+        </SettingsGroup>
+      )}
+    </section>
+  );
+}
+
+/** A project, who works in it and its latest threads. */
+function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
+  const gt = useGT();
+  const startThread = useNewThreadHandler();
+  const { project, threads } = entry;
+  const title = project.isScratch ? gt`No project` : project.title;
+  const people = [
+    ...new Set(
+      threads.flatMap(({ createdByClient }) =>
+        createdByClient?.label && scheduledTaskIdOfOrigin(createdByClient) === null
+          ? [createdByClient.label]
+          : [],
+      ),
+    ),
+  ];
+  const working = threads.filter((thread) => WORKING.has(resolveThreadListStatus(thread))).length;
+  const repository = project.repositoryIdentity
+    ? repositoryGroupingDisplayNameOf(project.repositoryIdentity)
+    : undefined;
+  return (
+    <div className="py-1">
+      <div className="flex items-center gap-3 px-3 py-1.5">
+        <ProjectFavicon project={project} className="size-6" />
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="truncate text-sm font-medium">{title}</span>
+          <span className="truncate text-xs text-muted-foreground max-sm:hidden">
+            {project.isScratch
+              ? gt`Threads without a repository`
+              : (repository ?? project.workspaceRoot)}
+          </span>
+        </span>
+        {working > 0 ? (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {gt`${{ count: working }} working`}
+          </span>
+        ) : null}
+        <span aria-hidden className="flex shrink-0 -space-x-1.5">
+          {people.slice(0, 5).map((person) => (
+            <PersonMark key={person} label={person} className="ring-2 ring-card" />
+          ))}
+        </span>
+        <Button
+          size="xs"
+          variant="outline"
+          aria-label={gt`New thread in ${{ project: title }}`}
+          onClick={() =>
+            void startThread({ environmentId: project.environmentId, projectId: project.id })
+          }
+        >
+          <T>New thread</T>
+        </Button>
+      </div>
+      {threads.slice(0, SHOWN_THREADS).map((thread) => (
+        <ThreadLine
+          key={thread.id}
+          thread={thread}
+          place={
+            scheduledTaskIdOfOrigin(thread.createdByClient) === null
+              ? (thread.createdByClient?.label ?? "")
+              : gt`Schedule`
+          }
+        />
+      ))}
+    </div>
+  );
+}
