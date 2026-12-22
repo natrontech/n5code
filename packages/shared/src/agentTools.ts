@@ -1,6 +1,12 @@
-import type { ServerSettings, ThreadToolOverrides } from "@t3tools/contracts";
+import type {
+  McpServerConfig,
+  OrchestrationV2ClientOrigin,
+  ServerSettings,
+  ThreadToolOverrides,
+} from "@t3tools/contracts";
 
 import { mergeProjectDisabledSkills } from "./projectSettings.ts";
+import { isOwnOrigin, scheduledTaskIdOfOrigin } from "./scheduleOrigin.ts";
 
 type EffectiveTools = Pick<ServerSettings, "disabledSkills" | "mcpServers">;
 
@@ -81,3 +87,22 @@ export function applyThreadToolOverrides<Tools extends EffectiveTools>(
   );
   return { ...effective, mcpServers, disabledSkills };
 }
+
+/** Who started the thread, or "anyone" where no thread is asked about, as on the settings page. */
+export type ThreadStarter = OrchestrationV2ClientOrigin | "anyone" | undefined;
+
+/** Natron: the person who started the thread; a schedule is nobody. */
+export const personOf = (starter: ThreadStarter) =>
+  starter === undefined || starter === "anyone" || scheduledTaskIdOfOrigin(starter) !== null
+    ? undefined
+    : starter.label;
+
+/**
+ * Natron: a server with an owner reaches only threads that person started, never a schedule's.
+ * One where each person has their own account needs a person too.
+ */
+export const reaches = (server: McpServerConfig, starter: ThreadStarter) =>
+  starter === "anyone" ||
+  (server.owner === undefined
+    ? server.ownAccounts !== true || personOf(starter) !== undefined
+    : isOwnOrigin(starter, { sessionId: null, name: server.owner }));

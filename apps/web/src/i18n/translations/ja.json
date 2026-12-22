@@ -22981,5 +22981,17 @@
   "f77adde02f5ef40b": "Add a repository once, and everyone on this box can start threads in it.",
   "1618889fbff99508": "Add a repository to start threads in it.",
   "6b0016b441e06b38": "Threads without a repository",
-  "52e452daee895624": "Schedule"
+  "52e452daee895624": "Schedule",
+  "8312d0ef57babbb8": "Who sees it and connectors",
+  "23eeb510258f5a17": "Started by you",
+  "0374ce62c693d43a": ["Started by ", ["name"]],
+  "80d9a9656c988c00": ["Schedule ", ["name"]],
+  "b7eee68ce445d355": "Everyone on this box sees it",
+  "99bcfc2ead8c2570": "No connectors",
+  "abddea1043e7302f": ["Connectors: ", ["names"]],
+  "cc7969b417ec6146": "Context and limits",
+  "3a6e8c135230882c": ["Context ", ["used"], "% used, and limits"],
+  "0983706918c2bc82": "Context shows after the first reply.",
+  "ea9e8225280d34db": "Everyone on this box shares these limits.",
+  "4c914e8ba869afdd": "Context is what the agent still remembers of this thread."
 }

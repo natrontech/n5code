@@ -6,8 +6,9 @@ import { msg } from "gt-react";
 export const THREAD_DETAILS_ITEMS = [
   { id: "environment", label: msg("Environment"), defaultVisible: true },
   { id: "workspace", label: msg("Local checkout or worktree"), defaultVisible: true },
-  { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
-  { id: "scripts", label: msg("Project scripts"), defaultVisible: true },
+  { id: "openIn", label: msg("Open in editor"), defaultVisible: false },
+  { id: "scripts", label: msg("Project scripts"), defaultVisible: false },
+  { id: "sharing", label: msg("Who sees it and connectors"), defaultVisible: true },
   { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
   { id: "gitActions", label: msg("Git actions"), defaultVisible: false },
   { id: "repositories", label: msg("Repositories"), defaultVisible: true },
@@ -28,9 +29,9 @@ export const THREAD_DETAILS_ITEMS = [
     defaultVisible: true,
   },
   { id: "sideChats", label: msg("Side chats"), defaultVisible: true },
-  { id: "tasks", label: msg("Agent tasks"), defaultVisible: false },
-  { id: "usage", label: msg("Usage limits"), defaultVisible: false },
-  { id: "context", label: msg("Context window"), defaultVisible: false },
+  { id: "tasks", label: msg("Agent tasks"), defaultVisible: true },
+  { id: "usage", label: msg("Usage limits"), defaultVisible: true },
+  { id: "context", label: msg("Context window"), defaultVisible: true },
   {
     id: "machineLoad",
     label: msg({ context: "thread details item: CPU, memory and disk use" })`Machine load`,
@@ -50,9 +51,7 @@ type ThreadDetailsItemSettings = Pick<
 // Items split out of an older one start as that one was set, until changed here.
 const SPLIT_FROM = { repositories: "gitActions", workspace: "environment" } as const;
 
-// People who turned on the retired Labs toggle keep Usage and Context until they change them here.
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
-  if (item.id === "usage" || item.id === "context") return settings.threadDetailsUsageEnabled;
   if (item.id === "repositories" || item.id === "workspace")
     return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? true;
   return item.defaultVisible;
@@ -95,6 +94,7 @@ export const THREAD_DETAILS_BLOCKS = [
   { id: "workspace", group: "workspace", label: msg("Local checkout or worktree") },
   { id: "openIn", group: "workspace", label: msg("Open in editor") },
   { id: "scripts", group: "workspace", label: msg("Project scripts") },
+  { id: "sharing", group: null, label: msg("Who sees it and connectors") },
   { id: "branch", group: "versionControl", label: msg("Branch and pull request") },
   { id: "git", group: "versionControl", label: msg("Git actions") },
   { id: "repositories", group: "versionControl", label: msg("Repositories") },
@@ -152,7 +152,7 @@ export function isDefaultThreadDetailsOrder(order: ReadonlyArray<ThreadDetailsBl
   return order.join() === DEFAULT_BLOCK_ORDER.join();
 }
 
-/** Also clears the retired Labs flag, so Usage and Context return to off. */
+/** Also clears the retired Labs flag. */
 export const RESET_THREAD_DETAILS_ITEMS = {
   threadDetailsItems: {},
   threadDetailsOrder: [],

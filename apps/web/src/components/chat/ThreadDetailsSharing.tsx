@@ -1,0 +1,91 @@
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { applyThreadToolOverrides, reaches } from "@t3tools/shared/agentTools";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import { Link } from "@tanstack/react-router";
+import { useGT } from "gt-react";
+import { CalendarClockIcon, PlugIcon, UsersIcon } from "lucide-react";
+
+import { PersonMark } from "~/components/team/PersonMark";
+import { useQuietThreadShell } from "~/state/entities";
+import { useEnvironment } from "~/state/environments";
+import { useOtherStarter, useOwnName } from "~/state/n5";
+import { useEnvironmentSessionId } from "~/state/session";
+import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
+
+const ROW_CLASS = "flex h-8 min-w-0 items-center gap-2.5 px-2.5 text-sm text-foreground/80";
+
+/** Natron: who started the thread, who else sees it, and which connectors its agent gets. */
+export function ThreadDetailsSharing(props: {
+  readonly environmentId: EnvironmentId;
+  readonly projectId: ProjectId;
+  /** Null for a draft, which starts as this person's. */
+  readonly threadId: ThreadId | null;
+}) {
+  const gt = useGT();
+  const { environmentId, threadId } = props;
+  const thread = useQuietThreadShell(
+    threadId === null ? null : scopeThreadRef(environmentId, threadId),
+  );
+  const environment = useEnvironment(environmentId);
+  const sessionId = useEnvironmentSessionId(environmentId);
+  const ownName = useOwnName(environmentId);
+  const other = useOtherStarter(environmentId, thread?.createdByClient);
+  const origin =
+    threadId === null && sessionId !== null
+      ? { sessionId, label: ownName ?? "" }
+      : thread?.createdByClient;
+  const settings = environment?.serverConfig?.settings;
+  const connectors =
+    settings === undefined
+      ? []
+      : Object.entries(
+          applyThreadToolOverrides(
+            resolveProjectSettings(settings, props.projectId).settings,
+            thread?.toolOverrides,
+          ).mcpServers,
+        ).flatMap(([name, server]) => (server.enabled && reaches(server, origin) ? [name] : []));
+  const names = connectors.toSorted((left, right) => left.localeCompare(right)).join(", ");
+  return (
+    <ThreadDetailsSection
+      headingId="thread-details-sharing-heading"
+      title={gt`Who sees it and connectors`}
+      showHeading={false}
+    >
+      <div>
+        {threadId === null || !origin || sessionId === null ? null : (
+          <div className={ROW_CLASS}>
+            {other !== null && scheduledTaskIdOfOrigin(other) !== null ? (
+              <CalendarClockIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+            ) : (
+              <PersonMark label={origin.label} className="size-4 text-2xs" />
+            )}
+            <span className="truncate">
+              {other === null
+                ? gt`Started by you`
+                : scheduledTaskIdOfOrigin(other) === null
+                  ? gt`Started by ${{ name: other.label }}`
+                  : gt`Schedule ${{ name: other.label }}`}
+            </span>
+          </div>
+        )}
+        {ownName === null ? null : (
+          <div className={ROW_CLASS}>
+            <UsersIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+            <span className="truncate">{gt`Everyone on this box sees it`}</span>
+          </div>
+        )}
+        <ThreadDetailsControl
+          render={<Link to="/connectors" search={{ machine: environmentId }} />}
+          aria-label={names === "" ? gt`No connectors` : gt`Connectors: ${{ names }}`}
+        >
+          <PlugIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+          <span className="truncate">{names === "" ? gt`No connectors` : names}</span>
+        </ThreadDetailsControl>
+      </div>
+    </ThreadDetailsSection>
+  );
+}

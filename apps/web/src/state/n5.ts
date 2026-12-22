@@ -140,7 +140,7 @@ export function useBoxName(): string | null {
 }
 
 /** Tells this person's threads from others', on whichever device they started them. */
-export function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
+function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
   const { environments } = useEnvironments();
   const sessionIds = useOwnSessionIds(environments.map((environment) => environment.environmentId));
   const connectedIds = useConnectedEnvironmentIds();

@@ -1,7 +1,7 @@
 import { msg } from "gt-react";
 
 /** A service agents can use after one sign-in: its MCP server lets any app register itself. */
-export interface KnownConnector {
+interface KnownConnector {
   /** What the box saves it as, and what agents call it. */
   readonly name: string;
   /** Its own name, the same in every language. */

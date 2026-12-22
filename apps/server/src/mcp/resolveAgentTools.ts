@@ -2,9 +2,7 @@ import {
   type AgentToolsList,
   type AgentToolsMcpServer,
   type AgentToolsSkill,
-  type McpServerConfig,
   mcpServerTransportSummary,
-  type OrchestrationV2ClientOrigin,
   type ProjectId,
   type ProviderInstanceId,
   type ResolvedMcpServer,
@@ -16,30 +14,13 @@ import {
   applyThreadToolOverrides,
   isSkillDisabled,
   isT3McpServer,
+  personOf,
+  reaches,
+  type ThreadStarter,
 } from "@t3tools/shared/agentTools";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { isOwnOrigin, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
-
-/** Who started the thread, or "anyone" where no thread is asked about, as on the settings page. */
-type ThreadStarter = OrchestrationV2ClientOrigin | "anyone" | undefined;
-
-/** Natron: the person who started the thread; a schedule is nobody. */
-export const personOf = (starter: ThreadStarter) =>
-  starter === undefined || starter === "anyone" || scheduledTaskIdOfOrigin(starter) !== null
-    ? undefined
-    : starter.label;
-
-/**
- * Natron: a server with an owner reaches only threads that person started, never a schedule's.
- * One where each person has their own account needs a person too.
- */
-const reaches = (server: McpServerConfig, starter: ThreadStarter) =>
-  starter === "anyone" ||
-  (server.owner === undefined
-    ? server.ownAccounts !== true || personOf(starter) !== undefined
-    : isOwnOrigin(starter, { sessionId: null, name: server.owner }));
 
 /**
  * A thread's tools from secret-materialized settings: project overrides, then

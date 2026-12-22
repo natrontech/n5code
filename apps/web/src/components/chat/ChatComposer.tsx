@@ -282,6 +282,7 @@ import {
   type ComposerStopHandle,
 } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { ComposerUsage } from "./ComposerUsage";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -594,8 +595,7 @@ export interface ChatComposerProps {
   onRestoreEditingQueuedAttachment?: ((attachment: ContractChatAttachment) => void) | undefined;
   canMoveEditingQueuedMessageToStash?: boolean | undefined;
   onMoveEditingQueuedMessageToStash?:
-    | ((move: QueuedMessageStashMove) => Promise<boolean>)
-    | undefined;
+    ((move: QueuedMessageStashMove) => Promise<boolean>) | undefined;
 
   onCompactContext: () => void;
   onSend: (
@@ -5314,6 +5314,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   >
                     {composerControls}
                   </div>
+                  <ComposerUsage
+                    environmentId={environmentId}
+                    threadRef={routeKind === "server" ? routeThreadRef : null}
+                    providerInstanceId={selectedInstanceId}
+                    model={selectedModel}
+                    cwd={gitCwd}
+                  />
                   <ComposerFooterPrimaryActions
                     // Stop state belongs to one thread; the composer stays mounted across threads.
                     key={`${environmentId}:${activeThreadId ?? "new"}`}

@@ -176,9 +176,9 @@ const make = Effect.gen(function* () {
     const state = new URLSearchParams(search).get("state");
     const attempt = [...awaited.values()].find((candidate) => candidate.state === state);
     if (attempt === undefined) return {};
+    // The browser may close the tab, or the wait end, before the grant is saved.
     const result = yield* attempt
       .finish(`${attempt.redirectUri}${search}`)
-      // The browser may close the tab, or the wait end, before the grant is saved.
       .pipe(Effect.uninterruptible, Effect.exit);
     yield* Deferred.done(attempt.done, result);
     if (Exit.isSuccess(result)) return { server: attempt.server };
