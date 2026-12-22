@@ -3,13 +3,14 @@ import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
+import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { useEnvironments } from "~/state/environments";
 import { useOwnLabel } from "~/state/n5";
 
 /**
  * Natron: the first step on a laptop is a box. Over SSH the box names this client after the
- * key it came in with, so "you" needs no form.
+ * key it came in with, so "you" needs no form. A browser is already on a box: the one serving it.
  */
 export function WelcomeBoxSection() {
   const gt = useGT();
@@ -18,9 +19,10 @@ export function WelcomeBoxSection() {
   const ownLabel = useOwnLabel();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const boxes = environments.filter(
+  const saved = environments.filter(
     (environment) => environment.entry.target._tag !== "PrimaryConnectionTarget",
   );
+  const boxes = isElectron ? saved : environments;
   return (
     <section className="grid gap-x-10 border-b border-border/60 py-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
       <h2 className="text-sm leading-10 text-muted-foreground">{gt`Box`}</h2>
@@ -54,7 +56,8 @@ export function WelcomeBoxSection() {
             open={open}
             routeTarget={null}
             error={error}
-            savedEnvironments={boxes}
+            savedEnvironments={saved}
+            box
             onOpenChange={(next) => {
               setOpen(next);
               if (!next) setError(null);

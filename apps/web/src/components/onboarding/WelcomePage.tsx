@@ -329,7 +329,6 @@ export function WelcomePage({
         {isElectron ? <WorkspacePageHeader electron /> : null}
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
           <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-12 pb-8 sm:pt-20">
-            <WelcomeBoxSection />
             <AgentsSection
               environmentId={environmentId}
               label={label}
@@ -450,18 +449,7 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
   return (
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (
-        <T>
-          T3 Code collects pseudonymous product usage data to improve the app. To opt out, see the{" "}
-          <a
-            className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
-            href={PRIVACY_POLICY_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            privacy policy
-          </a>
-          .
-        </T>
+        <T>N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.</T>
       ) : (
         <>
           {telemetryOff}{" "}
@@ -809,6 +797,7 @@ function AgentsSection({
         }
       />
       <div className="mt-10 border-t border-border/60">
+        <WelcomeBoxSection />
         <WelcomeSection title={gt`Agents`}>
           {firstClass.map((provider) => (
             <SetupAgentRow
