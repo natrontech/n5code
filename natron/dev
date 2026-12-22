@@ -4,7 +4,8 @@
 #
 #   natron/dev init    once per person: a checkout of your own on the box, installed
 #   natron/dev sync    put your working tree (committed or not) on the box; the dev server reloads
-#   natron/dev up      start your dev server on the box, tunnel it here and print the pairing link;
+#   natron/dev up      start your dev server on the box, tunnel it here and open it in your browser
+#                      (NATRON_BROWSER="Google Chrome" for another than the default);
 #                      then every save reaches the box and the page reloads, until Ctrl-C
 #   natron/dev check   sync, then on the box: format, regenerate the i18n catalogs, run T3's
 #                      checks for everything the fork changes; formatted and generated files come back
@@ -73,22 +74,26 @@ init)
 sync) sync ;;
 up)
   sync
-  on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
-    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET \
+  link=$(on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
+    # Bundled: a few files instead of 1500, each of which would cross the VPN.
+    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
       nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
     echo \$! > ~/.t3-dev/$NAME/dev.pid
     for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
-    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log; exit 1; }
-    grep -o 'pairingUrl: .*' ~/.t3-dev/$NAME/dev.log | tail -1"
-  pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
-  ssh -fN -L "$WEB:127.0.0.1:$WEB" "$BOX"
-  echo "open http://localhost:$WEB (pair with the link above, once per browser)"
+    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log >&2; exit 1; }
+    grep -o 'http[^ ]*/pair#token=.*' ~/.t3-dev/$NAME/dev.log | tail -1")
+  pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  ssh -fN -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
+  # The link signs one browser in, once. Always localhost: a session belongs to one address.
+  link=${link/127.0.0.1/localhost}
+  echo "$link"
+  open ${NATRON_BROWSER:+-a "$NATRON_BROWSER"} "$link" || echo "open the link above in your browser"
   echo "live: every save goes to the box; Ctrl-C ends that, natron/dev down stops the server"
   live
   ;;
 down)
   on_box "$STOP; echo stopped"
-  pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
   ;;
 check)
   sync
@@ -110,5 +115,5 @@ check)
   # catalogs in the diff before committing.
   exit $rc
   ;;
-*) sed -n '2,14p' "$0"; exit 2 ;;
+*) sed -n '2,15p' "$0"; exit 2 ;;
 esac
