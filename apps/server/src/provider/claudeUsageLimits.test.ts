@@ -132,6 +132,7 @@ describe("claudeUsageResponseToLimits", () => {
     });
     expect(limits.unavailable?.reason).toBe("probeFailed");
     expect(limits.unavailable?.message).toContain("long-lived token");
+    expect(limits.unavailable?.signIn).toBe(true);
   });
 });
 

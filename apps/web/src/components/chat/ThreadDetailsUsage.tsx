@@ -181,7 +181,11 @@ export function ThreadDetailsUsage({
             label={gt({ context: "usage limits row label" })`Limits`}
             fill={null}
             tone={null}
-            value={gt`Unavailable`}
+            value={
+              limits?.unavailable?.signIn
+                ? gt({ context: "allow reading an agent's usage limits" })`Set up`
+                : gt`Unavailable`
+            }
             description={[notice]}
             tooltip={<span className="text-foreground">{notice}</span>}
             opensUsage

@@ -63,6 +63,8 @@ export const ServerProviderUsageLimits = Schema.Struct({
     Schema.Struct({
       reason: Schema.Literals(["unsupported", "probeFailed"]),
       message: Schema.optional(TrimmedNonEmptyString),
+      /** Natron: this provider's sign-in reads the limits and nothing else. */
+      signIn: Schema.optional(Schema.Literal(true)),
     }),
   ),
 });
