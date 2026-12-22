@@ -273,7 +273,7 @@ export function SidebarProjectScopeMenu({
           <SidebarHeaderIconButton
             // Natron: sits in the search field and names the project once one is chosen.
             size="sm"
-            className="h-6 w-auto max-w-32 gap-1 px-1"
+            className="h-6 w-auto max-w-32"
             label={
               filtered
                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
