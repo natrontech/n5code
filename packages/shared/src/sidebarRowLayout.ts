@@ -52,15 +52,7 @@ export const DEFAULT_STORED_SIDEBAR_ROW_LAYOUT: DefaultStoredSidebarRowLayout = 
   // Natron: the box sits next to the project, so the first line says where a thread runs.
   top: ["projectIcon", "projectName", "environment:wide", "spacer", "time"],
   middle: ["title"],
-  bottom: [
-    "startedBy",
-    "spacer",
-    "terminals",
-    "subagents",
-    "pullRequest",
-    "issues",
-    "agents",
-  ],
+  bottom: ["startedBy", "spacer", "terminals", "subagents", "pullRequest", "issues", "agents"],
   hidden: ["branch:wide"],
 };
 

@@ -10,7 +10,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
@@ -272,7 +272,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
     if (isMobile) setOpenMobile(false);
   };
   return (
-    <SidebarGroup className="shrink-0 pb-0">
+    <SidebarGroup className="shrink-0">
       <SidebarMenu>
         {!hiddenEntries.includes("team") ? (
           <SidebarPageItem
@@ -369,9 +369,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       <SidebarMenuItem className="min-w-0 flex-1">
         <SidebarMenuButton onClick={() => go("/settings")}>
           <SettingsIcon />
-          <span>
-            <T>Settings</T>
-          </span>
+          <span>{gt`Settings`}</span>
           {hasMcpFailures ? (
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
           ) : null}
