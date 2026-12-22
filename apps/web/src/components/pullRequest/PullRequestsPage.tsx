@@ -143,6 +143,8 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { cn } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { usePrimaryEnvironmentId } from "~/state/environments";
+import { useBoxName, useWorkOwners } from "~/state/n5";
+import { groupByWorkOwner } from "../team/workOwners";
 import { pullRequestLinkPanelTarget } from "~/lib/openPullRequestLink";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 
@@ -813,7 +815,7 @@ export function PullRequestsPage() {
   const {
     entries,
     listedPullRequestTabStatuses,
-    groups,
+    groups: accountGroups,
     entriesByStatsKey,
     heldPullRequestsBySurface,
   } = pullRequestGroups({
@@ -842,6 +844,10 @@ export function PullRequestsPage() {
     reviewing: partitionsWanted && reviewingQuery.data !== null ? shownReviewing : undefined,
     partitionsWanted,
   });
+
+  // Natron: the host sorts by the box's shared account; this sorts by who asked for the work.
+  const owners = useWorkOwners();
+  const groups = groupByWorkOwner(accountGroups, search.involvement, owners, useBoxName());
 
   const visibleStatsKeys = useRef({ key: filterKey, values: new Set<string>() });
   const [statsByRow, setStatsByRow] = useState<PullRequestDiffStats>(() => new Map());
@@ -1406,6 +1412,7 @@ export function PullRequestsPage() {
       ) : (
         <PullRequestListGroups
           groups={displayGroups}
+          owners={owners}
           environmentLabels={capableEnvironments.length > 1 ? environmentLabels : null}
           query={typedParsed.text}
           selected={selected}
@@ -1429,11 +1436,9 @@ export function PullRequestsPage() {
               <Button
                 size="xs"
                 variant="outline"
-                render={
-                  <Link to="/settings/source-control" search={{ machine: settingsEnvironmentId }} />
-                }
+                render={<Link to="/connectors" search={{ machine: settingsEnvironmentId }} />}
               >
-                {gt`Open settings`}
+                {gt`Open connectors`}
               </Button>
             ) : null}
             <Button size="xs" variant="outline" onClick={listQuery.retry}>

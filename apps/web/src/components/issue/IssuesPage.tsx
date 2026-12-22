@@ -24,7 +24,7 @@ import type {
   IssueTrackerSummary,
   ProjectId,
 } from "@t3tools/contracts";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   ArrowDownUpIcon,
   AtSignIcon,
@@ -84,7 +84,7 @@ import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/Works
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
-import { Button } from "~/components/ui/button";
+import { Button, InlineButton } from "~/components/ui/button";
 import { Separator } from "~/components/ui/separator";
 import {
   Empty,
@@ -119,6 +119,8 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
+import { useBoxName, useWorkOwners } from "~/state/n5";
+import { issueOwner } from "../team/workOwners";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { environmentSummaries } from "~/state/presentation";
 import { useDebouncedValue } from "~/state/queries";
@@ -235,15 +237,21 @@ export function IssuesPage() {
   );
   const hiddenProjects = issueProjectKeys(search.hideProjects);
 
+  const workOwners = useWorkOwners();
+  // Natron: on a box "me" is the shared account, so a person's issues are found by their name.
+  const boxName = useBoxName();
+  const assignedToPerson = search.who === "assigned" && boxName !== null && !search.assignee;
+
   const debouncedQuery = useDebouncedValue(search.q ?? "", 300);
   const listInput: IssueListInput = {
     state: search.status,
-    involvement: search.who,
+    involvement: assignedToPerson ? "all" : search.who,
     limit: PAGE_SIZE,
     ...(search.host ? { host: search.host } : {}),
     ...(debouncedQuery ? { query: debouncedQuery } : {}),
     ...(search.label?.length ? { labels: search.label } : {}),
     ...(search.assignee ? { assignee: search.assignee } : {}),
+    ...(assignedToPerson ? { assignee: boxName } : {}),
     ...(search.order ? { sort: search.order } : {}),
   };
   const everyProjectHidden =
@@ -591,6 +599,19 @@ export function IssuesPage() {
 
   // Every writable scope the workspace has, for the composer.
 
+  const boxLabels: Partial<Record<IssueInvolvement, string>> =
+    boxName === null
+      ? {}
+      : {
+          assigned: gt`Assigned to ${{ person: boxName }}`,
+          authored: gt`Opened by agents`,
+          mentioned: gt`Mentioning agents`,
+        };
+  const involvementOptions = resolveFilterOptions(INVOLVEMENT_TABS, resolve).map((option) => ({
+    ...option,
+    label: boxLabels[option.value] ?? option.label,
+  }));
+
   const showTracker = groups.length > 1;
   const noneAnswered = list.answers.length === 0;
 
@@ -677,10 +698,14 @@ export function IssuesPage() {
               <p className="px-3 text-sm text-muted-foreground">
                 {group.tracker.detail === null
                   ? gt`This tracker cannot be read right now.`
-                  : issueTrackerDetailText(group.tracker.detail, resolve)}
+                  : issueTrackerDetailText(group.tracker.detail, resolve)}{" "}
+                <InlineButton
+                  render={<Link to="/connectors" />}
+                >{gt`Open connectors`}</InlineButton>
               </p>
             ) : null}
-            {group.errors.map((error) => (
+            {/* An unconfigured tracker already said why; its projects would only repeat it. */}
+            {(group.tracker.configured ? group.errors : []).map((error) => (
               <p
                 key={`${error.environmentId}:${error.projectTitle}`}
                 className="px-3 text-xs text-destructive"
@@ -703,6 +728,7 @@ export function IssuesPage() {
                   {index > 0 ? <Separator /> : null}
                   <IssueRow
                     entry={row}
+                    owner={issueOwner(workOwners, row)}
                     selected={row === panelListEntry}
                     showScope={showScope}
                     showTracker={showTracker}
@@ -823,7 +849,7 @@ export function IssuesPage() {
                   stateOptions={resolveFilterOptions(STATE_TABS, resolve)}
                   onState={(status) => updateSearch({ status })}
                   involvement={search.who}
-                  involvementOptions={resolveFilterOptions(INVOLVEMENT_TABS, resolve)}
+                  involvementOptions={involvementOptions}
                   onInvolvement={(who) => updateSearch({ who })}
                   scopes={filterScopes}
                   labels={search.label ?? []}

@@ -5,7 +5,10 @@ import {
   type PullRequestAnchor,
 } from "@t3tools/shared/pullRequestAnchor";
 import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t3tools/client-runtime/state/pull-requests";
-import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
+import {
+  legacyThreadPullRequestKey,
+  normalizeThreadPullRequestKey,
+} from "@t3tools/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
 import { usePullRequestStack } from "~/state/usePullRequestStack";
 import { pullRequestReferenceHostTarget } from "@t3tools/client-runtime/change-request-links";
@@ -77,6 +80,9 @@ import { readLocalApi } from "~/localApi";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
 import { useProjects, useServerConfigs } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
+import { useWorkOwners } from "~/state/n5";
+import { OwnedAuthor } from "../team/WorkOwnerName";
+import { pullRequestOwner } from "../team/workOwners";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "~/state/query";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
@@ -465,6 +471,7 @@ export function PullRequestDetailPanel({
   const reference = internPullRequestReference(
     resolvePullRequestReference(requestedReference, repositoryIdentity, supportsThreadPullRequests),
   );
+  const workOwners = useWorkOwners();
   const loadingCheckoutCommand = loadingPullRequestCheckoutCommand(reference, repositoryIdentity);
   const referenceHost = pullRequestReferenceHostTarget(reference, repositoryIdentity);
   const unavailableHostUrl = referenceHost.url;
@@ -2102,11 +2109,19 @@ export function PullRequestDetailPanel({
                   />
                 }
                 author={
-                  <PullRequestActorLabel
-                    actor={detail.author}
-                    profileUrl={authorProfileUrl}
-                    threadRef={threadRef}
-                  />
+                  <OwnedAuthor
+                    owner={pullRequestOwner(workOwners, {
+                      ...legacyThreadPullRequestKey(detail),
+                      url: detail.url,
+                    })}
+                    login={detail.author?.login}
+                  >
+                    <PullRequestActorLabel
+                      actor={detail.author}
+                      profileUrl={authorProfileUrl}
+                      threadRef={threadRef}
+                    />
+                  </OwnedAuthor>
                 }
                 updated={
                   <span>

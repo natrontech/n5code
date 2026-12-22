@@ -45,11 +45,9 @@ export function PullRequestsUnavailableState({
             <Button
               size="sm"
               variant="outline"
-              render={
-                <Link to="/settings/source-control" search={{ machine: settingsEnvironmentId }} />
-              }
+              render={<Link to="/connectors" search={{ machine: settingsEnvironmentId }} />}
             >
-              {gt`Open settings`}
+              {gt`Open connectors`}
             </Button>
           ) : null}
           {onRetry ? (

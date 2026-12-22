@@ -17,6 +17,8 @@ import {
   PullRequestLabelChip,
   PullRequestActorAvatar,
 } from "../pullRequest/pullRequestPresentation";
+import { IssueWorker } from "../team/WorkOwnerName";
+import type { WorkOwner } from "../team/workOwners";
 import { IssueStateGlyph, issueTrackerPresentation } from "./issuePresentation";
 
 export type IssueRowTarget = Pick<
@@ -27,6 +29,7 @@ export type IssueRowTarget = Pick<
 /** The page row in the pull-request list's shape: state glyph, then key and title over meta. */
 function IssueRowImpl({
   entry,
+  owner,
   selected,
   showScope,
   showTracker,
@@ -35,6 +38,8 @@ function IssueRowImpl({
   onIntent,
 }: {
   entry: EnvironmentIssueEntry;
+  /** Natron: who has an open thread on it. */
+  owner: WorkOwner | null;
   selected: boolean;
   /** Only when the list spans more than one scope, where the key alone is ambiguous. */
   showScope: boolean;
@@ -82,6 +87,7 @@ function IssueRowImpl({
           title={entry.title}
           status={
             <>
+              {owner === null ? null : <IssueWorker owner={owner} />}
               {entry.assignees.length > 0 ? (
                 <span className="flex items-center -space-x-1">
                   {entry.assignees.slice(0, 3).map((assignee) => (

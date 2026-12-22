@@ -14,8 +14,10 @@ import { isOwnOrigin, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOr
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
+import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";
+import { useQuietThreadShells } from "./entities";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
 import { serverEnvironment } from "./server";
@@ -127,6 +129,16 @@ const ownNameAtom = Atom.family((environmentId: EnvironmentId) =>
 
 const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
 
+/** The name this person paired with on an environment, or null for a browser without one. */
+export const useOwnName = (environmentId: EnvironmentId) =>
+  useAtomValue(ownNameAtom(environmentId));
+
+/** The name this person paired with on a box, or null where every signed-in account is theirs. */
+export function useBoxName(): string | null {
+  const ids = useConnectedEnvironmentIds();
+  return useAtomValue(ownNamesAtom(environmentIdsKey(ids))).find((name) => name !== null) ?? null;
+}
+
 /** Tells this person's threads from others', on whichever device they started them. */
 export function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
   const { environments } = useEnvironments();
@@ -182,6 +194,19 @@ export function threadSchedule(
       ? null
       : (thread.createdByClient?.label ?? null))
   );
+}
+
+/** Whose pull requests and issues are whose, from the threads behind them. */
+export function useWorkOwners(): WorkOwners {
+  const threads = useQuietThreadShells();
+  const isOwn = useIsOwnThread();
+  return collectWorkOwners(threads, (thread) => {
+    const origin = thread.createdByClient;
+    // Threads agents or older versions started carry none.
+    if (!origin?.label) return null;
+    if (scheduledTaskIdOfOrigin(origin) !== null) return { label: origin.label, kind: "schedule" };
+    return { label: origin.label, kind: isOwn(thread) ? "me" : "person" };
+  });
 }
 
 interface ThreadCounts {
