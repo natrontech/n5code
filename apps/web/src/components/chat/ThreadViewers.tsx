@@ -15,6 +15,7 @@ export function ThreadViewers(props: {
   const gt = useGT();
   const { environmentId, threadId } = props;
   const viewers = useOtherViewers(environmentId, threadId);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the box this thread is on screen, until it is left
   useEffect(
     () => retainBackgroundScope(environmentId, { type: "thread", threadId }),
     [environmentId, threadId],
