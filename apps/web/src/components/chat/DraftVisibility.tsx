@@ -4,17 +4,17 @@ import { UsersIcon } from "lucide-react";
 
 import { ConnectorSignInHint } from "~/components/connectors/ConnectorSignInHint";
 import { useEnvironment } from "~/state/environments";
-import { useOwnName } from "~/state/n5";
+import { useIsShared } from "~/state/n5";
 
 /**
- * Natron: a box is shared, so say who sees a thread before it starts. An environment this person
- * didn't pair with by name is their own machine and needs no line.
+ * Natron: a box is shared, so say who sees a thread before it starts. A machine nobody paired with
+ * by name is this person's own and needs no line.
  */
 export function DraftVisibility(props: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
-  const ownName = useOwnName(props.environmentId);
+  const shared = useIsShared(props.environmentId);
   const environment = useEnvironment(props.environmentId);
-  if (ownName === null || environment === null) return null;
+  if (!shared || environment === null) return null;
   return (
     <>
       <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

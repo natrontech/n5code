@@ -25,7 +25,7 @@ import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { threadKey, useOwnName, WORKING } from "~/state/n5";
+import { threadKey, useIsShared, WORKING } from "~/state/n5";
 
 const SHOWN_THREADS = 3;
 
@@ -124,17 +124,18 @@ function MachineProjects(props: {
 }) {
   const gt = useGT();
   const { environment, entries } = props;
-  // Someone who paired by name is on a box others share; without one the machine is their own.
-  const shared = useOwnName(environment.environmentId) !== null;
+  const shared = useIsShared(environment.environmentId);
   const Icon = shared ? UsersIcon : LaptopIcon;
   return (
     <section className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3">
         <h2 className="text-sm font-medium">{environment.label}</h2>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Icon aria-hidden className="size-3.5 shrink-0" />
-          {shared ? gt`Shared with everyone on this box` : gt`Only you`}
-        </p>
+        {shared === null ? null : (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Icon aria-hidden className="size-3.5 shrink-0" />
+            {shared ? gt`Shared with everyone on this box` : gt`Only you`}
+          </p>
+        )}
       </div>
       {entries.length === 0 ? (
         <PageEmptyState

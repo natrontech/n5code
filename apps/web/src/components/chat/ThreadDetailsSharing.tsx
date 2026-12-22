@@ -10,7 +10,7 @@ import { CalendarClockIcon, PlugIcon, UsersIcon } from "lucide-react";
 import { PersonMark } from "~/components/team/PersonMark";
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
-import { useOtherStarter, useOwnName } from "~/state/n5";
+import { useIsShared, useOtherStarter, useOwnName } from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -33,6 +33,7 @@ export function ThreadDetailsSharing(props: {
   const environment = useEnvironment(environmentId);
   const sessionId = useEnvironmentSessionId(environmentId);
   const ownName = useOwnName(environmentId);
+  const shared = useIsShared(environmentId);
   const other = useOtherStarter(environmentId, thread?.createdByClient);
   const origin =
     threadId === null && sessionId !== null
@@ -72,7 +73,7 @@ export function ThreadDetailsSharing(props: {
             </span>
           </div>
         )}
-        {ownName === null ? null : (
+        {!shared ? null : (
           <div className={ROW_CLASS}>
             <UsersIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
             <span className="truncate">{gt`Everyone on this box sees it`}</span>

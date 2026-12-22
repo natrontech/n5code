@@ -129,6 +129,24 @@ const ownNameAtom = Atom.family((environmentId: EnvironmentId) =>
 
 const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
 
+const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get): boolean | null => {
+    const event = AsyncResult.getOrElse(
+      get(authEnvironment.accessChanges({ environmentId, input: null })),
+      () => null,
+    );
+    if (event?.type !== "snapshot") return null;
+    return event.payload.clientSessions.some(
+      // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+      (session) => Boolean(session.client.label),
+    );
+  }).pipe(Atom.withLabel(`web-n5-shared:${environmentId}`)),
+);
+
+/** Whether others work on an environment: someone paired with it by name. Null while unknown. */
+export const useIsShared = (environmentId: EnvironmentId) =>
+  useAtomValue(sharedAtom(environmentId));
+
 /** The name this person paired with on an environment, or null for a browser without one. */
 export const useOwnName = (environmentId: EnvironmentId) =>
   useAtomValue(ownNameAtom(environmentId));

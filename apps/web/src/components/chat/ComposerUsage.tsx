@@ -9,7 +9,7 @@ import { T, useGT } from "gt-react";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { useQuietThreadProjection, useQuietThreadVisibleTurnItems } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
-import { useOwnName } from "~/state/n5";
+import { useIsShared } from "~/state/n5";
 import { ComposerControl } from "./ComposerControl";
 import { useComposerMenuProps } from "./composerEventScope";
 import { ThreadDetailsContext, ThreadDetailsUsage } from "./ThreadDetailsUsage";
@@ -30,7 +30,7 @@ export function ComposerUsage(props: {
   const projection = useQuietThreadProjection(props.threadRef)?.projection ?? null;
   const items = useQuietThreadVisibleTurnItems(props.threadRef);
   const sources = useEnvironment(props.environmentId)?.serverConfig?.usageLimitSources ?? [];
-  const shared = useOwnName(props.environmentId) !== null;
+  const shared = useIsShared(props.environmentId);
   const layerProps = useComposerMenuProps();
   const providerThread = projection?.providerThreads.find(
     (thread) => thread.id === projection.thread.activeProviderThreadId,
