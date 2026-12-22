@@ -39,6 +39,7 @@ import {
   togglePairingScopeSelection,
 } from "./ConnectionsSettings.logic";
 import { useNowSecond } from "../../hooks/useNowSecond";
+import { useOwnName } from "../../state/n5";
 import { Input } from "../ui/input";
 import { Checkbox } from "../ui/checkbox";
 import {
@@ -648,7 +649,11 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
   });
   const [dialogOpen, setDialogOpen] = useState(false);
   const pairingDialogSessionRef = useRef(0);
-  const [pairingLabel, setPairingLabel] = useState("");
+  // Natron: on a box this label is the person, so the link starts with the name of who makes it.
+  const ownName = useOwnName(environmentId);
+  const [typedLabel, setPairingLabel] = useState<string | null>(null);
+  const pairingLabel = typedLabel ?? ownName ?? "";
+  const nameMissing = ownName !== null && pairingLabel.trim() === "";
   const [pairingScopes, setPairingScopes] = useState<ReadonlyArray<AuthGrantScope>>([
     ...AuthStandardClientScopes,
   ]);
@@ -661,7 +666,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
     setDialogOpen(open);
     if (!open) {
       pairingDialogSessionRef.current += 1;
-      setPairingLabel("");
+      setPairingLabel(null);
       setPairingScopes(
         AuthStandardClientScopes.filter((scope) => delegatableScopes.includes(scope)),
       );
@@ -765,13 +770,13 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
           <DialogPanel>
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-foreground">
-                <T>Client label (optional)</T>
+                <T>Who is it for?</T>
               </span>
               <Input
                 data-broadcast-field
                 value={pairingLabel}
                 onChange={(event) => setPairingLabel(event.target.value)}
-                placeholder={gt`e.g. Living room iPad`}
+                placeholder={ownName === null ? gt`Leave empty for your own device` : gt`Name`}
                 dir="auto"
                 disabled={isCreatingPairingLink}
                 autoFocus
@@ -779,9 +784,19 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
                   if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                   if (event.keyCode === 229) return;
                   event.preventDefault();
-                  if (selectedScopes.length > 0) void handleCreatePairingLink();
+                  if (selectedScopes.length > 0 && !nameMissing) void handleCreatePairingLink();
                 }}
               />
+              <span className="mt-1.5 block text-xs text-muted-foreground">
+                {ownName === null ? (
+                  <T>For a colleague, enter their name. It shows on every thread they start.</T>
+                ) : (
+                  <T>
+                    Keep your name for your own phone or laptop. For a colleague, enter theirs: it
+                    shows on every thread they start.
+                  </T>
+                )}
+              </span>
             </label>
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
@@ -882,7 +897,7 @@ export const AuthorizedClientsHeaderAction = memo(function AuthorizedClientsHead
               <T>Cancel</T>
             </Button>
             <Button
-              disabled={isCreatingPairingLink || selectedScopes.length === 0}
+              disabled={isCreatingPairingLink || selectedScopes.length === 0 || nameMissing}
               onClick={() => void handleCreatePairingLink()}
             >
               {isCreatingPairingLink ? gt`Creating…` : gt`Create link`}
