@@ -121,6 +121,23 @@ export const McpServerConfig = Schema.Struct({
 export type McpServerConfig = typeof McpServerConfig.Type;
 
 /**
+ * Natron: a tool the team uses, as this machine's `connectors.json` lists it. Every client that may
+ * read the server's config sees it, so it holds no secrets.
+ */
+export const TeamConnector = Schema.Struct({
+  name: McpServerName,
+  brand: TrimmedNonEmptyString,
+  about: TrimmedNonEmptyString,
+  /** What adding it saves. Absent where it can't be added here. */
+  config: Schema.optionalKey(McpServerConfig),
+  /** Why it stays on people's own laptops. */
+  laptopOnly: Schema.optionalKey(TrimmedNonEmptyString),
+  /** What is missing before it can be added here. */
+  waitsFor: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type TeamConnector = typeof TeamConnector.Type;
+
+/**
  * One server in a project's overrides. With a transport it adds a server to
  * the project, or replaces the environment's server of the same name. Without
  * one it only switches the inherited server on or off for the project.

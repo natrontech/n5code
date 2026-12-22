@@ -25548,5 +25548,13 @@
   "9e46ebac7b2134cf": [["machine"], " has no ", ["host"], " account yet"],
   "f108ee27a1f91cb8": "Sign in once to see its pull requests and issues here.",
   "bac5c2fa71d9c343": "Merge requests and issues as yourself",
-  "a566f94a15d19c9e": "Every thread on this machine acts as this account. If others use it too, sign in with a shared account, not your own."
+  "a566f94a15d19c9e": "Every thread on this machine acts as this account. If others use it too, sign in with a shared account, not your own.",
+  "55fa51cadc9051f8": "Your team's tools",
+  "fa14cb16aa8bed17": "Not on this box",
+  "a1a168c966e2f03d": "More services",
+  "246a5977d138e0fb": "What your team works with, ready to connect on this box.",
+  "a9d19d30d55c3c9e": "Everyone shares a box, so some tools stay with the agent on your own laptop, which only you use.",
+  "c37d0bd85e823601": "Not ready yet",
+  "c735174b2615e404": "Only on your laptop",
+  "5972fae8ca582c31": ["Agents get tools for ", ["connector"], ". Nobody signs in to it."]
 }
