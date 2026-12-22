@@ -119,7 +119,8 @@ export function withCreationProvenance(
       } = command;
       return { ...rest, ...provenance };
     }
-    case "message.dispatch": {
+    case "message.dispatch":
+    case "runtime-request.respond": {
       const { createdByClient: _createdByClient, ...rest } = command;
       return { ...rest, ...provenance };
     }
@@ -129,7 +130,6 @@ export function withCreationProvenance(
         ? rest
         : { ...rest, visitor: provenance.createdByClient };
     }
-    case "runtime-request.respond":
     case "thread.fork":
     case "thread.merge_back":
     case "delegated_task.request":

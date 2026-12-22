@@ -24136,5 +24136,6 @@
   "a6beea12a1f35ef5": "Could not add the box",
   "a6595dc26945a125": "Paste the whole pairing link, with the code at its end.",
   "0ecc50ec0c9cf5c6": "from your SSH config",
-  "dac132f353c212c7": "Open the link on another phone or laptop to connect it. It works once."
+  "dac132f353c212c7": "Open the link on another phone or laptop to connect it. It works once.",
+  "ce3df8454862efff": ["answered by ", ["name"]]
 }

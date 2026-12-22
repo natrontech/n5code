@@ -36,6 +36,7 @@ import {
   workLogEntryIsToolLike,
 } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
+import { AnsweredBy } from "./AnsweredBy";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { findRevealRef } from "./markdownFindContext";
@@ -808,6 +809,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               >
                 {answerPreview}
               </span>
+            ) : null}
+            {workEntry.questionAnswer?.answeredBy ? (
+              <AnsweredBy
+                environmentId={ctx.activeThreadEnvironmentId}
+                origin={workEntry.questionAnswer.answeredBy}
+              />
             ) : null}
             {mcpSignIn}
           </p>

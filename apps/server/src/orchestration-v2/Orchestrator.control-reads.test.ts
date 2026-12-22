@@ -3466,6 +3466,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
       payload: pendingItem,
     });
     const answers = { colour: "Green" };
+    const colleague = { sessionId: "session:person-b", label: "Person B" };
     yield* orchestrator.dispatch({
       type: "runtime-request.respond",
       commandId: CommandId.make("respond-live-answer-kept"),
@@ -3474,6 +3475,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
       answers,
       createdBy: "user",
       creationSource: "web",
+      createdByClient: colleague,
     });
 
     // A live adapter (Pi) reports the resolution from its own copy of the request and item.
@@ -3504,6 +3506,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     assert.equal(reply?.text, "Which colour should the button be?\nGreen");
     assert.equal(reply?.createdBy, "user");
     assert.equal(reply?.creationSource, "web");
+    assert.deepEqual(reply?.createdByClient, colleague);
     assert.isTrue(
       projection.turnItems.some(
         (candidate) =>
@@ -3516,6 +3519,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     assert.equal(item?.type, "user_input_request");
     if (item?.type === "user_input_request") {
       assert.deepEqual(item.questionAnswer?.answers, answers);
+      assert.deepEqual(item.questionAnswer?.answeredBy, colleague);
     }
   }).pipe(Effect.provide(layerTest)),
 );

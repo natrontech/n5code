@@ -194,6 +194,8 @@ function Rail({ className }: { readonly className: string }) {
             side="right"
             align="start"
             sideOffset={4}
+            // Beside the icon also on a phone, where it would otherwise cover the rail.
+            collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
             width="lg"
             padding="none"
             className="max-w-(--available-width)"

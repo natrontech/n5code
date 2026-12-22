@@ -3231,6 +3231,7 @@ export const layerOrchestrationDispatchWsRpc = (options: {
             Effect.andThen(
               command.type === "thread.create" ||
                 command.type === "message.dispatch" ||
+                command.type === "runtime-request.respond" ||
                 command.type === "thread.visit"
                 ? clientOrigin
                 : Effect.undefined,

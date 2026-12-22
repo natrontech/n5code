@@ -12,6 +12,7 @@ import {
   ProviderInstanceId,
   ProviderThreadId,
   ProviderTurnId,
+  RuntimeRequestId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
@@ -143,6 +144,24 @@ it("stamps authoritative provenance on commands that create threads or messages"
   expect(stamped).not.toHaveProperty("delegatedFrom");
   expect(stamped).not.toHaveProperty("initialMessage");
   expect(stamped).not.toHaveProperty("workflowRun");
+});
+
+it("names who answered a question from the connection, never from the client's claim", () => {
+  const answer: OrchestrationV2Command = {
+    type: "runtime-request.respond",
+    commandId: CommandId.make("command:thread-management:answer"),
+    threadId: ThreadId.make("thread:thread-management:answer"),
+    requestId: RuntimeRequestId.make("request:thread-management:answer"),
+    createdByClient: { sessionId: "forged", label: "Person B" },
+  };
+  const provenance = { createdBy: "user", creationSource: "web" } as const;
+  const createdByClient = { sessionId: "real", label: "Person C" };
+  expect(
+    ThreadManagementService.withCreationProvenance(answer, { ...provenance, createdByClient }),
+  ).toHaveProperty("createdByClient", createdByClient);
+  expect(ThreadManagementService.withCreationProvenance(answer, provenance)).not.toHaveProperty(
+    "createdByClient",
+  );
 });
 
 it("names who opened a thread from the connection, never from the client's claim", () => {

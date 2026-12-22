@@ -13413,6 +13413,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       };
       const emitEvent = emit(events, command);
       const requestNode = context.node;
+      const responder = clientOriginFields({
+        createdByClient: command.createdByClient,
+        creationSource: command.creationSource,
+      });
       // A live answer already reached the agent; clients fold its record into the question card.
       // Without a stamped responder the answer stays only on the question, not as anyone's message.
       const userReply =
@@ -13422,6 +13426,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               text: command.feedback,
               createdBy: "user" as const,
               creationSource: "server" as const,
+              ...responder,
             }
           : runtimeRequest.responseCapability.type === "live" &&
               replies.length > 0 &&
@@ -13431,6 +13436,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 text: replies.join("\n\n"),
                 createdBy: command.createdBy,
                 creationSource: command.creationSource ?? "server",
+                ...responder,
               }
             : undefined;
       if (userReply !== undefined) {
@@ -13559,6 +13565,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                         question.question,
                       ]),
                     ),
+                    ...(command.createdByClient === undefined
+                      ? {}
+                      : { answeredBy: command.createdByClient }),
                   },
                 }
               : {}),
@@ -13612,6 +13621,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           attachments: Object.values(command.attachmentsByQuestionId ?? {}).flat(),
           createdBy: "user" as const,
           creationSource: "server" as const,
+          ...responder,
           ...(answerModel === undefined ? {} : { modelSelection: answerModel }),
           dispatchMode,
         };
