@@ -121,7 +121,11 @@ import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
 import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
-import { ScheduleLastRuns } from "~/components/schedules/ScheduleLastRuns";
+import {
+  ScheduleLastRuns,
+  ScheduleWaitingBadge,
+  useScheduleWaitingThread,
+} from "~/components/schedules/ScheduleLastRuns";
 import { ScheduleReach } from "~/components/schedules/ScheduleReach";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -1000,6 +1004,7 @@ function ScheduledTaskRow({
   const [deliveriesOpen, setDeliveriesOpen] = useState(false);
   const isWebhook = task.schedule.type === "webhook";
   const runStatus = reportedScheduledRunStatus(task);
+  const waiting = useScheduleWaitingThread(environmentId, task);
   const toggle = useAtomCommand(serverEnvironment.setScheduledTaskEnabled, {
     label: "scheduled task enabled",
   });
@@ -1077,7 +1082,9 @@ function ScheduledTaskRow({
               gt`Not scheduled`
             )}
           </span>
-          {runStatus === "queued" ? (
+          {waiting ? (
+            <ScheduleWaitingBadge thread={waiting} />
+          ) : runStatus === "queued" ? (
             <Badge variant="outline">{gt({ context: "scheduled task run status" })`Queued`}</Badge>
           ) : runStatus !== "never" && runStatus !== "succeeded" ? (
             <Badge variant={statusVariant(runStatus)}>

@@ -1468,6 +1468,41 @@ export const layer = Layer.effect(
             return { task: active, threadId: null, dispatchFailed: false };
           }
         }
+        // Natron: a schedule that opens a new thread each time never runs twice at once: its last
+        // run can wait hours for an answer. The thread decides, a record can outlive its run.
+        if (
+          trigger === "scheduled" &&
+          active.schedule.type !== "once" &&
+          active.threadId === null &&
+          pendingMessageId !== null
+        ) {
+          const [last] = yield* sql<{ readonly thread_id: ThreadId }>`
+            SELECT pending_outcome_thread_id AS thread_id FROM scheduled_tasks
+            WHERE task_id = ${active.id} AND pending_outcome_thread_id IS NOT NULL
+          `.pipe(
+            NodeSqliteClient.readOnly,
+            Effect.orElseSucceed(() => []),
+          );
+          const status =
+            last === undefined
+              ? undefined
+              : (yield* threadManagement
+                  .getThreadShell(last.thread_id)
+                  .pipe(Effect.orElseSucceed(() => null)))?.status;
+          if (
+            status !== undefined &&
+            status !== "idle" &&
+            !ThreadManagementService.isTerminalRunStatus(status)
+          ) {
+            yield* rescheduleMissedRun(
+              active,
+              startedAt,
+              "previous run still open",
+              `${SCHEDULE_SKIPPED}the last run was still open`,
+            );
+            return { task: active, threadId: null, dispatchFailed: false };
+          }
+        }
         // Run now and webhook deliveries are explicit requests, so only timed runs check first.
         // Natron: NATRON_SCHEDULE_GATE is the box's own check, such as its plan limit, before each task's.
         const boxGate = (yield* HostProcess.Environment).NATRON_SCHEDULE_GATE?.trim() || undefined;

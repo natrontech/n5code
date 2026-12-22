@@ -326,11 +326,20 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
             page="runs"
             label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
             count={
-              <SidebarPageCount
-                value={counts.failed}
-                label={gt`${{ count: counts.failed }} failed`}
-                tone="destructive"
-              />
+              // Failed runs alone are red; one that waits for an answer holds up its schedule.
+              counts.needsPerson > counts.failed ? (
+                <SidebarPageCount
+                  value={counts.needsPerson}
+                  label={gt`${{ count: counts.needsPerson }} to check`}
+                  tone="warning"
+                />
+              ) : (
+                <SidebarPageCount
+                  value={counts.failed}
+                  label={gt`${{ count: counts.failed }} failed`}
+                  tone="destructive"
+                />
+              )
             }
             active={at("/runs")}
             onClick={() => {

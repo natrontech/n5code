@@ -1,13 +1,18 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import type { EnvironmentId, ScheduledTaskId } from "@t3tools/contracts";
+import {
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import type { EnvironmentId, ScheduledTask, ScheduledTaskId } from "@t3tools/contracts";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 
 import { runStatusPresentation } from "~/components/runs/runStatus";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
+import { Badge } from "~/components/ui/badge";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { cn } from "~/lib/utils";
 import { useQuietThreadShells } from "~/state/entities";
@@ -64,6 +69,40 @@ export function ScheduleLastRuns(props: {
         );
       })}
     </span>
+  );
+}
+
+const WAITING: ReadonlySet<ThreadListStatus> = new Set(["approval", "input", "action", "request"]);
+
+/** Natron: a thread of this schedule that stopped to ask. The next runs wait behind it. */
+export function useScheduleWaitingThread(environmentId: EnvironmentId, task: ScheduledTask) {
+  return useQuietThreadShells().find(
+    (thread) =>
+      thread.environmentId === environmentId &&
+      thread.deletedAt === null &&
+      (thread.id === task.threadId ||
+        scheduledTaskIdOfOrigin(thread.createdByClient) === task.id) &&
+      WAITING.has(resolveThreadListStatus(thread)),
+  );
+}
+
+/** Natron: takes the place of "Running" and opens the thread that asks. */
+export function ScheduleWaitingBadge(props: { readonly thread: EnvironmentThreadShell }) {
+  const gt = useGT();
+  return (
+    <Badge
+      variant="warning"
+      render={
+        <Link
+          to="/$environmentId/$threadId"
+          params={buildThreadRouteParams(
+            scopeThreadRef(props.thread.environmentId, props.thread.id),
+          )}
+        />
+      }
+    >
+      {gt`Needs a person`}
+    </Badge>
   );
 }
 
