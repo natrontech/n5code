@@ -178,6 +178,7 @@ import {
   useEnvironmentsWithScope,
   useOwnSessionIds,
 } from "../state/session";
+import { threadSchedule, useScheduleByThread } from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
@@ -1013,7 +1014,7 @@ function readRouteThreadKey(router: AnyRouter): string | null {
   return ref === null ? null : scopedThreadKey(ref);
 }
 
-const SidebarThreadOwner = Schema.Literals(["everyone", "mine"]);
+const SidebarThreadOwner = Schema.Literals(["everyone", "mine", "scheduled"]);
 const DEFAULT_THREAD_OWNER: typeof SidebarThreadOwner.Type = "everyone";
 
 export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReveal }) {
@@ -1247,13 +1248,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const ownSessionIds = useOwnSessionIds(
     environments.map((environment) => environment.environmentId),
   );
+  const scheduleByThread = useScheduleByThread();
   // ponytail: "mine" means started from this client's session; a second device of the same
   // person counts as someone else until sessions carry a person (Entra sign-in).
   const threads = allThreads.filter(
     (thread) =>
       !excludedEnvironmentIds.has(thread.environmentId) &&
       (threadOwner === "everyone" ||
-        (thread.createdByClient != null && ownSessionIds.has(thread.createdByClient.sessionId))),
+        (threadOwner === "scheduled"
+          ? threadSchedule(thread, scheduleByThread) !== null
+          : thread.createdByClient != null && ownSessionIds.has(thread.createdByClient.sessionId))),
   );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
@@ -3804,7 +3808,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   className="w-full"
                   value={[threadOwner]}
                   onValueChange={(next) => {
-                    if (next[0] === "mine" || next[0] === "everyone") setThreadOwner(next[0]);
+                    const owner = next[0];
+                    if (owner === "mine" || owner === "everyone" || owner === "scheduled") {
+                      setThreadOwner(owner);
+                    }
                   }}
                 >
                   <Toggle value="mine" className="flex-1">
@@ -3812,6 +3819,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   </Toggle>
                   <Toggle value="everyone" className="flex-1">
                     <T context="sidebar filter: threads started by anyone">Everyone</T>
+                  </Toggle>
+                  <Toggle value="scheduled" className="flex-1">
+                    <T context="sidebar filter: threads that scheduled tasks run">Scheduled</T>
                   </Toggle>
                 </ToggleGroup>
               }
@@ -4030,10 +4040,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <T>Show all projects</T>
                   </button>
                 </>
-              ) : threadOwner === "mine" ? (
+              ) : threadOwner !== "everyone" ? (
                 <>
                   <span>
-                    <T>No threads started from this client</T>
+                    {threadOwner === "mine" ? (
+                      <T>No threads started from this client</T>
+                    ) : (
+                      gt`No scheduled runs`
+                    )}
                   </span>
                   <button
                     type="button"

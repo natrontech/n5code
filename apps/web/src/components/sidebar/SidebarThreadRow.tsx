@@ -1,4 +1,5 @@
 import { formatModelSlugName } from "@t3tools/shared/model";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
@@ -47,6 +48,7 @@ import {
   AlarmClockOffIcon,
   ArrowRightLeftIcon,
   BotIcon,
+  CalendarClockIcon,
   CheckIcon,
   CircleAlertIcon,
   CircleCheckIcon,
@@ -1722,7 +1724,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               sidebarRowItemFlexClassName(token, titleStretches),
             )}
           >
-            <UserIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+            {scheduledTaskIdOfOrigin(thread.createdByClient) === null ? (
+              <UserIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+            ) : (
+              <CalendarClockIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+            )}
             <span className="min-w-0 truncate" dir={textDirection(startedByLabel)}>
               {startedByLabel}
             </span>

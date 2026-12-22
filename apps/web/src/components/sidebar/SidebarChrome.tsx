@@ -49,6 +49,7 @@ import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPr
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
+import { SidebarOwnLabel, SidebarPageCount, useSidebarPageCounts } from "./SidebarPageCounts";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
@@ -240,11 +241,13 @@ function SidebarUtilityItem({
 function SidebarPageItem({
   icon,
   label,
+  count,
   active,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  count?: ReactNode;
   active: boolean;
   onClick: () => void;
 }) {
@@ -253,6 +256,7 @@ function SidebarPageItem({
       <SidebarMenuButton size="sm" isActive={active} onClick={onClick}>
         {icon}
         <span>{label}</span>
+        {count}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
@@ -267,6 +271,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const counts = useSidebarPageCounts();
   const at = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   const closeMobileSidebar = () => {
     if (isMobile) setOpenMobile(false);
@@ -278,6 +283,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           <SidebarPageItem
             icon={<UsersIcon />}
             label={gt({ context: "sidebar link: who is connected and working" })`Team`}
+            count={<SidebarPageCount value={counts.online} tone="online" />}
             active={at("/team")}
             onClick={() => {
               closeMobileSidebar();
@@ -289,6 +295,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           <SidebarPageItem
             icon={<CalendarClockIcon />}
             label={gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`}
+            count={<SidebarPageCount value={counts.schedules} tone="muted" />}
             active={at("/schedules")}
             onClick={() => {
               closeMobileSidebar();
@@ -300,6 +307,7 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
           <SidebarPageItem
             icon={<HistoryIcon />}
             label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
+            count={<SidebarPageCount value={counts.failed} tone="destructive" />}
             active={at("/runs")}
             onClick={() => {
               closeMobileSidebar();
@@ -310,19 +318,21 @@ export const SidebarPageNav = memo(function SidebarPageNav() {
         <SidebarPageItem
           icon={<ServerIcon />}
           label={gt({ context: "sidebar link: the machines that run agents" })`Boxes`}
-          active={at("/settings/connections")}
+          count={<SidebarPageCount value={counts.boxWarnings} tone="warning" />}
+          active={at("/boxes")}
           onClick={() => {
             closeMobileSidebar();
-            void navigate({ to: "/settings/connections" });
+            void navigate({ to: "/boxes" });
           }}
         />
         <SidebarPageItem
           icon={<PlugIcon />}
           label={gt({ context: "sidebar link: MCP servers and tools agents can use" })`Connectors`}
-          active={at("/settings/tools")}
+          count={<SidebarPageCount value={counts.connectorFailures} tone="destructive" />}
+          active={at("/connectors")}
           onClick={() => {
             closeMobileSidebar();
-            void navigate({ to: "/settings/tools" });
+            void navigate({ to: "/connectors" });
           }}
         />
         {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
@@ -398,6 +408,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
     <SidebarFooter className="@container">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
+        <SidebarOwnLabel />
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
