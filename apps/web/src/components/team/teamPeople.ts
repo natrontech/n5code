@@ -1,6 +1,7 @@
 // Natron: one entry per person, merged from the devices they paired and the threads they started.
 
 export interface PersonSession {
+  /** Empty for someone else's device without a name. */
   readonly name: string;
   readonly connected: boolean;
   readonly current: boolean;
@@ -31,11 +32,12 @@ export interface Person<T> {
   readonly latest: T | null;
 }
 
-/** What every desktop app is called on its own machine, before and since N5: a device, no person. */
-const DESKTOP_APP_NAMES = ["N5 Code Desktop", "T3 Code Desktop"];
+/** What devices without a name are called, before and since N5: the app, or a browser and system. */
+const DEVICE_NAME =
+  /^(?:(?:N5|T3) Code (?:Desktop|Web|Mobile|client)|(?:.+ on )?(?:macOS|iOS|Windows|Linux|Android|ChromeOS)|Chrome|Safari|Firefox|Edge|Opera|Electron)$/;
 
 export const isPersonName = (label: string | undefined): label is string =>
-  Boolean(label) && !DESKTOP_APP_NAMES.includes(label ?? "");
+  Boolean(label) && !DEVICE_NAME.test(label ?? "");
 
 /** Busy people first, then connected ones, then the rest by when they were last seen. */
 export function collectPeople<T>(
@@ -65,9 +67,9 @@ export function collectPeople<T>(
       };
     })
     .filter((person) =>
-      // Threads without a recorded person only matter while they run.
+      // Without a name, only what is here now matters.
       person.name === ""
-        ? person.now.length > 0
+        ? person.online || person.now.length > 0
         : person.online || person.now.length > 0 || person.seenAt >= since,
     )
     .toSorted(

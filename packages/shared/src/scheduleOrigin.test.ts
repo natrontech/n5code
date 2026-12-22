@@ -18,6 +18,12 @@ describe("isOwnOrigin", () => {
     );
     expect(isOwnOrigin(undefined, own)).toBe(false);
   });
+
+  it("takes everything but schedules for theirs on a machine they are alone on", () => {
+    const alone = { sessionId: "today", name: null, alone: true };
+    expect(isOwnOrigin({ sessionId: "yesterday", label: "N5 Code Desktop" }, alone)).toBe(true);
+    expect(isOwnOrigin(scheduleClientOrigin("task", "nightly"), alone)).toBe(false);
+  });
 });
 
 describe("concernsPerson", () => {

@@ -540,6 +540,7 @@ function SidebarUpdateControl() {
       control = (
         <SidebarMenuItem
           data-sidebar-update=""
+          data-update-run=""
           className="@container/sidebar-update ms-auto flex min-w-8 flex-1"
         >
           <SidebarUpdateCapsule

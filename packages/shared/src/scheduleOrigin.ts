@@ -25,16 +25,23 @@ export const requesterLabel = (origin: { readonly sessionId: string; readonly la
   scheduledTaskIdOfOrigin(origin) === null ? origin.label : `schedule: ${origin.label}`;
 
 /**
- * Whether this client's person started it: from this session, or from another device that came
- * in under the same ssh name. A schedule named like a person is still a schedule.
+ * Whether this client's person started it: from this session, from another device that came in
+ * under the same ssh name, or on a machine they are alone on. There the desktop app gets a new
+ * session at every start. A schedule named like a person is still a schedule.
  */
 export const isOwnOrigin = (
   origin: { readonly sessionId: string; readonly label: string } | null | undefined,
-  own: { readonly sessionId: string | null; readonly name: string | null },
+  own: {
+    readonly sessionId: string | null;
+    readonly name: string | null;
+    readonly alone?: boolean;
+  },
 ): boolean =>
   origin != null &&
   scheduledTaskIdOfOrigin(origin) === null &&
-  (origin.sessionId === own.sessionId || (own.name !== null && origin.label === own.name));
+  (own.alone === true ||
+    origin.sessionId === own.sessionId ||
+    (own.name !== null && origin.label === own.name));
 
 /**
  * Whether a thread's news is for this client's person. On a box with others that is their own

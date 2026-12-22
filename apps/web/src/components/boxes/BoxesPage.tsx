@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import type { AuthAccessSnapshot, HostResourcesSnapshot } from "@t3tools/contracts";
+import type { HostResourcesSnapshot } from "@t3tools/contracts";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -17,6 +17,7 @@ import { PageEmptyState } from "~/components/PageEmptyState";
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { PersonMark } from "~/components/team/PersonMark";
+import { useTeamPeople } from "~/components/team/useTeamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { PageMark } from "~/components/PageMark";
@@ -42,7 +43,7 @@ import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { readProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { clientName, countThreads, useAccessSnapshots, useSidebarThreadOwner } from "~/state/n5";
+import { countThreads, useSidebarThreadOwner, useStarterName } from "~/state/n5";
 import { environmentHostPressureAtom } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
 import { useUiStateStore } from "~/uiStateStore";
@@ -65,14 +66,12 @@ const PHASE_DOT: Record<EnvironmentPresentation["connection"]["phase"], string> 
 export function BoxesPage() {
   const gt = useGT();
   const { environments } = useEnvironments();
-  const access = useAccessSnapshots();
   const threads = useQuietThreadShells();
   const [addOpen, setAddOpen] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const savedEnvironments = environments.filter(
     (environment) => environment.entry.target._tag !== "PrimaryConnectionTarget",
   );
-  const snapshotById = new Map(access.map((entry) => [entry.environmentId, entry.snapshot]));
   const threadsById = new Map<string, EnvironmentThreadShell[]>();
   for (const thread of threads) {
     threadsById.set(thread.environmentId, [
@@ -137,7 +136,6 @@ export function BoxesPage() {
                   <BoxCard
                     key={environment.environmentId}
                     environment={environment}
-                    snapshot={snapshotById.get(environment.environmentId) ?? null}
                     threads={threadsById.get(environment.environmentId) ?? []}
                   />
                 ))}
@@ -153,7 +151,6 @@ export function BoxesPage() {
 
 function BoxCard(props: {
   readonly environment: EnvironmentPresentation;
-  readonly snapshot: AuthAccessSnapshot | null;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
 }) {
   const gt = useGT();
@@ -169,7 +166,7 @@ function BoxCard(props: {
     pressures.get(environmentId),
   );
   const causes = pressureCauses(gt, pressure);
-  const people = (props.snapshot?.clientSessions ?? []).filter((session) => session.connected);
+  const people = useTeamPeople().filter((person) => person.boxes.includes(environment.label));
   const counts = countThreads(props.threads);
   const version = environment.serverConfig?.environment.serverVersion ?? null;
 
@@ -231,12 +228,8 @@ function BoxCard(props: {
       {connected ? (
         <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
           <span className="flex shrink-0 -space-x-0.5">
-            {people.slice(0, 6).map((session) => (
-              <PersonMark
-                key={session.sessionId}
-                label={clientName(session)}
-                className="ring-2 ring-card"
-              />
+            {people.slice(0, 6).map((person) => (
+              <PersonMark key={person.name} label={person.name} className="ring-2 ring-card" />
             ))}
           </span>
           <span className="min-w-0 flex-1 truncate">
@@ -330,7 +323,10 @@ interface PersonUse {
 }
 
 /** Threads active in the last seven days by who started them; schedules count as one. */
-function usageThisWeek(threads: ReadonlyArray<EnvironmentThreadShell>): PersonUse[] {
+function usageThisWeek(
+  threads: ReadonlyArray<EnvironmentThreadShell>,
+  starterName: (thread: EnvironmentThreadShell) => string,
+): PersonUse[] {
   const since = Date.now() - WEEK_MS;
   const byPerson = new Map<string, PersonUse>();
   for (const thread of threads) {
@@ -339,11 +335,12 @@ function usageThisWeek(threads: ReadonlyArray<EnvironmentThreadShell>): PersonUs
     const origin = thread.createdByClient;
     if (!origin) continue;
     const schedules = scheduledTaskIdOfOrigin(origin) !== null;
-    const key = schedules ? "schedules" : `person:${origin.label}`;
+    const name = schedules ? origin.label : starterName(thread);
+    const key = schedules ? "schedules" : `person:${name}`;
     const use = byPerson.get(key);
     const byBox = new Map(use?.byBox);
     byBox.set(thread.environmentId, (byBox.get(thread.environmentId) ?? 0) + 1);
-    byPerson.set(key, { name: origin.label, schedules, total: (use?.total ?? 0) + 1, byBox });
+    byPerson.set(key, { name, schedules, total: (use?.total ?? 0) + 1, byBox });
   }
   return [...byPerson.values()].sort((left, right) => right.total - left.total);
 }
@@ -353,7 +350,7 @@ function UseByPerson(props: {
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
 }) {
   const gt = useGT();
-  const people = usageThisWeek(props.threads);
+  const people = usageThisWeek(props.threads, useStarterName());
   if (people.length === 0) return null;
   const labels = new Map<string, string>(
     props.environments.map((environment) => [environment.environmentId, environment.label]),

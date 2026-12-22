@@ -22828,5 +22828,6 @@
   "522a7fbfd8188405": "Create a pairing link on the box, in its Settings → Sharing & access, and paste it here.",
   "0eb5a02f81547cc5": "With a pairing link from the box.",
   "cc1f0c47cd9af8a5": "With your own SSH key and config.",
-  "f2cb17f0065ad5df": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints."
+  "f2cb17f0065ad5df": "Runs before each scheduled run. The agent starts only if it exits 0. When it doesn’t, the list shows the first line it prints.",
+  "9ecebe8669eac646": "Devices without a name"
 }

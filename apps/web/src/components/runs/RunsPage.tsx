@@ -46,6 +46,7 @@ import {
   threadKey,
   threadSchedule,
   useOwnerThreads,
+  useStarterName,
   useScheduleByThread,
   WORKING,
 } from "~/state/n5";
@@ -68,6 +69,8 @@ interface Run {
   readonly atMs: number;
   /** The scheduled task's title when a task started the thread or keeps sending to it. */
   readonly schedule: string | null;
+  /** Who started it; empty when only a device without a name is recorded. */
+  readonly starter: string;
   readonly project: string | null;
   readonly environment: string | null;
 }
@@ -81,6 +84,7 @@ export function RunsPage() {
   const { environments } = useEnvironments();
   const scheduleByThread = useScheduleByThread();
   const isOwnerThread = useOwnerThreads(filter);
+  const starterName = useStarterName();
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -105,6 +109,7 @@ export function RunsPage() {
           at,
           atMs: at === null ? 0 : Date.parse(at),
           schedule: threadSchedule(thread, scheduleByThread),
+          starter: starterName(thread),
           project: projectTitles.get(threadKey(thread.environmentId, thread.projectId)) ?? null,
           environment: environmentLabels.get(thread.environmentId) ?? null,
         },
@@ -333,11 +338,11 @@ function runDurationMs(thread: EnvironmentThreadShell): number | null {
 
 function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
   const gt = useGT();
-  const { thread, at, schedule, project, environment } = props.run;
+  const { thread, at, project, environment } = props.run;
   const m = useMessages();
   const status = runStatusPresentation(gt, thread);
   const took = runDurationMs(thread);
-  const by = startedBy(gt, thread, schedule);
+  const by = startedBy(gt, props.run);
   return (
     <TableRow className="relative">
       <TableCell>
@@ -386,7 +391,7 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
   );
 }
 
-function startedBy(gt: Gt, thread: EnvironmentThreadShell, schedule: string | null) {
+function startedBy(gt: Gt, { thread, schedule, starter }: Run) {
   if (schedule !== null) {
     return {
       mark: (
@@ -401,8 +406,8 @@ function startedBy(gt: Gt, thread: EnvironmentThreadShell, schedule: string | nu
   const client = thread.createdByClient;
   if (client) {
     return {
-      mark: <PersonMark label={client.label} />,
-      text: client.label === "" ? gt`Unnamed client` : client.label,
+      mark: <PersonMark label={starter} />,
+      text: starter || client.label || gt`Unnamed client`,
       muted: false,
     };
   }

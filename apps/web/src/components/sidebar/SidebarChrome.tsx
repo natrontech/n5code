@@ -417,15 +417,18 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
-      <SidebarMenuItem className="min-w-0 flex-1">
+    // Natron: while updates run, their progress takes the name's room; the mark stays.
+    <SidebarMenu className="group/utility flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+      <SidebarMenuItem className="min-w-0 flex-1 group-has-data-update-run/utility:flex-none">
         {/* Natron: who this client is, as the box recorded it at pairing. */}
         <SidebarMenuButton
           aria-label={ownLabel === null ? undefined : gt`${{ name: ownLabel }}, Settings`}
           onClick={() => go("/settings")}
         >
           {ownLabel === null ? <SettingsIcon /> : <PersonMark label={ownLabel} />}
-          <span className="min-w-0 flex-1 truncate">{ownLabel ?? gt`Settings`}</span>
+          <span className="min-w-0 flex-1 truncate group-has-data-update-run/utility:sr-only">
+            {ownLabel ?? gt`Settings`}
+          </span>
           {hasMcpFailures ? (
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
           ) : null}

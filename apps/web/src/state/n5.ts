@@ -19,6 +19,7 @@ import {
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
+import { useGT } from "gt-react";
 
 import { isPersonName } from "../components/team/teamPeople";
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
@@ -123,6 +124,12 @@ export function useOwnLabel(): string | null {
   return null;
 }
 
+/** What this person is called wherever people are listed, on every machine alike. */
+export function useOwnPerson(): string {
+  const gt = useGT();
+  return useOwnLabel() ?? gt`You`;
+}
+
 /** The name this client paired with. A browser without one is null: its fallback name is shared. */
 const ownNameAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get): string | null => {
@@ -153,6 +160,8 @@ const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
     return event.payload.clientSessions.some((session) => isPersonName(session.client.label));
   }).pipe(Atom.withLabel(`web-n5-shared:${environmentId}`)),
 );
+
+const sharedListAtom = environmentAtomList("web-n5-shared-list", sharedAtom);
 
 /** Whether others work on an environment: someone paired with it by name. Null while unknown. */
 export const useIsShared = (environmentId: EnvironmentId) =>
@@ -191,21 +200,44 @@ export function useBoxName(): string | null {
   return useAtomValue(ownNamesAtom(environmentIdsKey(ids))).find((name) => name !== null) ?? null;
 }
 
-/** Tells this person's threads from others', on whichever device they started them. */
-function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
+/**
+ * Tells this person's devices and threads from others'. A machine nobody else has a name on is
+ * theirs alone: its desktop app gets a new session at every start, so the session says little.
+ */
+export function useOwnership() {
   const { environments } = useEnvironments();
   const sessionIds = useOwnSessionIds(environments.map((environment) => environment.environmentId));
   const connectedIds = useConnectedEnvironmentIds();
   const names = useAtomValue(ownNamesAtom(environmentIdsKey(connectedIds)));
+  const shared = useAtomValue(sharedListAtom(environmentIdsKey(connectedIds)));
   const nameById = new Map(connectedIds.map((id, index) => [id, names[index] ?? null]));
-  return ({ createdByClient, environmentId }) =>
-    isOwnOrigin(createdByClient, {
-      sessionId:
-        createdByClient && sessionIds.has(createdByClient.sessionId)
-          ? createdByClient.sessionId
-          : null,
-      name: nameById.get(environmentId) ?? null,
-    });
+  const alone = new Set(connectedIds.filter((_, index) => shared[index] === false));
+  return {
+    ownsSession: (environmentId: EnvironmentId, session: AuthClientSession) =>
+      session.current ||
+      alone.has(environmentId) ||
+      // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+      (session.client.label ?? null) === (nameById.get(environmentId) ?? ""),
+    ownsThread: ({ createdByClient, environmentId }: EnvironmentThreadShell) =>
+      isOwnOrigin(createdByClient, {
+        sessionId:
+          createdByClient && sessionIds.has(createdByClient.sessionId)
+            ? createdByClient.sessionId
+            : null,
+        name: nameById.get(environmentId) ?? null,
+        alone: alone.has(environmentId),
+      }),
+  };
+}
+
+/** The person who started a thread; empty when only a device without a name is recorded. */
+export function useStarterName(): (thread: EnvironmentThreadShell) => string {
+  const { ownsThread } = useOwnership();
+  const own = useOwnPerson();
+  return (thread) => {
+    const label = thread.createdByClient?.label;
+    return ownsThread(thread) ? own : isPersonName(label) ? label : "";
+  };
 }
 
 const alertScopeAtom = Atom.family((environmentId: EnvironmentId) =>
@@ -238,9 +270,10 @@ export function useOtherStarter(
 ) {
   const sessionId = useEnvironmentSessionId(environmentId);
   const name = useAtomValue(ownNameAtom(environmentId));
+  const shared = useIsShared(environmentId);
   // Until the box says who this client is, every thread would look like someone else's.
   if (sessionId === null || !origin) return null;
-  return isOwnOrigin(origin, { sessionId, name }) ? null : origin;
+  return isOwnOrigin(origin, { sessionId, name, alone: shared === false }) ? null : origin;
 }
 
 /**
@@ -274,13 +307,13 @@ export function threadSchedule(
 /** Whose pull requests and issues are whose, from the threads behind them. */
 export function useWorkOwners(): WorkOwners {
   const threads = useQuietThreadShells();
-  const isOwn = useIsOwnThread();
+  const { ownsThread } = useOwnership();
   return collectWorkOwners(threads, (thread) => {
     const origin = thread.createdByClient;
     // Threads that older versions or outside MCP clients started carry none.
     if (!origin?.label) return null;
     if (scheduledTaskIdOfOrigin(origin) !== null) return { label: origin.label, kind: "schedule" };
-    return { label: origin.label, kind: isOwn(thread) ? "me" : "person" };
+    return { label: origin.label, kind: ownsThread(thread) ? "me" : "person" };
   });
 }
 
@@ -304,15 +337,16 @@ export const ownerPerson = (owner: string) =>
 
 /** Tells the threads of the chosen owner. */
 export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell) => boolean {
-  const isOwn = useIsOwnThread();
+  const { ownsThread } = useOwnership();
+  const starterName = useStarterName();
   const byThread = useScheduleByThread();
   const person = ownerPerson(owner);
   return (thread) => {
-    if (owner === "mine") return isOwn(thread);
+    if (owner === "mine") return ownsThread(thread);
     if (owner === "scheduled") return threadSchedule(thread, byThread) !== null;
     return (
       person === null ||
-      (thread.createdByClient?.label === person && threadSchedule(thread, byThread) === null)
+      (starterName(thread) === person && threadSchedule(thread, byThread) === null)
     );
   };
 }

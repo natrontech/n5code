@@ -10,7 +10,7 @@ import { CalendarClockIcon, PlugIcon, UsersIcon } from "lucide-react";
 import { PersonMark } from "~/components/team/PersonMark";
 import { useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
-import { useIsShared, useOtherStarter, useOwnName } from "~/state/n5";
+import { useIsShared, useOtherStarter, useOwnName, useOwnPerson } from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -35,6 +35,7 @@ export function ThreadDetailsSharing(props: {
   const environment = useEnvironment(environmentId);
   const sessionId = useEnvironmentSessionId(environmentId);
   const ownName = useOwnName(environmentId);
+  const own = useOwnPerson();
   const shared = useIsShared(environmentId);
   const other = useOtherStarter(environmentId, thread?.createdByClient);
   const origin =
@@ -64,7 +65,7 @@ export function ThreadDetailsSharing(props: {
             {other !== null && scheduledTaskIdOfOrigin(other) !== null ? (
               <CalendarClockIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
             ) : (
-              <PersonMark label={origin.label} small />
+              <PersonMark label={other?.label ?? own} small />
             )}
             <span className="truncate">
               {other === null

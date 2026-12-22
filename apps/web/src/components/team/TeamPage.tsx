@@ -32,7 +32,9 @@ import {
   threadKey,
   threadSchedule,
   useAccessSnapshots,
+  useOwnPerson,
   useScheduleByThread,
+  useStarterName,
   WORKING,
 } from "~/state/n5";
 
@@ -53,6 +55,7 @@ export function TeamPage() {
   const threads = useQuietThreadShells();
   const projects = useProjects();
   const scheduleByThread = useScheduleByThread();
+  const starterName = useStarterName();
   const projectTitles = new Map(
     projects.map((project) => [
       threadKey(project.environmentId, project.id),
@@ -77,7 +80,7 @@ export function TeamPage() {
     if (thread.deletedAt !== null) continue;
     const status = resolveThreadListStatus(thread);
     const schedule = threadSchedule(thread, scheduleByThread);
-    const entry = { thread, status, by: schedule ?? thread.createdByClient?.label ?? "" };
+    const entry = { thread, status, by: schedule ?? starterName(thread) };
     if (NEEDS_PERSON.has(status)) needsPerson.push(entry);
     if (schedule !== null && WORKING.has(status)) schedules.push(entry);
   }
@@ -218,6 +221,7 @@ function PersonRow(props: {
   readonly placeOf: (thread: EnvironmentThreadShell) => string;
 }) {
   const gt = useGT();
+  const own = useOwnPerson();
   const { person } = props;
   const where = [
     ...person.devices.filter((device) => device !== person.name),
@@ -238,9 +242,13 @@ function PersonRow(props: {
         </span>
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
           <span className="truncate text-sm font-medium">
-            {person.name === "" ? gt`No person recorded` : person.name}
+            {person.name !== ""
+              ? person.name
+              : person.online
+                ? gt`Devices without a name`
+                : gt`No person recorded`}
           </span>
-          {person.you ? (
+          {person.you && own !== gt`You` ? (
             <span className="shrink-0 text-xs text-muted-foreground">
               <T>You</T>
             </span>
