@@ -14,6 +14,8 @@ const SIDEBAR_ROW_ITEM_IDS = [
   // Stored as "agents" from before it was named; it is the provider running the thread.
   "agents",
   "subagents",
+  // Natron: who started the thread, shown only for threads another client started.
+  "startedBy",
   "time",
   "spacer",
 ] as const;
@@ -47,10 +49,11 @@ export type DefaultStoredSidebarRowLayout = Readonly<
 // The card as it looked before rows could be arranged, so nobody's sidebar changes until they edit
 // it. Running subagents is new; it only shows while a thread runs some.
 export const DEFAULT_STORED_SIDEBAR_ROW_LAYOUT: DefaultStoredSidebarRowLayout = {
-  top: ["projectIcon", "projectName", "spacer", "time"],
+  // Natron: the box sits next to the project, so the first line says where a thread runs.
+  top: ["projectIcon", "projectName", "environment:wide", "spacer", "time"],
   middle: ["title"],
   bottom: [
-    "environment:wide",
+    "startedBy",
     "spacer",
     "terminals",
     "subagents",

@@ -61,6 +61,7 @@ import {
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
+  UserIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -91,6 +92,7 @@ import {
   readEnvironmentScope,
   useEnvironmentScope,
   useEnvironmentScopeDenied,
+  useEnvironmentSessionId,
 } from "../../state/session";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
@@ -1057,6 +1059,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     thread.environmentId,
     AuthOrchestrationOperateScope,
   );
+  // Natron: name who started a thread another client started; this client's own need no name.
+  const ownSessionId = useEnvironmentSessionId(thread.environmentId);
+  const startedByLabel =
+    ownSessionId !== null &&
+    thread.createdByClient &&
+    thread.createdByClient.sessionId !== ownSessionId
+      ? thread.createdByClient.label
+      : null;
   const pendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
@@ -1704,6 +1714,20 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return runningTerminalIds.length > 0 ? terminalStatusIcon : null;
       case "subagents":
         return subagentsBadge;
+      case "startedBy":
+        return startedByLabel === null ? null : (
+          <span
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 text-secondary-label text-xs",
+              sidebarRowItemFlexClassName(token, titleStretches),
+            )}
+          >
+            <UserIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+            <span className="min-w-0 truncate" dir={textDirection(startedByLabel)}>
+              {startedByLabel}
+            </span>
+          </span>
+        );
       case "pullRequest":
         return prBadge;
       case "issues":
