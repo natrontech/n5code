@@ -579,7 +579,8 @@ function useSidebarThreads(input: {
   );
   const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
     WORKING_SHELF_EXPANDED_KEY,
-    false,
+    // Natron: open, so a thread you just started stays in sight.
+    true,
     Schema.Boolean,
   );
   // Shared with the old per-project sidebar, so folders keep their open state.
@@ -4010,6 +4011,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     : gt`No threads found`}
               </p>
             )
+          ) : null}
+          {/* Natron: working threads sit at the bottom; say why the list above them is empty. */}
+          {showThreadList &&
+          draftIds.length === 0 &&
+          !hasProjectFolders &&
+          pinnedThreads.length + activeThreads.length === 0 &&
+          workingThreads.length > 0 ? (
+            <p className="px-2 py-6 text-center text-xs text-muted-foreground/60">
+              <T>Nothing needs you right now</T>
+            </p>
           ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState ? (
