@@ -81,8 +81,9 @@ export function SidebarThreadHeader({
         render={
           <Button
             type="button"
-            size="sm-touch"
-            className="w-full"
+            size="sm"
+            // On touch the switch below reaches 10px up, so this keeps clear of it.
+            className="w-full pointer-coarse:mb-1 pointer-coarse:h-11"
             disabled={newThreadDisabled}
             onClick={onNewThread}
           />
