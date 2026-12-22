@@ -122,6 +122,7 @@ export function RunsPage() {
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
   const loading = !bootstrapped && runs.length === 0;
+  const showBox = environments.length > 1;
 
   return (
     <SidebarInset
@@ -185,7 +186,7 @@ export function RunsPage() {
                     <col className="w-28" />
                     <col />
                     <col className="w-52" />
-                    <col className="w-36" />
+                    {showBox ? <col className="w-36" /> : null}
                     <col className="w-20" />
                     <col className="w-20" />
                   </colgroup>
@@ -200,9 +201,11 @@ export function RunsPage() {
                       <TableHead>
                         <T>Started by</T>
                       </TableHead>
-                      <TableHead>
-                        <T context="runs table column: the machine it runs on">Box</T>
-                      </TableHead>
+                      {showBox ? (
+                        <TableHead>
+                          <T context="runs table column: the machine it runs on">Box</T>
+                        </TableHead>
+                      ) : null}
                       <TableHead>
                         <T context="runs table column: how long the run took">Took</T>
                       </TableHead>
@@ -213,7 +216,11 @@ export function RunsPage() {
                   </TableHeader>
                   <TableBody>
                     {shown.map((run) => (
-                      <RunRow key={threadKey(run.thread.environmentId, run.thread.id)} run={run} />
+                      <RunRow
+                        key={threadKey(run.thread.environmentId, run.thread.id)}
+                        run={run}
+                        showBox={showBox}
+                      />
                     ))}
                   </TableBody>
                 </Table>
@@ -230,7 +237,7 @@ export function RunsPage() {
               </div>
             ) : null}
             <p className="px-3 text-xs text-muted-foreground">
-              {gt`A run shows the person or scheduled task that started it. Threads from before people were recorded show no person. Older settled threads are not listed.`}
+              {gt`Older settled threads are not listed.`}
             </p>
           </WorkspacePageContainer>
         </div>
@@ -342,7 +349,7 @@ function runDurationMs(thread: EnvironmentThreadShell): number | null {
   return Date.parse(run.completedAt) - Date.parse(run.startedAt);
 }
 
-function RunRow(props: { readonly run: Run }) {
+function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
   const gt = useGT();
   const { thread, at, schedule, project, environment } = props.run;
   const m = useMessages();
@@ -350,7 +357,7 @@ function RunRow(props: { readonly run: Run }) {
   const took = runDurationMs(thread);
   const by = startedBy(gt, thread, schedule);
   return (
-    <TableRow>
+    <TableRow className="relative">
       <TableCell>
         {status ? (
           <span className={cn("text-xs font-medium", status.className)}>{status.label}</span>
@@ -360,7 +367,8 @@ function RunRow(props: { readonly run: Run }) {
         <Link
           to="/$environmentId/$threadId"
           params={{ environmentId: thread.environmentId, threadId: thread.id }}
-          className="block truncate rounded-sm text-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          // The link covers its row, so the whole row opens the thread.
+          className="block truncate text-sm font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
           {thread.title}
         </Link>
@@ -372,9 +380,11 @@ function RunRow(props: { readonly run: Run }) {
           <span className={cn("truncate", by.muted && "text-muted-foreground")}>{by.text}</span>
         </span>
       </TableCell>
-      <TableCell>
-        <span className="block truncate">{environment}</span>
-      </TableCell>
+      {props.showBox ? (
+        <TableCell>
+          <span className="block truncate">{environment}</span>
+        </TableCell>
+      ) : null}
       <TableCell>
         <span className="text-muted-foreground tabular-nums">
           {took === null ? null : formatWorkingDurationLabel(took, m)}

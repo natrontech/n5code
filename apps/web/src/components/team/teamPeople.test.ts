@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { collectPeople, type PersonSession, type PersonThread } from "./teamPeople";
+
+const session = (name: string, patch: Partial<PersonSession> = {}): PersonSession => ({
+  name,
+  connected: true,
+  current: false,
+  device: "Desktop",
+  box: "box-1",
+  seenAt: 100,
+  ...patch,
+});
+const thread = (by: string, at: number, now = false): PersonThread<string> => ({
+  by,
+  at,
+  now,
+  thread: `${by}@${at}`,
+});
+
+describe("collectPeople", () => {
+  it("merges a person's devices and boxes, and keeps what they work on now apart", () => {
+    const people = collectPeople(
+      [
+        session("ada", { current: true }),
+        session("ada", { device: "Phone", box: "box-2" }),
+        session("ada", { device: "Old laptop", connected: false }),
+      ],
+      [thread("ada", 10, true), thread("ada", 20)],
+      0,
+    );
+    expect(people).toEqual([
+      {
+        name: "ada",
+        online: true,
+        you: true,
+        devices: ["Desktop", "Phone"],
+        boxes: ["box-1", "box-2"],
+        seenAt: 100,
+        now: ["ada@10"],
+        latest: "ada@20",
+      },
+    ]);
+  });
+
+  it("puts busy people first and leaves out who was not seen since", () => {
+    const people = collectPeople(
+      [
+        session("online"),
+        session("gone", { connected: false, seenAt: 5 }),
+        session("recent", { connected: false, seenAt: 60 }),
+      ],
+      [thread("busy", 1, true), thread("", 2, true)],
+      50,
+    );
+    expect(people.map((person) => person.name)).toEqual(["busy", "online", "recent", ""]);
+  });
+
+  it("ignores finished threads nobody is recorded for", () => {
+    expect(collectPeople([], [thread("", 90)], 50)).toEqual([]);
+  });
+});
