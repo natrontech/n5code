@@ -608,6 +608,47 @@ it.effect("marks a never-visited thread's first completion unread", () =>
   }).pipe(Effect.provide(layerTest)),
 );
 
+it.effect("a thread stays unread for the person who started it when a colleague opens it", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = ThreadId.make("thread:owner-unread");
+    const starter = { sessionId: "laptop", label: "Person B" };
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create-owner-unread"),
+      threadId,
+      projectId: ProjectId.make("project:owner-unread"),
+      title: "Person B's thread",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+      createdByClient: starter,
+    });
+    const visitedAt = DateTime.formatIso(yield* DateTime.now);
+    const visit = (visitor: typeof starter) =>
+      orchestrator
+        .dispatch({
+          type: "thread.visit",
+          commandId: CommandId.make(`visit-${visitor.sessionId}`),
+          threadId,
+          visitedAt,
+          opened: true,
+          visitor,
+        })
+        .pipe(Effect.andThen(projections.getThread(threadId)));
+
+    const afterColleague = yield* visit({ sessionId: "other", label: "Person C" });
+    assert.isNull(afterColleague.lastVisitedAt);
+    assert.ok(afterColleague.opens);
+    assert.isNotNull((yield* visit({ ...starter, sessionId: "phone" })).lastVisitedAt);
+  }).pipe(Effect.provide(layerTest)),
+);
+
 const completeAndSnoozeThread = Effect.fn("test.completeAndSnoozeThread")(function* (
   name: string,
   snoozeMinutes: number,

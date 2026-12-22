@@ -123,6 +123,12 @@ export function withCreationProvenance(
       const { createdByClient: _createdByClient, ...rest } = command;
       return { ...rest, ...provenance };
     }
+    case "thread.visit": {
+      const { visitor: _visitor, ...rest } = command;
+      return provenance.createdByClient === undefined
+        ? rest
+        : { ...rest, visitor: provenance.createdByClient };
+    }
     case "runtime-request.respond":
     case "thread.fork":
     case "thread.merge_back":

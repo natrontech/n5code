@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { concernsPerson, isOwnOrigin, scheduleClientOrigin } from "./scheduleOrigin.ts";
+import {
+  concernsPerson,
+  isOwnOrigin,
+  isPersonName,
+  marksRead,
+  scheduleClientOrigin,
+} from "./scheduleOrigin.ts";
 
 describe("isOwnOrigin", () => {
   const own = { sessionId: "laptop", name: "jan" };
@@ -43,5 +49,42 @@ describe("concernsPerson", () => {
     expect(concernsPerson(schedule, { ...own, shared: false }, true)).toBe(true);
     expect(concernsPerson(other, { ...own, sessionId: null }, true)).toBe(true);
     expect(concernsPerson(undefined, own, true)).toBe(true);
+  });
+});
+
+describe("isPersonName", () => {
+  // Counting devices as people made a laptop say it was shared, and listed its owner twice.
+  it.each([
+    "N5 Code Desktop",
+    "T3 Code client",
+    "Chrome on macOS",
+    "Safari",
+    "Linux",
+    "",
+    undefined,
+  ])("takes %s for a device", (label) => expect(isPersonName(label)).toBe(false));
+
+  it.each(["Person B", "personc", "Chrome Person", "Linus on call"])(
+    "takes %s for a person",
+    (label) => expect(isPersonName(label)).toBe(true),
+  );
+});
+
+describe("marksRead", () => {
+  const laptop = { sessionId: "laptop", label: "Person B" };
+  const colleague = { sessionId: "other", label: "Person C" };
+
+  it("keeps a person's result new until they have seen it, on any of their devices", () => {
+    expect(marksRead(laptop, colleague)).toBe(false);
+    expect(marksRead(laptop, { sessionId: "tablet", label: "Safari on iOS" })).toBe(false);
+    expect(marksRead(laptop, laptop)).toBe(true);
+    expect(marksRead(laptop, { sessionId: "phone", label: "Person B" })).toBe(true);
+  });
+
+  it("lets anyone read what has no person to come back for it", () => {
+    expect(marksRead(scheduleClientOrigin("task", "Nightly check"), colleague)).toBe(true);
+    expect(marksRead({ sessionId: "gone", label: "N5 Code Desktop" }, colleague)).toBe(true);
+    expect(marksRead(undefined, colleague)).toBe(true);
+    expect(marksRead(laptop, undefined)).toBe(true);
   });
 });

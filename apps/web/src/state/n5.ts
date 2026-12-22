@@ -15,6 +15,7 @@ import {
 import {
   concernsPerson,
   isOwnOrigin,
+  isPersonName,
   scheduledTaskIdOfOrigin,
 } from "@t3tools/shared/scheduleOrigin";
 import * as Cause from "effect/Cause";
@@ -22,7 +23,6 @@ import * as Schema from "effect/Schema";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import { useGT } from "gt-react";
 
-import { isPersonName } from "../components/team/teamPeople";
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";

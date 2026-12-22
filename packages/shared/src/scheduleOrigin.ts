@@ -60,3 +60,25 @@ export const concernsPerson = (
   if (!own.shared || own.sessionId === null || origin == null) return true;
   return scheduledTaskIdOfOrigin(origin) === null ? isOwnOrigin(origin, own) : !finished;
 };
+
+/** What devices without a name are called, before and since N5: the app, or a browser and system. */
+const DEVICE_NAME =
+  /^(?:(?:N5|T3) Code (?:Desktop|Web|Mobile|client)|(?:.+ on )?(?:macOS|iOS|Windows|Linux|Android|ChromeOS)|Chrome|Safari|Firefox|Edge|Opera|Electron)$/;
+
+export const isPersonName = (label: string | undefined): label is string =>
+  Boolean(label) && !DEVICE_NAME.test(label ?? "");
+
+/**
+ * Whether opening a thread marks it read. The mark is one per thread, so a result a named person
+ * asked for stays new until they have seen it, whoever looks first. Anything else has no owner
+ * who could come back for it.
+ */
+export const marksRead = (
+  origin: { readonly sessionId: string; readonly label: string } | null | undefined,
+  visitor: { readonly sessionId: string; readonly label: string } | undefined,
+): boolean =>
+  visitor === undefined ||
+  origin == null ||
+  scheduledTaskIdOfOrigin(origin) !== null ||
+  !isPersonName(origin.label) ||
+  isOwnOrigin(origin, { sessionId: visitor.sessionId, name: visitor.label });

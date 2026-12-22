@@ -3229,7 +3229,9 @@ export const layerOrchestrationDispatchWsRpc = (options: {
               : {}),
           }).pipe(
             Effect.andThen(
-              command.type === "thread.create" || command.type === "message.dispatch"
+              command.type === "thread.create" ||
+                command.type === "message.dispatch" ||
+                command.type === "thread.visit"
                 ? clientOrigin
                 : Effect.undefined,
             ),

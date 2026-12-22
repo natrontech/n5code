@@ -1,8 +1,9 @@
+import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 import { MonitorSmartphoneIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import { usePersonPicture } from "~/state/n5";
-import { initialsOf, isPersonName } from "./teamPeople";
+import { initialsOf } from "./teamPeople";
 
 const PASTELS = ["#a5d3f7", "#c4b5fd", "#a7d9c1", "#fdba9b", "#f5b5c5", "#fcd34d"];
 

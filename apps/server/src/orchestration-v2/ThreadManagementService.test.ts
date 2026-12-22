@@ -145,6 +145,24 @@ it("stamps authoritative provenance on commands that create threads or messages"
   expect(stamped).not.toHaveProperty("workflowRun");
 });
 
+it("names who opened a thread from the connection, never from the client's claim", () => {
+  const visit: OrchestrationV2Command = {
+    type: "thread.visit",
+    commandId: CommandId.make("command:thread-management:visit"),
+    threadId: ThreadId.make("thread:thread-management:visit"),
+    visitedAt: "2026-09-07T00:00:00.000Z",
+    visitor: { sessionId: "forged", label: "Person B" },
+  };
+  const provenance = { createdBy: "user", creationSource: "web" } as const;
+  const createdByClient = { sessionId: "real", label: "Person C" };
+  expect(
+    ThreadManagementService.withCreationProvenance(visit, { ...provenance, createdByClient }),
+  ).toHaveProperty("visitor", createdByClient);
+  expect(ThreadManagementService.withCreationProvenance(visit, provenance)).not.toHaveProperty(
+    "visitor",
+  );
+});
+
 it.effect(
   "refuses continuation dispatch on a project-disabled instance but allows replaying an accepted command",
   () => {

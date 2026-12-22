@@ -2,6 +2,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { AuthClientSession } from "@t3tools/contracts";
+import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 import * as DateTime from "effect/DateTime";
 
 import { useNowMinute } from "~/hooks/useNowMinute";
@@ -18,7 +19,7 @@ import {
   useStarterName,
   WORKING,
 } from "~/state/n5";
-import { collectPeople, isPersonName, type Person } from "./teamPeople";
+import { collectPeople, type Person } from "./teamPeople";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 

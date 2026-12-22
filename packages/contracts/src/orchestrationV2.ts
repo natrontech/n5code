@@ -3746,6 +3746,8 @@ export const OrchestrationV2Command = Schema.Union([
     // Older servers ignore both fields and only move the read watermark.
     opened: Schema.optional(Schema.Boolean),
     searchQuery: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
+    // Natron: the connection it came from, filled in by the server.
+    visitor: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.mark-unread"),
