@@ -36,7 +36,6 @@ import {
   workLogEntryIsToolLike,
 } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
-import { AnsweredBy } from "./AnsweredBy";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import type { ExpandedImagePreview } from "./ExpandedImagePreview";
 import { findRevealRef } from "./markdownFindContext";
@@ -66,6 +65,7 @@ import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useEnvironmentQuerySelector } from "../../state/query";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
+import { useResponseNote } from "./useResponseNote";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import type { MessageResolver } from "~/i18n/messages";
@@ -476,6 +476,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     !wrapLabel && item?.type === "notification" && item.summary === previewText
       ? commandNotificationLabel(item)
       : undefined;
+  const responseNote = useResponseNote(ctx.activeThreadEnvironmentId, item);
   const pendingApproval =
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
@@ -698,7 +699,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         ? "text-secondary-label"
         : "text-foreground/80";
   const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
-  const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
+  const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview, responseNote]
     .filter(Boolean)
     .join(": ");
   const accessibleDisplayText = showFailedIndicator
@@ -765,7 +766,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             <span
               ref={commandNotice ? undefined : labelRef}
               className={cn(
-                answerPreview || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
+                answerPreview || responseNote || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
                 wrapLabel
                   ? "whitespace-pre-wrap wrap-anywhere"
                   : commandNotice
@@ -810,11 +811,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 {answerPreview}
               </span>
             ) : null}
-            {workEntry.questionAnswer?.answeredBy ? (
-              <AnsweredBy
-                environmentId={ctx.activeThreadEnvironmentId}
-                origin={workEntry.questionAnswer.answeredBy}
-              />
+            {responseNote ? (
+              <span className="shrink-0 text-xs text-muted-foreground">{responseNote}</span>
             ) : null}
             {mcpSignIn}
           </p>

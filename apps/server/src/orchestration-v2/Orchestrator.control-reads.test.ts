@@ -285,6 +285,7 @@ it.effect(
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const projections = yield* ProjectionStore.ProjectionStoreV2;
       const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const eventSink = yield* EventSink.EventSinkV2;
       const threadId = ThreadId.make("thread:approval-feedback");
       const sessionId = ProviderSessionId.make("session:approval-feedback");
       const now = yield* DateTime.now;
@@ -343,13 +344,15 @@ it.effect(
           },
         });
       }
+      const approvalItemId = TurnItemId.make("item:project-approval");
+      const colleague = { sessionId: "session:person-b", label: "Person B" };
       yield* projections.apply({
         id: EventId.make("item:project-approval"),
         type: "turn-item.updated",
         threadId,
         occurredAt: now,
         payload: {
-          id: TurnItemId.make("item:project-approval"),
+          id: approvalItemId,
           threadId,
           runId: null,
           nodeId: NodeId.make("node:child"),
@@ -409,7 +412,26 @@ it.effect(
         requestId: RuntimeRequestId.make("child"),
         decision: "decline",
         feedback,
+        createdByClient: colleague,
       });
+      // The adapter closes the card from its own copy, which never carries the decision.
+      const answered = yield* projections.getTurnItem({ threadId, itemId: approvalItemId });
+      if (answered?.type !== "approval_request") return assert.fail("The approval is missing.");
+      const { response, ...ownCopy } = answered;
+      assert.deepEqual(response, { decision: "decline", by: colleague });
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make("item:project-approval:closed"),
+            type: "turn-item.updated",
+            threadId,
+            occurredAt: now,
+            payload: ownCopy,
+          },
+        ],
+      });
+      const closed = yield* projections.getTurnItem({ threadId, itemId: approvalItemId });
+      assert.deepEqual(closed?.type === "approval_request" ? closed.response : undefined, response);
       const projection = yield* projections.getThreadProjection(threadId);
       assert.equal(
         projection.runtimeRequests.find((request) => request.id === "child")?.feedback,

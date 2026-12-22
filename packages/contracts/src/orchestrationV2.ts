@@ -2330,6 +2330,13 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       appName: Schema.optional(Schema.String),
       pushHooks: Schema.optional(ProviderApprovalPushHooks),
       options: Schema.optional(Schema.Array(ProviderApprovalOption)),
+      /** The decision and whose connection made it. Absent while pending or withdrawn. */
+      response: Schema.optional(
+        Schema.Struct({
+          decision: ProviderApprovalDecision,
+          by: Schema.optional(OrchestrationV2ClientOrigin),
+        }),
+      ),
     }),
     Schema.Struct({
       ...base,

@@ -23907,5 +23907,9 @@
   "a6595dc26945a125": "Paste the whole pairing link, with the code at its end.",
   "0ecc50ec0c9cf5c6": "from your SSH config",
   "dac132f353c212c7": "Open the link on another phone or laptop to connect it. It works once.",
-  "ce3df8454862efff": ["answered by ", ["name"]]
+  "ce3df8454862efff": ["answered by ", ["name"]],
+  "f1ab440e5433a46d": ["declined by ", ["name"]],
+  "c4628e6d5d1cb959": "declined",
+  "5cfe513b14c2b68b": ["approved by ", ["name"]],
+  "7b469159372dea1a": "approved"
 }

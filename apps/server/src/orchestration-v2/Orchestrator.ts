@@ -13571,6 +13571,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   },
                 }
               : {}),
+            ...(approvalTurnItem.type === "approval_request" && command.decision !== undefined
+              ? {
+                  response: {
+                    decision: command.decision,
+                    ...(command.createdByClient === undefined
+                      ? {}
+                      : { by: command.createdByClient }),
+                  },
+                }
+              : {}),
             status: resolvedNodeStatus,
             completedAt: now,
             updatedAt: now,

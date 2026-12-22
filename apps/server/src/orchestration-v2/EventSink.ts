@@ -499,6 +499,23 @@ const layerBase: Layer.Layer<
           };
         }
       }
+      if (
+        event.type === "turn-item.updated" &&
+        event.payload.type === "approval_request" &&
+        event.payload.response === undefined
+      ) {
+        const current = yield* projectionStore.getTurnItem({
+          threadId: event.payload.threadId,
+          itemId: event.payload.id,
+        });
+        if (
+          current?.type === "approval_request" &&
+          current.response !== undefined &&
+          current.requestId === event.payload.requestId
+        ) {
+          return { ...event, payload: { ...event.payload, response: current.response } };
+        }
+      }
       return event;
     });
 
