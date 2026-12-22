@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isOwnOrigin, scheduleClientOrigin } from "./scheduleOrigin.ts";
+import { concernsPerson, isOwnOrigin, scheduleClientOrigin } from "./scheduleOrigin.ts";
 
 describe("isOwnOrigin", () => {
   const own = { sessionId: "laptop", name: "jan" };
@@ -17,5 +17,25 @@ describe("isOwnOrigin", () => {
       false,
     );
     expect(isOwnOrigin(undefined, own)).toBe(false);
+  });
+});
+
+describe("concernsPerson", () => {
+  const own = { sessionId: "laptop", name: "jan", shared: true };
+  const other = { sessionId: "other", label: "Person B" };
+  const schedule = scheduleClientOrigin("task", "Nightly check");
+
+  it("keeps other people's threads and finished schedules quiet on a shared box", () => {
+    expect(concernsPerson({ sessionId: "phone", label: "jan" }, own, true)).toBe(true);
+    expect(concernsPerson(other, own, false)).toBe(false);
+    expect(concernsPerson(schedule, own, true)).toBe(false);
+    expect(concernsPerson(schedule, own, false)).toBe(true);
+  });
+
+  it("tells everything on a machine of one's own, and while it is unclear who this is", () => {
+    expect(concernsPerson(other, { ...own, shared: false }, true)).toBe(true);
+    expect(concernsPerson(schedule, { ...own, shared: false }, true)).toBe(true);
+    expect(concernsPerson(other, { ...own, sessionId: null }, true)).toBe(true);
+    expect(concernsPerson(undefined, own, true)).toBe(true);
   });
 });

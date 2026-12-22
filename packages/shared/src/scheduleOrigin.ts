@@ -35,3 +35,21 @@ export const isOwnOrigin = (
   origin != null &&
   scheduledTaskIdOfOrigin(origin) === null &&
   (origin.sessionId === own.sessionId || (own.name !== null && origin.label === own.name));
+
+/**
+ * Whether a thread's news is for this client's person. On a box with others that is their own
+ * threads, and a schedule only while it needs someone: everyone would hear of each finished run.
+ */
+export const concernsPerson = (
+  origin: { readonly sessionId: string; readonly label: string } | null | undefined,
+  own: {
+    readonly sessionId: string | null;
+    readonly name: string | null;
+    readonly shared: boolean;
+  },
+  finished: boolean,
+): boolean => {
+  // Nobody recorded, or not known yet who this is: better one alert too many.
+  if (!own.shared || own.sessionId === null || origin == null) return true;
+  return scheduledTaskIdOfOrigin(origin) === null ? isOwnOrigin(origin, own) : !finished;
+};
