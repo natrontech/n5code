@@ -61,7 +61,8 @@ start() {
   on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
     # Bundled: a few files instead of 1500, each of which would cross the VPN.
     # NATRON_PERSON names whoever opens the link, as an ssh key does on a real box.
-    NATRON_PERSON=$NAME T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
+    # Vite keeps every rebuild in memory: node's default heap runs out after a few saves.
+    NODE_OPTIONS=--max-old-space-size=12288 NATRON_PERSON=$NAME T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
       nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
     echo \$! > ~/.t3-dev/$NAME/dev.pid
     for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
@@ -74,7 +75,7 @@ tunnel() {
   ssh -fN -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
 }
 
-# A lost VPN takes the tunnel down, and a half-saved file can take the server down.
+# A lost VPN takes the tunnel down, and a server out of memory ends.
 # Browsers stay signed in: the data folder keeps their sessions.
 answers() { curl -s -o /dev/null -m 8 "http://localhost:$WEB/"; }
 revive() {
