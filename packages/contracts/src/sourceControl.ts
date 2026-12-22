@@ -212,6 +212,8 @@ export class SourceControlProviderError extends Schema.TaggedError<SourceControl
 export const SourceControlSignInInput = Schema.Struct({
   provider: SourceControlProviderKind,
   host: TrimmedNonEmptyString,
+  /** Natron: sign in the machine's own `gh` or `glab`, not T3's app. */
+  viaCli: Schema.optional(Schema.Boolean),
 });
 export type SourceControlSignInInput = typeof SourceControlSignInInput.Type;
 

@@ -79,7 +79,6 @@ import {
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
 import { ArrowUpLeftIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
-import { Toggle, ToggleGroup } from "./ui/toggle-group";
 import {
   memo,
   useEffect,
@@ -177,12 +176,7 @@ import {
   useEnvironmentScope,
   useEnvironmentsWithScope,
 } from "../state/session";
-import {
-  threadSchedule,
-  useIsOwnThread,
-  useScheduleByThread,
-  useSidebarThreadOwner,
-} from "../state/n5";
+import { ownerPerson, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
@@ -195,7 +189,7 @@ import {
   resolveThreadRouteTarget,
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
-import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
+import { resolveSidebarRowLayout, withoutSidebarRowItem } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
@@ -278,8 +272,10 @@ import { SidebarChromeFooter, SidebarChromeHeader, SidebarPageNav } from "./side
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
+import { SidebarNewThreadButton } from "./sidebar/SidebarNewThreadButton";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { PeopleFilter } from "./team/PeopleFilter";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -578,7 +574,8 @@ function useSidebarThreads(input: {
   );
   const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
     WORKING_SHELF_EXPANDED_KEY,
-    false,
+    // Natron: open, so a thread you just started stays in sight.
+    true,
     Schema.Boolean,
   );
   // Shared with the old per-project sidebar, so folders keep their open state.
@@ -1242,15 +1239,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showThreadList = !isSearchingThreads && !showRecentSearches;
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const [threadOwner, setThreadOwner] = useSidebarThreadOwner();
-  const isOwnThread = useIsOwnThread();
-  const scheduleByThread = useScheduleByThread();
+  const isOwnerThread = useOwnerThreads(threadOwner);
   const threads = allThreads.filter(
-    (thread) =>
-      !excludedEnvironmentIds.has(thread.environmentId) &&
-      (threadOwner === "everyone" ||
-        (threadOwner === "scheduled"
-          ? threadSchedule(thread, scheduleByThread) !== null
-          : isOwnThread(thread))),
+    (thread) => !excludedEnvironmentIds.has(thread.environmentId) && isOwnerThread(thread),
   );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
@@ -1347,7 +1338,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const stayOnRouteThread = (threadKey: string) =>
     setDepartingThreadKey((current) => (current === threadKey ? null : current));
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
-  const rowLayout = resolveSidebarRowLayout(storedRowLayout);
+  const fullRowLayout = resolveSidebarRowLayout(storedRowLayout);
+  // Natron: with a single box, only the hover card names it.
+  const rowLayout =
+    environmentLabelById.size > 1
+      ? fullRowLayout
+      : withoutSidebarRowItem(fullRowLayout, "environment");
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
@@ -3752,7 +3748,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      <SidebarGroup className="-mb-2 shrink-0">
+        <SidebarNewThreadButton
+          disabled={projects.length === 0}
+          shortcutLabel={newThreadShortcutLabel}
+          inProjectShortcutLabel={newThreadInProjectShortcutLabel}
+          showInProjectHint={!canReuseCurrentProject}
+          onClick={handleNewThreadClick}
+        />
+      </SidebarGroup>
       <SidebarPageNav />
+      <div className="shrink-0 border-b border-sidebar-border" />
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -3801,34 +3807,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 />
               }
               ownerFilter={
-                <ToggleGroup
-                  aria-label={gt`Whose threads to show`}
-                  variant="segmented"
-                  className="w-full"
-                  value={[threadOwner]}
-                  onValueChange={(next) => {
-                    const owner = next[0];
-                    if (owner === "mine" || owner === "everyone" || owner === "scheduled") {
-                      setThreadOwner(owner);
-                    }
-                  }}
-                >
-                  <Toggle value="mine" className="flex-1">
-                    <T context="sidebar filter: threads this person started">Mine</T>
-                  </Toggle>
-                  <Toggle value="everyone" className="flex-1">
-                    <T context="sidebar filter: threads started by anyone">Everyone</T>
-                  </Toggle>
-                  <Toggle value="scheduled" className="flex-1">
-                    <T context="sidebar filter: threads that scheduled tasks run">Scheduled</T>
-                  </Toggle>
-                </ToggleGroup>
+                <PeopleFilter
+                  label={gt`Whose threads to show`}
+                  value={threadOwner}
+                  onChange={setThreadOwner}
+                />
               }
-              onNewThread={handleNewThreadClick}
-              newThreadDisabled={projects.length === 0}
-              newThreadShortcutLabel={newThreadShortcutLabel}
-              newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
-              showNewThreadInProjectHint={!canReuseCurrentProject}
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
               onSearchQueryChange={changeThreadSearch}
@@ -4003,6 +3987,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               </p>
             )
           ) : null}
+          {/* Natron: working threads sit at the bottom; say why the list above them is empty. */}
+          {showThreadList &&
+          draftIds.length === 0 &&
+          !hasProjectFolders &&
+          pinnedThreads.length + activeThreads.length === 0 &&
+          workingThreads.length > 0 ? (
+            <p className="px-2 py-6 text-center text-xs text-muted-foreground/60">
+              <T>Nothing needs you right now</T>
+            </p>
+          ) : null}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState ? (
             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
@@ -4043,9 +4037,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 <>
                   <span>
                     {threadOwner === "mine" ? (
-                      <T>No threads started from this client</T>
-                    ) : (
+                      <T>You have no open threads</T>
+                    ) : threadOwner === "scheduled" ? (
                       gt`No scheduled runs`
+                    ) : (
+                      gt`${{ person: ownerPerson(threadOwner) ?? "" }} has no open threads`
                     )}
                   </span>
                   <button
@@ -4558,6 +4554,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <div className="shrink-0 border-b border-sidebar-border" />
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );

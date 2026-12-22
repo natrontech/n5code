@@ -24,6 +24,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
@@ -315,6 +316,8 @@ const withHarness = <A, E>(
       accessToken: () => Effect.undefined,
       holdsToken: (server) => Effect.succeed(server.name === "logs" && holdsToken),
       signOut: () => Effect.void,
+      people: () => Effect.succeed([]),
+      signOutEveryone: () => Effect.void,
     }),
   );
   const layerGateway = McpGateway.layer.pipe(Layer.provide(layerOAuth));
@@ -515,8 +518,10 @@ const withToolsHarness = <A, E, R = never>(
 ) => {
   // `old` is switched off in settings but still holds T3's sign-in.
   // Grants by server name and configured client, as the real store matches them.
-  const grantOf = (server: ResolvedMcpServer) =>
+  const sharedGrantOf = (server: ResolvedMcpServer) =>
     `${server.name}\n${server.transport.type === "http" ? (server.transport.oauth?.clientId ?? "") : ""}`;
+  const grantOf = (server: ResolvedMcpServer) =>
+    `${sharedGrantOf(server)}${server.person === undefined ? "" : `\n${server.person}`}`;
   const signedIn = new Set<string>(["old\n"]);
   const calls = {
     serverChanged: [] as Array<string>,
@@ -575,6 +580,18 @@ const withToolsHarness = <A, E, R = never>(
       settings: { providerInstances: { [claude]: { driver, enabled: true } } },
     },
   );
+  const signOut = (server: ResolvedMcpServer) =>
+    options.signOutFails
+      ? Effect.fail(
+          new McpClientOAuth.McpClientOAuthError({
+            server: server.name,
+            detail: `Couldn't sign out of ${server.name}.`,
+          }),
+        )
+      : Effect.sync(() => {
+          calls.signedOut.push(server);
+          signedIn.delete(grantOf(server));
+        });
   const layerOAuth = Layer.succeed(
     McpClientOAuth.McpClientOAuth,
     McpClientOAuth.McpClientOAuth.of({
@@ -589,20 +606,43 @@ const withToolsHarness = <A, E, R = never>(
         ),
       accessToken: () => Effect.undefined,
       holdsToken: (server) => Effect.succeed(signedIn.has(grantOf(server))),
-      start: () => Effect.succeed({ authorizationUrl: "https://logs.example/authorize" }),
-      complete: (server) => Effect.sync(() => void signedIn.add(grantOf(server))),
-      signOut: (server) =>
-        options.signOutFails
+      start: (server, returnOrigin) =>
+        Effect.succeed({
+          authorizationUrl: "https://logs.example/authorize",
+          ...(returnOrigin === undefined
+            ? {}
+            : {
+                returnsTo: { redirectUri: `${returnOrigin}/back`, state: `state-${server.name}` },
+              }),
+        }),
+      complete: (server, address) =>
+        address.includes("error=")
           ? Effect.fail(
               new McpClientOAuth.McpClientOAuthError({
                 server: server.name,
-                detail: `Couldn't sign out of ${server.name}.`,
+                detail: `The sign-in to ${server.name} was declined.`,
               }),
             )
-          : Effect.sync(() => {
-              calls.signedOut.push(server);
-              signedIn.delete(grantOf(server));
+          : Effect.sync(() => void signedIn.add(grantOf(server))),
+      signOut,
+      people: (server) =>
+        Effect.sync(() =>
+          [...signedIn].flatMap((grant) =>
+            grant.startsWith(`${sharedGrantOf(server)}\n`)
+              ? [grant.slice(sharedGrantOf(server).length + 1)]
+              : [],
+          ),
+        ),
+      signOutEveryone: (server) =>
+        signOut(server).pipe(
+          Effect.andThen(
+            Effect.sync(() => {
+              for (const grant of signedIn) {
+                if (grant.startsWith(`${sharedGrantOf(server)}\n`)) signedIn.delete(grant);
+              }
             }),
+          ),
+        ),
     }),
   );
   const layerRealGateway = McpGateway.layer.pipe(Layer.provide(layerOAuth));
@@ -736,6 +776,84 @@ it.effect("signs a server in and out from Settings, and only while T3 can serve 
       }),
     );
   }),
+);
+
+it.effect("finishes a sign-in when the browser returns, and tells whoever waits for it", () =>
+  withToolsHarness(true, {}, ({ service }) =>
+    Effect.gen(function* () {
+      const logs = { server: McpServerName.make("logs") };
+      const begin = service.gatewaySignInStart({ ...logs, returnOrigin: "http://localhost:1" });
+      const logsSignIn = service
+        .gatewayServers({})
+        .pipe(Effect.map(({ servers }) => servers.find((s) => s.name === "logs")?.signIn));
+
+      assert.isTrue((yield* begin).returns);
+      const waiting = yield* Effect.forkChild(service.gatewaySignInComplete(logs));
+      // An address nobody is waiting for finishes nothing.
+      assert.deepStrictEqual(yield* service.browserReturned("?code=c&state=other"), {});
+      assert.strictEqual(yield* logsSignIn, "signed-out");
+      assert.deepStrictEqual(yield* service.browserReturned("?code=c&state=state-logs"), {
+        server: "logs",
+      });
+      yield* Fiber.join(waiting);
+      assert.strictEqual(yield* logsSignIn, "signed-in");
+      // A wait that begins after the browser returned still gets the result.
+      yield* service.gatewaySignInComplete(logs);
+
+      yield* begin;
+      const declined = "The sign-in to logs was declined.";
+      const returned = yield* service.browserReturned("?error=access_denied&state=state-logs");
+      assert.deepStrictEqual(returned, { server: "logs", problem: declined });
+      const told = yield* Effect.flip(service.gatewaySignInComplete(logs));
+      assert.strictEqual(told.detail, declined);
+
+      // Without an address to return to, it still takes a pasted one.
+      assert.isUndefined((yield* service.gatewaySignInStart(logs)).returns);
+      const nothing = yield* Effect.flip(service.gatewaySignInComplete(logs));
+      assert.include(nothing.detail, "again");
+    }),
+  ),
+);
+
+it.effect("signs each person in to a server with their own accounts", () =>
+  withToolsHarness(
+    true,
+    {
+      extraServers: {
+        wiki: {
+          enabled: true,
+          ownAccounts: true,
+          transport: { type: "http", url: "https://wiki.example/mcp", headers: [] },
+        },
+      },
+    },
+    ({ service }) =>
+      Effect.gen(function* () {
+        const wiki = { server: McpServerName.make("wiki") };
+        const listed = (person: string | null) =>
+          service
+            .gatewayServers({}, person)
+            .pipe(Effect.map(({ servers }) => servers.find((server) => server.name === "wiki")));
+
+        const nameless = yield* Effect.flip(service.gatewaySignInStart(wiki, null));
+        assert.include(nameless.detail, "no name");
+        yield* service.gatewaySignInStart(wiki, "ada");
+        yield* service.gatewaySignInComplete({ ...wiki, callbackUrl }, "ada");
+
+        const ada = yield* listed("ada");
+        assert.strictEqual(ada?.signIn, "signed-in");
+        assert.deepStrictEqual(ada?.accounts, { own: "ada", signedIn: ["ada"] });
+        const bob = yield* listed("bob");
+        assert.strictEqual(bob?.signIn, "signed-out");
+        assert.deepStrictEqual(bob?.accounts, { own: "bob", signedIn: ["ada"] });
+
+        // Bob can't sign Ada out; removing the server signs everyone out.
+        yield* service.gatewaySignOut(wiki, "bob");
+        assert.strictEqual((yield* listed("ada"))?.signIn, "signed-in");
+        yield* service.gatewaySignOut({ ...wiki, removingFrom: null }, "bob");
+        assert.strictEqual((yield* listed("ada"))?.signIn, "signed-out");
+      }),
+  ),
 );
 
 it.effect("signs a switched-off server out, and says when signing out fails", () =>

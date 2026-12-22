@@ -42,11 +42,8 @@ const isPullRequestUnavailable = Schema.is(PullRequestUnavailableError);
 export function pullRequestAuthenticationSettingsProvider(
   failure: unknown,
 ): SourceControlProviderKind | undefined {
-  if (
-    !isPullRequestUnavailable(failure) ||
-    failure.reason !== "cli-unauthenticated" ||
-    failure.provider !== "bitbucket"
-  ) {
+  // Natron: every host, since the connectors page shows how a box signs in to each.
+  if (!isPullRequestUnavailable(failure) || failure.reason !== "cli-unauthenticated") {
     return undefined;
   }
   return failure.provider;

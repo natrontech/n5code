@@ -12,6 +12,7 @@ import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 
 import * as McpClientOAuth from "./McpClientOAuth.ts";
@@ -24,6 +25,7 @@ export const MCP_GATEWAY_PATH_PREFIX = "/mcp/up/";
 export interface McpGatewayUpstream {
   readonly name: ResolvedMcpServer["name"];
   readonly transport: McpHttpTransport;
+  readonly person?: string;
 }
 
 interface ThreadBinding {
@@ -102,7 +104,7 @@ export class McpGateway extends Context.Service<
 
 const asUpstream = (server: ResolvedMcpServer): McpGatewayUpstream | undefined =>
   server.transport.type === "http" && parseCredentialDestination(server.transport.url) !== undefined
-    ? { name: server.name, transport: server.transport }
+    ? { ...server, transport: server.transport }
     : undefined;
 
 /**
@@ -151,6 +153,18 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  /**
+   * Natron: a person's own account is still missing. Routed anyway, the relay asks for the
+   * sign-in; handed to the agent, it could reach the server as whoever signed the agent in.
+   */
+  const needsOwnAccount = (server: ResolvedMcpServer) =>
+    server.person === undefined
+      ? Effect.succeed(false)
+      : oauth.status(server).pipe(
+          Effect.timeoutOption("5 seconds"),
+          Effect.map((status) => Option.getOrUndefined(status) !== "noSignIn"),
+        );
+
   const route = Effect.fn("McpGateway.route")(function* (input: McpGatewayRouteInput) {
     if (!input.enabled) {
       yield* removeWhere((threadId) => threadId === input.threadId);
@@ -166,7 +180,7 @@ const make = Effect.gen(function* () {
         continue;
       }
       candidates.set(server.name, upstream);
-      if (!(yield* oauth.holdsToken(server))) {
+      if (!(yield* oauth.holdsToken(server)) && !(yield* needsOwnAccount(server))) {
         servers.push(withoutConfiguredSecret(server));
         continue;
       }

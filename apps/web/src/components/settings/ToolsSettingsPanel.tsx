@@ -14,13 +14,14 @@ import {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { T3_TOOLS_TITLE, alwaysAllowedCount } from "@t3tools/client-runtime/state/shared-settings";
+import { PageEmptyState } from "../PageEmptyState";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { writeAgentMcpServerOff } from "@t3tools/client-runtime/state/server";
 import { isAgentMcpServerOff, isT3McpServer } from "@t3tools/shared/agentTools";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { BuildingIcon, CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { BuildingIcon, CheckIcon, PencilIcon, PlugIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
@@ -34,8 +35,11 @@ import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { McpSessionSignIn } from "../chat/McpSignInAction";
-import { useMcpSignInDialog } from "../chat/McpSignInDialog";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import { AddConnector } from "../connectors/AddConnector";
+import { CodeHostAccounts } from "../connectors/CodeHostAccounts";
+import { ConnectorAudience } from "../connectors/ConnectorAudience";
+import { useConnectorSignIn } from "../connectors/useConnectorSignIn";
 import { ManagedControl } from "../ManagedPolicy";
 import { McpServerIcon } from "../McpServerIcon";
 import {
@@ -90,7 +94,7 @@ export function ToolsSettingsPanel() {
   const { environment } = useSettingsScope();
   if (environment === null) {
     return (
-      <SettingsPageContainer>
+      <SettingsPageContainer width="wide">
         <SettingsSection id="mcp-servers" title={gt`MCP servers`}>
           {null}
         </SettingsSection>
@@ -181,7 +185,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   const addLockedReason = policy?.lockedSettings.includes("mcpServers") ? managed : undefined;
 
   return (
-    <SettingsPageContainer>
+    <SettingsPageContainer width="wide">
       {canManage && settings && failures.length > 0 ? (
         <SettingsSection id="mcp-failures" title={gt`Needs attention`}>
           {failures.map(
@@ -306,6 +310,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
           />
         );
       })}
+      <CodeHostAccounts environmentId={environmentId} />
       <McpServerRows
         environmentId={environmentId}
         configs={configs}
@@ -329,6 +334,9 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
           ) : null
         }
       />
+      {canEdit && addLockedReason === undefined ? (
+        <AddConnector environmentId={environmentId} configs={configs} />
+      ) : null}
       {canManage ? (
         <AgentMcpServerRows
           environmentId={environmentId}
@@ -496,14 +504,16 @@ function McpServerRows({
     return section(
       <>
         {notice}
-        <SettingsRow
-          title={<T>No MCP servers</T>}
+        {/* Natron: says what a connector is for, instead of an empty row. */}
+        <PageEmptyState
+          className="py-10"
+          icon={<PlugIcon />}
+          title={<T>No connectors yet</T>}
           description={
-            canManage ? (
-              <T>Add one here, or from the servers your agents use below.</T>
-            ) : (
-              <T>No MCP servers configured on this environment.</T>
-            )
+            <T>
+              A connector is an MCP server. It gives agents tools from another system, such as
+              Grafana or Confluence, for everyone on this box or only for you.
+            </T>
           }
         />
       </>,
@@ -780,29 +790,15 @@ function McpGatewayServerRow({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const start = useAtomCommand(serverEnvironment.mcpGatewaySignInStart, { reportFailure: false });
-  const complete = useAtomCommand(serverEnvironment.mcpGatewaySignInComplete, {
-    reportFailure: false,
-  });
   const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
   const save = useAtomCommand(serverEnvironment.updateSettings);
   const [signingOut, setSigningOut] = useState(false);
   const projectId = project?.id;
   const input = { server: server.name, ...(projectId === undefined ? {} : { projectId }) };
-  const { begin, dialog } = useMcpSignInDialog({
-    server: server.name,
-    start: async () => {
-      const result = await start({ environmentId, input });
-      return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
-        : { ok: true, value: result.value.authorizationUrl };
-    },
-    complete: async (callbackUrl) => {
-      const result = await complete({ environmentId, input: { ...input, callbackUrl } });
-      return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
-        : { ok: true, value: result.value };
-    },
+  const { begin, dialog } = useConnectorSignIn(environmentId, {
+    name: server.name,
+    projectId,
+    config,
   });
   const leave = async () => {
     setSigningOut(true);
@@ -822,14 +818,20 @@ function McpGatewayServerRow({
   const offersSignIn = server.signIn === "signed-out" && server.unavailable === undefined;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the sign-in a save asked for starts once the environment reports the new server's status
   useEffect(() => {
-    if (!signInNext) return;
+    if (!signInNext || isRefreshing) return;
     onSignInNextHandled?.();
     if (offersSignIn && canManage) void begin();
-  }, [signInNext, offersSignIn, canManage, begin, onSignInNextHandled]);
+  }, [signInNext, isRefreshing, offersSignIn, canManage, begin, onSignInNextHandled]);
 
   const note = mcpServerNote(server, config);
   const noteBadge =
-    note === null ? null : <McpServerNoteBadge note={note} project={projectId !== undefined} />;
+    note === null ? null : (
+      <McpServerNoteBadge
+        note={note}
+        project={projectId !== undefined}
+        owned={config?.owner !== undefined}
+      />
+    );
   const turnedOff = server.unavailable === "turned-off";
 
   const signInControl =
@@ -962,8 +964,16 @@ function McpGatewayServerRow({
           className={cn(
             "col-start-1 row-start-2 min-w-0 @min-[42rem]/tools-table:col-start-2 @min-[42rem]/tools-table:row-start-1",
             note === null && "@min-[42rem]/tools-table:col-span-2",
+            "flex items-center gap-3",
           )}
         >
+          {project === undefined && config !== undefined ? (
+            <ConnectorAudience
+              environmentId={environmentId}
+              config={config}
+              signedIn={server.accounts?.signedIn}
+            />
+          ) : null}
           <ServerAddressText summary={server.summary} />
         </div>
 
@@ -992,13 +1002,16 @@ const NOTE_DOT_CLASSNAME: Readonly<Record<McpServerNoteTone, string>> = {
 function McpServerNoteBadge({
   note,
   project,
+  owned,
 }: {
   readonly note: McpServerNote;
   /** One of a project's own servers, which only that project's agents get. */
   readonly project: boolean;
+  /** One person's own server, which only their threads get. */
+  readonly owned: boolean;
 }) {
   const gt = useGT();
-  const { label, detail } = mcpServerNoteCopy(note, project, gt);
+  const { label, detail } = mcpServerNoteCopy(note, project, owned, gt);
   return (
     <SharedTooltipTrigger
       render={
@@ -1021,6 +1034,7 @@ function McpServerNoteBadge({
 function mcpServerNoteCopy(
   note: McpServerNote,
   project: boolean,
+  owned: boolean,
   gt: ReturnType<typeof useGT>,
 ): {
   readonly label: string;
@@ -1052,14 +1066,18 @@ function mcpServerNoteCopy(
         label: gt({ context: "MCP server authenticates via custom HTTP headers" })`Uses headers`,
         detail: project
           ? gt`Uses the headers set here. Every agent in this project gets it.`
-          : gt`Uses the headers set here. Every agent gets it.`,
+          : owned
+            ? gt`Uses the headers set here.`
+            : gt`Uses the headers set here. Every agent gets it.`,
       };
     case "no-sign-in":
       return {
         label: gt({ context: "MCP server needs no OAuth sign-in" })`No sign-in`,
         detail: project
           ? gt`Needs no sign-in. Every agent in this project gets it.`
-          : gt`Needs no sign-in. Every agent gets it.`,
+          : owned
+            ? gt`Needs no sign-in.`
+            : gt`Needs no sign-in. Every agent gets it.`,
       };
     case "local":
       return {
@@ -1260,14 +1278,8 @@ function AgentMcpServerRows({
   const unlisted =
     shown === "all" ? serversOff.filter((name) => isOff(name) && !found.has(name)) : [];
   if (servers.length === 0 && unlisted.length === 0) {
-    return section(
-      <SettingsRow
-        title={<T>No MCP servers found</T>}
-        description={
-          <T>None of Claude, Codex, Grok Build, Kiro, Antigravity or fx names one in its config.</T>
-        }
-      />,
-    );
+    // Natron: nothing found is nothing to show.
+    return null;
   }
   const filter =
     agents.length < 2 ? undefined : (

@@ -125,7 +125,12 @@ export function BoxesPage() {
                 description={gt`Add a box over SSH. Agents run there; this app is your window to it.`}
               />
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                className={cn(
+                  "grid grid-cols-1 gap-3",
+                  environments.length > 1 && "sm:grid-cols-2",
+                )}
+              >
                 {environments.map((environment) => (
                   <BoxCard
                     key={environment.environmentId}
@@ -173,23 +178,31 @@ function BoxCard(props: {
           aria-hidden
           className={cn("size-2 shrink-0 rounded-full", PHASE_DOT[environment.connection.phase])}
         />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{environment.label}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {connectionStatusTitle(environment.connection, m)}
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="truncate text-sm font-medium">{environment.label}</span>
+          {/* The green dot says it already where the name needs the room. */}
+          <span
+            className={cn("truncate text-xs text-muted-foreground", connected && "max-sm:sr-only")}
+          >
+            {connectionStatusTitle(environment.connection, m)}
+          </span>
         </span>
+        {connected ? <BoxActions environmentId={environmentId} /> : null}
       </div>
       {sample ? (
-        <div className="grid grid-cols-3 gap-2 px-3 py-2.5 text-xs">
+        <div className="grid gap-x-4 gap-y-2.5 px-3 py-3 text-xs sm:grid-cols-3">
           <Gauge
             label={gt`CPU`}
             value={
               sample.cpuUtilization === null ? "" : `${Math.round(sample.cpuUtilization * 100)}%`
             }
+            share={sample.cpuUtilization}
             warn={pressure?.cpu !== undefined && pressure.cpu !== "none"}
           />
           <Gauge
             label={gt`Memory`}
             value={`${formatBytes(sample.totalMemoryBytes - sample.availableMemoryBytes)} / ${formatBytes(sample.totalMemoryBytes)}`}
+            share={1 - sample.availableMemoryBytes / sample.totalMemoryBytes}
             warn={pressure?.memory !== undefined && pressure.memory !== "none"}
           />
           <Gauge
@@ -198,6 +211,11 @@ function BoxCard(props: {
               typeof sample.diskFreeBytes === "number"
                 ? gt`${{ free: formatBytes(sample.diskFreeBytes) }} free`
                 : ""
+            }
+            share={
+              typeof sample.diskFreeBytes === "number" && sample.diskTotalBytes
+                ? 1 - sample.diskFreeBytes / sample.diskTotalBytes
+                : null
             }
             warn={pressure?.disk !== undefined && pressure.disk !== "none"}
           />
@@ -220,7 +238,9 @@ function BoxCard(props: {
             ))}
           </span>
           <span className="min-w-0 flex-1 truncate">
-            {gt`${{ working: counts.working }} working, ${{ waiting: counts.needsPerson }} waiting for a person`}
+            {counts.working + counts.needsPerson === 0
+              ? gt`No agent is working`
+              : gt`${{ working: counts.working }} working, ${{ waiting: counts.needsPerson }} waiting for a person`}
           </span>
         </div>
       ) : null}
@@ -249,7 +269,6 @@ function BoxCard(props: {
           {gt`Settings`}
         </Link>
       </div>
-      {connected ? <BoxActions environmentId={environmentId} /> : null}
     </SettingsGroup>
   );
 }
@@ -286,16 +305,16 @@ function BoxActions({ environmentId }: Pick<EnvironmentPresentation, "environmen
   };
 
   return (
-    <div className="flex items-center gap-2 px-3 py-2.5">
-      <Button size="xs" variant="outline" onClick={startThread}>
-        {gt`New thread here`}
-      </Button>
+    <span className="flex shrink-0 items-center gap-1">
       {others.length > 0 ? (
         <Button size="xs" variant="ghost" onClick={showThreads}>
           {showsOnlyThis ? gt`Show threads of all boxes` : gt`Show its threads`}
         </Button>
       ) : null}
-    </div>
+      <Button size="xs" variant="outline" onClick={startThread}>
+        {gt`New thread here`}
+      </Button>
+    </span>
   );
 }
 
@@ -348,7 +367,7 @@ function UseByPerson(props: {
             <TableRow>
               <TableHead>{gt`Who`}</TableHead>
               <TableHead className="w-24">{gt`Threads`}</TableHead>
-              <TableHead>{gt`Mostly on`}</TableHead>
+              {labels.size > 1 ? <TableHead>{gt`Mostly on`}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -374,18 +393,20 @@ function UseByPerson(props: {
                 <TableCell>
                   <span className="tabular-nums">{person.total}</span>
                 </TableCell>
-                <TableCell>
-                  <span className="block truncate text-muted-foreground">
-                    {labels.get(busiestBox(person.byBox))}
-                  </span>
-                </TableCell>
+                {labels.size > 1 ? (
+                  <TableCell>
+                    <span className="block truncate text-muted-foreground">
+                      {labels.get(busiestBox(person.byBox))}
+                    </span>
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </SettingsGroup>
       <p className="px-3 text-xs text-muted-foreground">
-        {gt`Counts the threads this app has loaded. Older settled threads are not included.`}
+        {gt`Older settled threads are not counted.`}
       </p>
     </section>
   );
@@ -394,15 +415,37 @@ function UseByPerson(props: {
 const busiestBox = (byBox: ReadonlyMap<string, number>) =>
   [...byBox].reduce((best, entry) => (entry[1] > best[1] ? entry : best), ["", 0] as const)[0];
 
-function Gauge(props: { readonly label: string; readonly value: string; readonly warn: boolean }) {
+function Gauge(props: {
+  readonly label: string;
+  readonly value: string;
+  /** How full it is, 0 to 1; null when the box does not say. */
+  readonly share: number | null;
+  readonly warn: boolean;
+}) {
   return (
-    <span className="flex min-w-0 flex-col">
-      <span className="text-muted-foreground">{props.label}</span>
-      <span
-        className={cn("truncate font-medium tabular-nums", props.warn && "text-warning-foreground")}
-      >
-        {props.value}
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 items-baseline justify-between gap-2">
+        <span className="text-muted-foreground">{props.label}</span>
+        <span
+          className={cn(
+            "truncate font-medium tabular-nums",
+            props.warn && "text-warning-foreground",
+          )}
+        >
+          {props.value}
+        </span>
       </span>
+      {props.share === null ? null : (
+        <span aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">
+          <span
+            className={cn(
+              "block h-full rounded-full",
+              props.warn ? "bg-warning" : "bg-foreground/30",
+            )}
+            style={{ width: `${Math.round(props.share * 100)}%` }}
+          />
+        </span>
+      )}
     </span>
   );
 }

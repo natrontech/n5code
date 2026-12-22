@@ -1,10 +1,12 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import {
   HostedPairingRouteSurface,
   PairingPendingSurface,
   PairingRouteSurface,
 } from "../components/auth/PairingRouteSurface";
+import { peekPairingTokenFromUrl } from "../environments/primary";
 
 export const Route = createFileRoute("/pair")({
   beforeLoad: async ({ context }) => {
@@ -33,6 +35,16 @@ export const Route = createFileRoute("/pair")({
 function PairRouteView() {
   const router = useRouter();
   const { authGateState } = Route.useRouteContext();
+
+  // A pairing link pasted into this open page changes only the fragment, which loads nothing.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for the browser changing the fragment while the page is open
+  useEffect(() => {
+    const pairWithNewLink = () => {
+      if (peekPairingTokenFromUrl()) window.location.reload();
+    };
+    window.addEventListener("hashchange", pairWithNewLink);
+    return () => window.removeEventListener("hashchange", pairWithNewLink);
+  }, []);
 
   if (!authGateState) {
     return null;

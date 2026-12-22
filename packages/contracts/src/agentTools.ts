@@ -107,8 +107,35 @@ export type McpServerTransport = typeof McpServerTransport.Type;
 export const McpServerConfig = Schema.Struct({
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   transport: McpServerTransport,
+  /**
+   * Natron: the person it belongs to, by the name they paired with. Only threads they started get
+   * it; absent means every thread. It keeps threads apart, not people: all share one machine user.
+   */
+  owner: Schema.optionalKey(TrimmedNonEmptyString),
+  /**
+   * Natron: each person signs in with their own account, and a thread uses its starter's. Absent
+   * means one sign-in for every thread that gets it.
+   */
+  ownAccounts: Schema.optionalKey(Schema.Boolean),
 });
 export type McpServerConfig = typeof McpServerConfig.Type;
+
+/**
+ * Natron: a tool the team uses, as this machine's `connectors.json` lists it. Every client that may
+ * read the server's config sees it, so it holds no secrets.
+ */
+export const TeamConnector = Schema.Struct({
+  name: McpServerName,
+  brand: TrimmedNonEmptyString,
+  about: TrimmedNonEmptyString,
+  /** What adding it saves. Absent where it can't be added here. */
+  config: Schema.optionalKey(McpServerConfig),
+  /** Why it stays on people's own laptops. */
+  laptopOnly: Schema.optionalKey(TrimmedNonEmptyString),
+  /** What is missing before it can be added here. */
+  waitsFor: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type TeamConnector = typeof TeamConnector.Type;
 
 /**
  * One server in a project's overrides. With a transport it adds a server to
@@ -160,6 +187,8 @@ export type ThreadToolOverrides = typeof ThreadToolOverrides.Type;
 export interface ResolvedMcpServer {
   readonly name: McpServerName;
   readonly transport: McpServerTransport;
+  /** Natron: whose sign-in it uses, where each person has their own. */
+  readonly person?: string;
 }
 
 /** Variables as a provider needs them; a redacted value that never materialized is dropped. */

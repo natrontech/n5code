@@ -14,6 +14,9 @@ import {
   applyThreadToolOverrides,
   isSkillDisabled,
   isT3McpServer,
+  personOf,
+  reaches,
+  type ThreadStarter,
 } from "@t3tools/shared/agentTools";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 
@@ -21,21 +24,27 @@ import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpS
 
 /**
  * A thread's tools from secret-materialized settings: project overrides, then
- * the thread's own, disabled servers dropped. The fingerprint covers the full
+ * the thread's own, disabled servers and other people's dropped. The fingerprint covers the full
  * config (a rotated secret counts) and is only compared, never sent.
  */
 export function resolveAgentTools(
   settings: ServerSettings,
   projectId: ProjectId | null,
   threadOverrides?: ThreadToolOverrides,
+  starter?: ThreadStarter,
 ): McpProviderSessionTools {
   const effective = applyThreadToolOverrides(
     resolveProjectSettings(settings, projectId).settings,
     threadOverrides,
   );
+  const person = personOf(starter);
   const servers: ResolvedMcpServer[] = Object.entries(effective.mcpServers)
-    .filter(([, server]) => server.enabled)
-    .map(([name, server]) => ({ name, transport: server.transport }))
+    .filter(([, server]) => server.enabled && reaches(server, starter))
+    .map(([name, server]) => ({
+      name,
+      transport: server.transport,
+      ...(server.ownAccounts === true && person !== undefined ? { person } : {}),
+    }))
     .toSorted((left, right) => left.name.localeCompare(right.name));
   // A server T3 itself gives the agent has its own switch; the list only reaches the agent's own.
   const agentServersOff = settings.disabledAgentMcpServers.filter(
@@ -78,6 +87,7 @@ export function listAgentTools(input: {
   readonly providers: ReadonlyArray<ServerProvider>;
   /** The folder the thread's agents work in; its scanned skills replace the machine's, as in the composer. */
   readonly cwd?: string | undefined;
+  readonly starter?: ThreadStarter;
 }): AgentToolsList {
   const project = resolveProjectSettings(input.settings, input.projectId).settings;
   const effective = applyThreadToolOverrides(project, input.overrides);
@@ -86,6 +96,7 @@ export function listAgentTools(input: {
       ? undefined
       : input.settings.projectSettingsOverrides[input.projectId]?.mcpServers;
   const mcpServers = Object.entries(project.mcpServers)
+    .filter(([, server]) => reaches(server, input.starter))
     .map(([name, server]): AgentToolsMcpServer => {
       const own = projectEntries !== undefined && Object.hasOwn(projectEntries, name);
       return {

@@ -13,6 +13,7 @@ import { definition } from "../shared/definition.ts";
 import * as GitHubAgentEnvironment from "./gitHubAgentEnvironment.ts";
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
 import * as GitHubAppSignIn from "./GitHubAppSignIn.ts";
+import * as GitHubCredentials from "./GitHubCredentials.ts";
 import * as GitHubMediaFetch from "./gitHubMediaFetch.ts";
 import * as GitHubPullRequestApi from "./GitHubPullRequestApi.ts";
 import * as GitHubPullRequestProvider from "./GitHubPullRequestProvider.ts";
@@ -54,6 +55,7 @@ const makeSignIn = Effect.gen(function* () {
         Effect.map((account) => ({ account })),
       ),
     cancel: appSignIn.cancel,
+    forget: (yield* GitHubCredentials.GitHubCredentials).invalidate,
     access: appAccess.reach,
   } satisfies SourceControlSignIn;
 });

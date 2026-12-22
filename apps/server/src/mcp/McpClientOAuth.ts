@@ -58,6 +58,9 @@ const StoredToken = Schema.fromJsonString(
 type StoredToken = typeof StoredToken.Type;
 const decodeStored = Schema.decodeUnknownOption(StoredToken);
 const encodeStored = Schema.encodeEffect(StoredToken);
+const People = Schema.fromJsonString(Schema.Array(Schema.String));
+const decodePeople = Schema.decodeUnknownOption(People);
+const encodePeople = Schema.encodeEffect(People);
 const JsonObject = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 const decodeJsonObject = Schema.decodeUnknownOption(JsonObject);
 const encodeRegistration = Schema.encodeEffect(
@@ -69,6 +72,8 @@ interface Discovery {
   readonly authorizationEndpoint: string;
   readonly tokenEndpoint: string;
   readonly registrationEndpoint: string | undefined;
+  /** It accepts a client whose ID is the address of a document describing it. */
+  readonly clientMetadataDocuments: boolean;
   readonly scopes: ReadonlyArray<string>;
   readonly basicAuthOnly: boolean;
 }
@@ -84,6 +89,22 @@ interface PendingSignIn {
   readonly discovery: Discovery;
   readonly url: string;
 }
+
+/** Natron: where the browser returns after an approval; `McpSignInReturnHttp` answers there. */
+export const MCP_SIGN_IN_RETURN_PATH = "/oauth/mcp/callback";
+/**
+ * Natron: N5 Code as an OAuth client, for sign-in servers that let no client register itself.
+ * `natron/mcp-client.json` is the document served here; its redirects end in the path above.
+ */
+const CLIENT_METADATA_URL = "https://natrontech.github.io/n5code/mcp-client.json";
+
+/** Natron: a loopback origin the browser can return to; an ssh tunnel's local end is one. */
+const returnOriginOf = (text: string | undefined) => {
+  const url = text === undefined ? null : URL.parse(text);
+  return url?.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+    ? url.origin
+    : undefined;
+};
 
 const REFRESH_MARGIN_MS = 5 * 60_000;
 /** The background refresh waits at least this long, so a short-lived or unrefreshable token never spins. */
@@ -228,6 +249,7 @@ function discoveryFrom(
     // Like the token endpoint, wherever the issuer's verified metadata puts it: registration
     // sends no secret, and any secret it issues is the issuer's own.
     registrationEndpoint: endpoint(authServer?.registration_endpoint),
+    clientMetadataDocuments: authServer?.client_id_metadata_document_supported === true,
     scopes: Array.isArray(scopes)
       ? scopes.filter((scope): scope is string => typeof scope === "string")
       : [],
@@ -243,10 +265,20 @@ function discoveryFrom(
 export class McpClientOAuth extends Context.Service<
   McpClientOAuth,
   {
-    /** The page to approve on. Its redirect is a loopback address the user pastes back. */
+    /**
+     * The page to approve on. Its redirect is a loopback address the user pastes back, or with a
+     * loopback `returnOrigin` one the browser reaches itself, named in `returnsTo`.
+     */
     readonly start: (
       server: ResolvedMcpServer,
-    ) => Effect.Effect<{ readonly authorizationUrl: string }, McpClientOAuthError>;
+      returnOrigin?: string,
+    ) => Effect.Effect<
+      {
+        readonly authorizationUrl: string;
+        readonly returnsTo?: { readonly redirectUri: string; readonly state: string };
+      },
+      McpClientOAuthError
+    >;
     readonly complete: (
       server: ResolvedMcpServer,
       callbackUrl: string,
@@ -266,6 +298,12 @@ export class McpClientOAuth extends Context.Service<
     readonly holdsToken: (server: ResolvedMcpServer) => Effect.Effect<boolean>;
     /** Forgets T3's sign-in to the server, and any sign-in still waiting for its address. */
     readonly signOut: (server: ResolvedMcpServer) => Effect.Effect<void, McpClientOAuthError>;
+    /** Natron: who holds their own sign-in to the server. */
+    readonly people: (server: ResolvedMcpServer) => Effect.Effect<ReadonlyArray<string>>;
+    /** Natron: `signOut` for the shared sign-in and each person's own. */
+    readonly signOutEveryone: (
+      server: ResolvedMcpServer,
+    ) => Effect.Effect<void, McpClientOAuthError>;
   }
 >()("t3/mcp/McpClientOAuth") {}
 
@@ -293,11 +331,18 @@ const make = Effect.gen(function* () {
   const backgroundRefreshes = yield* FiberMap.make<string>();
 
   // Name and URL: two projects can give one name different servers, each with its own grant.
+  // Natron: and the person, where each has their own account.
   const keyOf = (server: ResolvedMcpServer) =>
     digest
       .digestHex(
         Digest.sha256,
-        new TextEncoder().encode(`${server.name}\u0000${urlOf(server) ?? ""}`),
+        new TextEncoder().encode(
+          [
+            server.name,
+            urlOf(server) ?? "",
+            ...(server.person === undefined ? [] : [server.person]),
+          ].join("\u0000"),
+        ),
       )
       .pipe(Effect.map((hex) => `mcp-client-oauth-${hex.slice(0, 32)}`));
   const urlOf = (server: ResolvedMcpServer) =>
@@ -393,6 +438,39 @@ const make = Effect.gen(function* () {
     return value;
   });
 
+  /**
+   * Natron: everyone who ever signed in to the server themselves. Written before their grant, so
+   * removing the server can find every grant; a name whose grant lapsed stays and is harmless.
+   */
+  const sharedOf = ({ name, transport }: ResolvedMcpServer): ResolvedMcpServer => ({
+    name,
+    transport,
+  });
+  const peopleKeyOf = (server: ResolvedMcpServer) =>
+    keyOf(sharedOf(server)).pipe(Effect.map((key) => `${key}-people`));
+  const readPeople = Effect.fn("McpClientOAuth.readPeople")(function* (server: ResolvedMcpServer) {
+    const stored = yield* store.get(yield* peopleKeyOf(server));
+    return Option.getOrElse(
+      Option.flatMap(stored, (value) => decodePeople(new TextDecoder().decode(value))),
+      (): ReadonlyArray<string> => [],
+    );
+  });
+  const rememberPerson = Effect.fn("McpClientOAuth.rememberPerson")(function* (
+    server: ResolvedMcpServer,
+    person: string,
+  ) {
+    const key = yield* peopleKeyOf(server);
+    yield* refreshLock.withLock(
+      key,
+      Effect.gen(function* () {
+        const people = yield* readPeople(server);
+        if (people.includes(person)) return;
+        const text = yield* encodePeople([...people, person].toSorted());
+        yield* store.set(key, new TextEncoder().encode(text));
+      }),
+    );
+  });
+
   const readStored = Effect.fn("McpClientOAuth.readStored")(function* (server: ResolvedMcpServer) {
     const key = yield* keyOf(server);
     const held = unsaved.get(key);
@@ -412,6 +490,7 @@ const make = Effect.gen(function* () {
     token: StoredToken,
   ) {
     const text = yield* encodeStored(token);
+    if (server.person !== undefined) yield* rememberPerson(server, server.person);
     yield* store.set(yield* keyOf(server), new TextEncoder().encode(text));
   });
   const forget = (server: ResolvedMcpServer) =>
@@ -481,7 +560,7 @@ const make = Effect.gen(function* () {
     redirectUri: string,
   ) {
     const body = yield* encodeRegistration({
-      client_name: "T3 Code",
+      client_name: "N5 Code",
       redirect_uris: [redirectUri],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
@@ -497,7 +576,10 @@ const make = Effect.gen(function* () {
     return { clientId, issuedClientSecret: stringOf(response.body?.client_secret) };
   });
 
-  const start = Effect.fn("McpClientOAuth.start")(function* (server: ResolvedMcpServer) {
+  const start = Effect.fn("McpClientOAuth.start")(function* (
+    server: ResolvedMcpServer,
+    returnOrigin?: string,
+  ) {
     const key = yield* keyOf(server);
     const signOutsAtStart = signOuts.get(key) ?? 0;
     const url = urlOf(server);
@@ -511,9 +593,11 @@ const make = Effect.gen(function* () {
     if (!tokenEndpointTrusted(server, discovery.issuer, discovery.tokenEndpoint)) {
       return yield* refuseTrust(server);
     }
-    // Nothing listens here: the user pastes back the address the browser was sent to.
+    // Without an origin to return to, nothing listens here: the user pastes back the address the
+    // browser was sent to.
     const port = yield* random.intBetween(20_000, 60_000);
-    const redirectUri = `http://127.0.0.1:${port}/callback`;
+    const returnsToOrigin = returnOriginOf(returnOrigin);
+    const redirectUri = `${returnsToOrigin ?? `http://127.0.0.1:${port}`}${MCP_SIGN_IN_RETURN_PATH}`;
     const registered =
       server.transport.type === "http" ? server.transport.oauth?.clientId : undefined;
     let client: { readonly clientId: string; readonly issuedClientSecret: string | undefined };
@@ -522,6 +606,8 @@ const make = Effect.gen(function* () {
       client = { clientId: registered, issuedClientSecret: undefined };
     } else if (discovery.registrationEndpoint !== undefined) {
       client = yield* register(server, discovery.registrationEndpoint, redirectUri);
+    } else if (discovery.clientMetadataDocuments) {
+      client = { clientId: CLIENT_METADATA_URL, issuedClientSecret: undefined };
     } else {
       return yield* fail(
         server,
@@ -564,7 +650,10 @@ const make = Effect.gen(function* () {
       discovery,
       url,
     });
-    return { authorizationUrl: authorization.toString() };
+    return {
+      authorizationUrl: authorization.toString(),
+      ...(returnsToOrigin === undefined ? {} : { returnsTo: { redirectUri, state } }),
+    };
   });
 
   const complete = Effect.fn("McpClientOAuth.complete")(function* (
@@ -853,7 +942,32 @@ const make = Effect.gen(function* () {
     );
   });
 
-  return McpClientOAuth.of({ start, complete, status, accessToken, holdsToken, signOut });
+  const people = Effect.fn("McpClientOAuth.people")(function* (server: ResolvedMcpServer) {
+    const known = yield* readPeople(server).pipe(Effect.orElseSucceed(() => []));
+    return yield* Effect.filter(known, (person) => holdsToken({ ...server, person }));
+  });
+
+  const signOutEveryone = Effect.fn("McpClientOAuth.signOutEveryone")(function* (
+    server: ResolvedMcpServer,
+  ) {
+    const failed = () => fail(server, `Couldn't sign everyone out of ${server.name}.`);
+    const known = yield* readPeople(server).pipe(Effect.mapError(failed));
+    yield* Effect.forEach(known, (person) => signOut({ ...server, person }), { discard: true });
+    yield* signOut(sharedOf(server));
+    // Last, so a failure above leaves the list for another try.
+    yield* store.remove(yield* peopleKeyOf(server)).pipe(Effect.mapError(failed));
+  });
+
+  return McpClientOAuth.of({
+    start,
+    complete,
+    status,
+    accessToken,
+    holdsToken,
+    signOut,
+    people,
+    signOutEveryone,
+  });
 });
 
 export const layer = Layer.effect(McpClientOAuth, make);

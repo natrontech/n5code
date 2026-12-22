@@ -5,6 +5,7 @@ import { useMessages } from "gt-react";
 import { Fragment, useDeferredValue, type RefCallback } from "react";
 
 import { cn } from "~/lib/utils";
+import { pullRequestOwner, type WorkOwners } from "../team/workOwners";
 import { Separator } from "../ui/separator";
 import {
   pullRequestEntryKey,
@@ -58,6 +59,7 @@ function PullRequestGroupHeader({
 
 export function PullRequestListGroups({
   groups,
+  owners,
   environmentLabels,
   query,
   selected,
@@ -72,6 +74,7 @@ export function PullRequestListGroups({
   onCloseSweepStart,
 }: {
   groups: ReadonlyArray<PullRequestGroup<EnvironmentPullRequestEntry>>;
+  owners: WorkOwners;
   /** Only when rows come from more than one server, so each says which. */
   environmentLabels: ReadonlyMap<EnvironmentId, string> | null;
   query: string;
@@ -116,6 +119,7 @@ export function PullRequestListGroups({
                     statsKey={entryKey}
                     statsRef={statsRef}
                     entry={entry}
+                    owner={pullRequestOwner(owners, entry)}
                     showProjectTitle
                     showProvider={showProvider}
                     {...(environmentLabel !== undefined ? { environmentLabel } : {})}

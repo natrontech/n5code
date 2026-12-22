@@ -35,6 +35,8 @@ import {
   reviewDecisionPresentation,
 } from "./pullRequestPresentation";
 import type { PullRequestGlyphIcon } from "./pullRequestIcons";
+import { OwnedAuthor } from "../team/WorkOwnerName";
+import type { WorkOwner } from "../team/workOwners";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const LABEL_SLOTS = [
@@ -174,6 +176,7 @@ export type PullRequestRowTarget = Pick<
 
 function PullRequestRowImpl({
   entry,
+  owner = null,
   selected,
   showProjectTitle,
   showProvider,
@@ -190,6 +193,8 @@ function PullRequestRowImpl({
   onCloseSweepStart,
 }: {
   entry: EnvironmentPullRequestEntry;
+  /** Natron: who asked for it, where a thread here opened it. */
+  owner?: WorkOwner | null;
   selected: boolean;
   showProjectTitle: boolean;
   showProvider: boolean;
@@ -329,11 +334,13 @@ function PullRequestRowImpl({
                   <Icon aria-label={providerName} className="size-3" />
                 </SharedTooltipTrigger>
               ) : null}
-              <PullRequestRowAuthor
-                actor={entry.author}
-                className="min-w-3.5 max-w-40"
-                labelClassName="sr-only @xs/pr-row-meta:not-sr-only @xs/pr-row-meta:truncate"
-              />
+              <OwnedAuthor owner={owner} login={entry.author?.login}>
+                <PullRequestRowAuthor
+                  actor={entry.author}
+                  className="min-w-3.5 max-w-40"
+                  labelClassName="sr-only @xs/pr-row-meta:not-sr-only @xs/pr-row-meta:truncate"
+                />
+              </OwnedAuthor>
               {showProjectTitle ? <span className="truncate">{entry.repository}</span> : null}
               {environmentLabel ? (
                 <span className="min-w-0 max-w-32 truncate">{environmentLabel}</span>

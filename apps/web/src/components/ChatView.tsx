@@ -360,6 +360,7 @@ import {
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
+import { DraftVisibility } from "./chat/DraftVisibility";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -4425,6 +4426,9 @@ export default function ChatView(props: ChatViewProps) {
                           activeProjectRef={activeProjectRef}
                           activeProjectTitle={activeProject?.title ?? null}
                         />
+                        {activeProjectRef ? (
+                          <DraftVisibility environmentId={activeProjectRef.environmentId} />
+                        ) : null}
                       </div>
                     </div>
                   ) : null}

@@ -4,7 +4,10 @@
 #
 #   natron/dev init    once per person: a checkout of your own on the box, installed
 #   natron/dev sync    put your working tree (committed or not) on the box; the dev server reloads
-#   natron/dev up      start your dev server on the box and tunnel it here; prints the pairing link
+#   natron/dev up      start your dev server on the box, tunnel it here and open it in your browser
+#                      (NATRON_BROWSER="Google Chrome" for another than the default;
+#                      NATRON_CONNECTORS=<file> shows your team's connectors.json on Connectors);
+#                      then every save reaches the box and the page reloads, until Ctrl-C
 #   natron/dev check   sync, then on the box: format, regenerate the i18n catalogs, run T3's
 #                      checks for everything the fork changes; formatted and generated files come back
 #   natron/dev down    stop your dev server
@@ -27,15 +30,16 @@ STOP="tree() { for c in \$(pgrep -P \$1); do tree \$c; done; echo \$1; }
   for _ in \$(seq 20); do [ -n \"\$ids\" ] && ps -p \$ids >/dev/null || break; sleep 0.5; done
   rm -f ~/.t3-dev/$NAME/dev.pid"
 cd "$(git rev-parse --show-toplevel)"
-on_box() { ssh "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
+# One connection for every call: a new one per call costs seconds on each save.
+export GIT_SSH_COMMAND="ssh -o ControlMaster=auto -o ControlPersist=10m -o ControlPath=~/.ssh/nd-%C"
+on_box() { $GIT_SSH_COMMAND "$BOX" "export PATH=\$HOME/.local/bin:/opt/homebrew/bin:\$PATH; cd $DIR && $1"; }
 
-# The working tree as a commit on HEAD, untracked files included, index untouched.
-snapshot() {
-  local idx tree
+# The working tree as a git tree, untracked files included, index untouched.
+worktree() {
+  local idx
   idx=$(mktemp); cp "$(git rev-parse --git-path index)" "$idx"
   GIT_INDEX_FILE=$idx git add -A
-  tree=$(GIT_INDEX_FILE=$idx git write-tree); rm -f "$idx"
-  git commit-tree "$tree" -p HEAD -m "natron/dev snapshot"
+  GIT_INDEX_FILE=$idx git write-tree; rm -f "$idx"
 }
 
 # A checkout on the box: upstream's history from GitHub, so a push sends only ours.
@@ -44,11 +48,53 @@ clone() {
     git -C $1 config receive.denyCurrentBranch ignore"
 }
 
+# Chained with &&: live() calls it where set -e does not apply.
 sync() {
-  snap=$(snapshot)
-  git push -qf "$BOX:$DIR" "$snap:refs/heads/natron-dev"
-  on_box "git checkout -qf --detach natron-dev && git clean -fdq"
-  echo "box at $(git rev-parse --short "$snap") ($DIR)"
+  tree=$(worktree) &&
+    snap=$(git commit-tree "$tree" -p HEAD -m "natron/dev snapshot") &&
+    git push -qf "$BOX:$DIR" "$snap:refs/heads/natron-dev" &&
+    on_box "git checkout -qf --detach natron-dev && git clean -fdq" &&
+    echo "$(date +%T) box at $(git rev-parse --short "$snap") ($DIR)"
+}
+
+# Starts your dev server on the box and prints the link that signs a browser in.
+start() {
+  on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
+    # Bundled: a few files instead of 1500, each of which would cross the VPN.
+    # NATRON_PERSON names whoever opens the link, as an ssh key does on a real box.
+    # Vite keeps every rebuild in memory: node's default heap runs out after a few saves.
+    NODE_OPTIONS=--max-old-space-size=12288 NATRON_PERSON=$NAME T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
+      nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
+    echo \$! > ~/.t3-dev/$NAME/dev.pid
+    for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
+    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log >&2; exit 1; }
+    grep -o 'http[^ ]*/pair#token=.*' ~/.t3-dev/$NAME/dev.log | tail -1"
+}
+
+tunnel() {
+  pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  ssh -fN -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
+}
+
+# A lost VPN takes the tunnel down, and a server out of memory ends.
+# Browsers stay signed in: the data folder keeps their sessions.
+answers() { curl -s -o /dev/null -m 8 "http://localhost:$WEB/"; }
+revive() {
+  answers || answers || { tunnel && answers; } && return
+  # A box out of reach is not a dead server; the next round tries again.
+  on_box "grep -E 'rror|exited' ~/.t3-dev/$NAME/dev.log | tail -15" >&2 || return 0
+  echo "$(date +%T) the dev server died (its last errors are above), starting it again"
+  start >/dev/null && echo "$(date +%T) the dev server is back"
+}
+
+# Sync whenever the working tree differs from what the box has; a lost VPN is retried.
+live() {
+  local synced=$tree checked=$SECONDS
+  while sleep 1; do
+    [ $((SECONDS - checked)) -lt 15 ] || { revive || true; checked=$SECONDS; }
+    [ "$(worktree)" = "$synced" ] && continue
+    if sync; then synced=$tree; else echo "sync failed, trying again" >&2; sleep 4; fi
+  done
 }
 
 case ${1:-} in
@@ -60,20 +106,23 @@ init)
 sync) sync ;;
 up)
   sync
-  on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
-    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET \
-      nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
-    echo \$! > ~/.t3-dev/$NAME/dev.pid
-    for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
-    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log; exit 1; }
-    grep -o 'pairingUrl: .*' ~/.t3-dev/$NAME/dev.log | tail -1"
-  pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
-  ssh -fN -L "$WEB:127.0.0.1:$WEB" "$BOX"
-  echo "open http://localhost:$WEB (pair with the link above, once per browser)"
+  if [ -n "${NATRON_CONNECTORS:-}" ]; then
+    on_box "mkdir -p ~/.t3-dev/$NAME && cat > ~/.t3-dev/$NAME/connectors.json" < "$NATRON_CONNECTORS"
+  fi
+  # A server that died says why in its log, which the start below replaces.
+  on_box "[ ! -f ~/.t3-dev/$NAME/dev.pid ] || curl -s -o /dev/null -m 5 http://127.0.0.1:$WEB/ || tail -25 ~/.t3-dev/$NAME/dev.log" >&2
+  link=$(start)
+  tunnel
+  # The link signs one browser in, once. Always localhost: a session belongs to one address.
+  link=${link/127.0.0.1/localhost}
+  echo "$link"
+  open ${NATRON_BROWSER:+-a "$NATRON_BROWSER"} "$link" || echo "open the link above in your browser"
+  echo "live: every save goes to the box; Ctrl-C ends that, natron/dev down stops the server"
+  live
   ;;
 down)
   on_box "$STOP; echo stopped"
-  pkill -f "ssh -fN -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
   ;;
 check)
   sync
@@ -95,5 +144,5 @@ check)
   # catalogs in the diff before committing.
   exit $rc
   ;;
-*) sed -n '2,13p' "$0"; exit 2 ;;
+*) sed -n '2,16p' "$0"; exit 2 ;;
 esac

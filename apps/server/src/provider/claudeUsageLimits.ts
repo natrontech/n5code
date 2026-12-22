@@ -17,6 +17,8 @@ import {
   makeUsageLimits,
 } from "@t3tools/provider-core/server/usageLimits";
 
+const SETUP_TOKEN_NOTICE =
+  "Claude is signed in with a long-lived token, which cannot read the plan's limits.";
 const SESSION_MINS = 5 * 60;
 const WEEK_MINS = 7 * 24 * 60;
 
@@ -172,13 +174,17 @@ export function claudeRateLimitEventToUpdate(
 export function claudeUsageResponseToLimits(input: {
   readonly response: Pick<SDKControlGetUsageResponse, "rate_limits_available" | "rate_limits">;
   readonly checkedAt: string;
+  /** Natron: signed in with `claude setup-token`, which may run Claude but not read its limits. */
+  readonly setupToken?: boolean;
 }): { readonly limits: ServerProviderUsageLimits; readonly names: ClaudeScopedLimitNames } {
   const { response, checkedAt } = input;
   if (!response.rate_limits_available || !response.rate_limits) {
     return {
       limits: makeUnavailableUsageLimits({
         checkedAt,
-        reason: response.rate_limits_available ? "probeFailed" : "unsupported",
+        // "probeFailed" keeps the windows a running turn streams.
+        reason: input.setupToken || response.rate_limits_available ? "probeFailed" : "unsupported",
+        ...(input.setupToken ? { message: SETUP_TOKEN_NOTICE } : {}),
       }),
       names: { overageIncluded: undefined },
     };

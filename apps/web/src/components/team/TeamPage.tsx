@@ -1,33 +1,31 @@
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type { AuthAccessSnapshot, AuthClientSession } from "@t3tools/contracts";
-import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
-import { part, plural, T, useGT, useMessages, Var } from "gt-react";
+import * as DateTime from "effect/DateTime";
+import { T, useGT, useMessages } from "gt-react";
 import { CalendarClockIcon, ServerIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { pressureCauses, useBoxTrouble } from "~/components/boxes/boxTrouble";
-import { resolveThreadStatusPresentation } from "~/components/sidebar/SidebarThreadRow";
+import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { PersonMark } from "~/components/team/PersonMark";
+import { ThreadLine } from "~/components/team/ThreadLine";
+import type { Person } from "~/components/team/teamPeople";
+import { useTeamPeople } from "~/components/team/useTeamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
-import { Badge } from "~/components/ui/badge";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { isElectron } from "~/env";
-import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import {
-  clientName,
   NEEDS_PERSON,
   threadKey,
   threadSchedule,
@@ -36,60 +34,52 @@ import {
   WORKING,
 } from "~/state/n5";
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
 interface ActiveThread {
   readonly thread: EnvironmentThreadShell;
   readonly status: ThreadListStatus;
   /** Who started it: a person's label, or a scheduled task's title. */
   readonly by: string;
-  readonly schedule: boolean;
 }
 
-interface WeekProject {
-  readonly title: string;
-  readonly threads: number;
-  readonly working: number;
-  readonly people: ReadonlySet<string>;
-}
-
-/** Who is connected and who works on what, across every environment this client knows. */
+/** Who works on what, across every environment this client knows. */
 export function TeamPage() {
   const gt = useGT();
   const m = useMessages();
   const boxTrouble = useBoxTrouble();
   const { environments } = useEnvironments();
   const access = useAccessSnapshots();
-  const labelById = new Map(
-    environments.map((environment) => [environment.environmentId, environment.label]),
-  );
   const threads = useQuietThreadShells();
   const projects = useProjects();
   const scheduleByThread = useScheduleByThread();
-  const active: ActiveThread[] = threads.flatMap((thread) => {
-    const status = resolveThreadListStatus(thread);
-    if (!WORKING.has(status) && !NEEDS_PERSON.has(status)) return [];
-    const schedule = threadSchedule(thread, scheduleByThread);
-    return [
-      {
-        thread,
-        status,
-        by: schedule ?? thread.createdByClient?.label ?? "",
-        schedule: schedule !== null,
-      },
-    ];
-  });
-  const needsPerson = active.filter((entry) => NEEDS_PERSON.has(entry.status));
-  const working = active.filter((entry) => WORKING.has(entry.status));
-  const byStarter = new Map<string, ActiveThread[]>();
-  for (const entry of working) {
-    const key = `${entry.schedule ? "schedule" : "person"}\n${entry.by}`;
-    byStarter.set(key, [...(byStarter.get(key) ?? []), entry]);
-  }
-  const starters = [...byStarter.values()].flatMap((entries) =>
-    entries[0] === undefined ? [] : [{ first: entries[0], entries }],
+  const projectTitles = new Map(
+    projects.map((project) => [
+      threadKey(project.environmentId, project.id),
+      project.isScratch ? gt`No project` : project.title,
+    ]),
   );
-  const weekProjects = projectsThisWeek(threads, projects, gt`No project`);
+  const labelById = new Map(
+    environments.map((environment) => [environment.environmentId, environment.label]),
+  );
+  // Where a thread runs: its project, and its box once there is more than one.
+  const placeOf = (thread: EnvironmentThreadShell) =>
+    [
+      projectTitles.get(threadKey(thread.environmentId, thread.projectId)),
+      labelById.size > 1 ? labelById.get(thread.environmentId) : undefined,
+    ]
+      .filter((part) => part)
+      .join(" · ");
+
+  const needsPerson: ActiveThread[] = [];
+  const schedules: ActiveThread[] = [];
+  for (const thread of threads) {
+    if (thread.deletedAt !== null) continue;
+    const status = resolveThreadListStatus(thread);
+    const schedule = threadSchedule(thread, scheduleByThread);
+    const entry = { thread, status, by: schedule ?? thread.createdByClient?.label ?? "" };
+    if (NEEDS_PERSON.has(status)) needsPerson.push(entry);
+    if (schedule !== null && WORKING.has(status)) schedules.push(entry);
+  }
+  const people = useTeamPeople();
 
   return (
     <SidebarInset
@@ -113,10 +103,10 @@ export function TeamPage() {
                 <SettingsGroup>
                   {needsPerson.map((entry) => (
                     <ThreadLine
-                      key={`${entry.thread.environmentId}:${entry.thread.id}`}
-                      entry={entry}
-                      environmentLabel={labelById.get(entry.thread.environmentId) ?? null}
-                      showPerson
+                      key={threadKey(entry.thread.environmentId, entry.thread.id)}
+                      thread={entry.thread}
+                      place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
+                      mark={<PersonMark label={entry.by} />}
                     />
                   ))}
                   {boxTrouble.map(({ environment, pressure }) => (
@@ -144,83 +134,46 @@ export function TeamPage() {
               </TeamSection>
             ) : null}
 
-            <TeamSection title={gt`Working now`}>
-              {working.length === 0 ? (
-                <p className="px-3 text-sm text-muted-foreground">
-                  <T>No agent is working right now.</T>
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {starters.map(({ first, entries }) => (
-                    <SettingsGroup key={`${first.schedule}:${first.by}`}>
-                      <div className="flex items-center gap-2 px-3 py-2.5">
-                        {first.schedule ? <ScheduleMark /> : <PersonMark label={first.by} />}
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {first.by === "" ? gt`No person recorded` : first.by}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{entries.length}</span>
-                      </div>
-                      {entries.map((entry) => (
-                        <ThreadLine
-                          key={`${entry.thread.environmentId}:${entry.thread.id}`}
-                          entry={entry}
-                          environmentLabel={labelById.get(entry.thread.environmentId) ?? null}
-                        />
-                      ))}
-                    </SettingsGroup>
-                  ))}
-                </div>
-              )}
-              <p className="px-3 text-xs text-muted-foreground">
-                {gt`A thread shows the person or scheduled task that started it. Agents and older threads show neither.`}
-              </p>
-            </TeamSection>
-
-            <TeamSection title={gt`Connected now`}>
-              {access.length === 0 ? (
-                <p className="px-3 text-sm text-muted-foreground">
-                  <T>No environment is connected.</T>
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {access.map((entry) => (
-                    <EnvironmentPeople
-                      key={entry.environmentId}
-                      label={labelById.get(entry.environmentId) ?? ""}
-                      snapshot={entry.snapshot}
-                      failed={entry.failed}
+            <TeamSection title={gt({ context: "team page section: everyone on the team" })`People`}>
+              {people.length > 0 ? (
+                <SettingsGroup>
+                  {people.map((person) => (
+                    <PersonRow
+                      key={person.name}
+                      person={person}
+                      showBoxes={labelById.size > 1}
+                      placeOf={placeOf}
                     />
                   ))}
-                </div>
+                </SettingsGroup>
+              ) : (
+                <p className="px-3 text-sm text-muted-foreground">
+                  {access.some((entry) => entry.snapshot === null && !entry.failed) ? (
+                    <T>Loading</T>
+                  ) : (
+                    <T>No environment is connected.</T>
+                  )}
+                </p>
+              )}
+              {access.map((entry) =>
+                entry.failed ? (
+                  <p key={entry.environmentId} className="px-3 text-xs text-muted-foreground">
+                    {gt`This client may not see who is connected to ${{ box: labelById.get(entry.environmentId) ?? "" }}.`}
+                  </p>
+                ) : null,
               )}
             </TeamSection>
 
-            {weekProjects.length > 0 ? (
-              <TeamSection title={gt`Projects this week`}>
+            {schedules.length > 0 ? (
+              <TeamSection title={gt`Schedules running now`}>
                 <SettingsGroup>
-                  {weekProjects.map((project) => (
-                    <div key={project.title} className="flex items-center gap-3 px-3 py-2.5">
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-sm">{project.title}</span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {gt`${plural(
-                            { count: project.threads },
-                            {
-                              one: part`${{ count: project.threads }} thread`,
-                              other: part`${{ count: project.threads }} threads`,
-                            },
-                          )}`}
-                          {project.working > 0
-                            ? ` · ${gt`${{ count: project.working }} working`}`
-                            : null}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 -space-x-1.5">
-                        {[...project.people].slice(0, 5).map((person) => (
-                          <PersonMark key={person} label={person} className="ring-2 ring-card" />
-                        ))}
-                      </span>
-                    </div>
+                  {schedules.map((entry) => (
+                    <ThreadLine
+                      key={threadKey(entry.thread.environmentId, entry.thread.id)}
+                      thread={entry.thread}
+                      place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
+                      mark={<ScheduleMark />}
+                    />
                   ))}
                 </SettingsGroup>
               </TeamSection>
@@ -252,149 +205,57 @@ function ScheduleMark() {
   );
 }
 
-function clientMetadata(session: AuthClientSession) {
-  // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
-  return session.client;
-}
-
-function deviceText(session: AuthClientSession): string {
-  const { browser, os, deviceType } = clientMetadata(session);
-  const parts = [browser, os].filter(
-    (part): part is string => typeof part === "string" && part.length > 0,
-  );
-  return parts.length > 0 ? parts.join(" · ") : deviceType;
-}
-
-function EnvironmentPeople(props: {
-  readonly label: string;
-  readonly snapshot: AuthAccessSnapshot | null;
-  readonly failed: boolean;
+/** One person: whether they are there, on what device, and what they work on or did last. */
+function PersonRow(props: {
+  readonly person: Person<EnvironmentThreadShell>;
+  readonly showBoxes: boolean;
+  readonly placeOf: (thread: EnvironmentThreadShell) => string;
 }) {
   const gt = useGT();
-  const { snapshot } = props;
-  const sessions = snapshot?.clientSessions.filter((session) => session.connected) ?? [];
-  const offline = (snapshot?.clientSessions.length ?? 0) - sessions.length;
+  const { person } = props;
+  const where = [
+    ...person.devices.filter((device) => device !== person.name),
+    ...(props.showBoxes ? person.boxes : []),
+  ];
+  const threads = person.now.length > 0 ? person.now : person.latest ? [person.latest] : [];
   return (
-    <SettingsGroup>
-      <div className="flex items-center gap-2 px-3 py-2.5">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{props.label}</span>
-        {snapshot !== null && offline > 0 ? (
-          <span className="text-xs text-muted-foreground">
-            {gt`${{ count: offline }} paired, offline`}
+    <div className="py-1">
+      <div className="flex items-center gap-3 px-3 py-1.5">
+        <span className="relative">
+          <PersonMark label={person.name} />
+          {person.online ? (
+            <span
+              aria-hidden
+              className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-card"
+            />
+          ) : null}
+        </span>
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="truncate text-sm font-medium">
+            {person.name === "" ? gt`No person recorded` : person.name}
           </span>
-        ) : null}
+          {person.you ? (
+            <span className="shrink-0 text-xs text-muted-foreground">
+              <T>You</T>
+            </span>
+          ) : null}
+          <span className="truncate text-xs text-muted-foreground">{where.join(" · ")}</span>
+        </span>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          {person.online ? (
+            <T>Online</T>
+          ) : person.seenAt > 0 ? (
+            <RelativeTimeLabel timestamp={DateTime.formatIso(DateTime.makeUnsafe(person.seenAt))} />
+          ) : null}
+        </span>
       </div>
-      {props.failed ? (
-        <p className="px-3 py-2.5 text-sm text-muted-foreground">
-          <T>This client may not see who else is connected here.</T>
-        </p>
-      ) : snapshot === null ? (
-        <p className="px-3 py-2.5 text-sm text-muted-foreground">
-          <T>Loading</T>
-        </p>
-      ) : (
-        sessions.map((session) => {
-          const name = clientName(session);
-          return (
-            <div key={session.sessionId} className="flex items-center gap-2 px-3 py-2">
-              <PersonMark label={name} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm">{name || gt`Unnamed client`}</span>
-                {clientMetadata(session).label ? (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {deviceText(session)}
-                  </span>
-                ) : null}
-              </span>
-              {session.current ? (
-                <Badge size="sm" variant="secondary">
-                  <T>You</T>
-                </Badge>
-              ) : null}
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
-            </div>
-          );
-        })
-      )}
-    </SettingsGroup>
+      {threads.map((thread) => (
+        <ThreadLine
+          key={threadKey(thread.environmentId, thread.id)}
+          thread={thread}
+          place={props.placeOf(thread)}
+        />
+      ))}
+    </div>
   );
-}
-
-function ThreadLine(props: {
-  readonly entry: ActiveThread;
-  readonly environmentLabel: string | null;
-  readonly showPerson?: boolean;
-}) {
-  const gt = useGT();
-  const { thread, status } = props.entry;
-  const presentation = resolveThreadStatusPresentation(gt, {
-    status,
-    goal: thread.goal?.status === "active",
-    woke: false,
-    unread: false,
-  });
-  const person = props.entry.by;
-  return (
-    <Link
-      to="/$environmentId/$threadId"
-      params={{ environmentId: thread.environmentId, threadId: thread.id }}
-      className="flex items-center gap-3 px-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    >
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm">{thread.title}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {props.showPerson && person ? (
-            <T>
-              <Var>{person}</Var> on <Var>{props.environmentLabel ?? ""}</Var>
-            </T>
-          ) : (
-            props.environmentLabel
-          )}
-        </span>
-      </span>
-      {presentation ? (
-        <span className={cn("shrink-0 text-xs font-medium", presentation.className)}>
-          {presentation.label}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-/** Projects with threads active in the last seven days, busiest first. */
-function projectsThisWeek(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  projects: ReturnType<typeof useProjects>,
-  scratchTitle: string,
-): WeekProject[] {
-  const since = Date.now() - WEEK_MS;
-  const titles = new Map(
-    projects.map((project) => [
-      threadKey(project.environmentId, project.id),
-      project.isScratch ? scratchTitle : project.title,
-    ]),
-  );
-  const byTitle = new Map<string, WeekProject>();
-  for (const thread of threads) {
-    const at = resolveThreadActivityTimestamp(thread);
-    if (thread.deletedAt !== null || at === null || Date.parse(at) < since) continue;
-    const title = titles.get(threadKey(thread.environmentId, thread.projectId)) ?? scratchTitle;
-    const entry = byTitle.get(title) ?? {
-      title,
-      threads: 0,
-      working: 0,
-      people: new Set<string>(),
-    };
-    const person =
-      scheduledTaskIdOfOrigin(thread.createdByClient) === null
-        ? thread.createdByClient?.label
-        : undefined;
-    byTitle.set(title, {
-      title,
-      threads: entry.threads + 1,
-      working: entry.working + (WORKING.has(resolveThreadListStatus(thread)) ? 1 : 0),
-      people: person ? new Set([...entry.people, person]) : entry.people,
-    });
-  }
-  return [...byTitle.values()].sort((left, right) => right.threads - left.threads);
 }

@@ -119,6 +119,7 @@ import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
+import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
 import { ScheduleLastRuns } from "~/components/schedules/ScheduleLastRuns";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -388,15 +389,17 @@ function Field({
   label,
   hint,
   htmlFor,
+  hidden,
   children,
 }: {
   label: string;
   hint?: string;
   htmlFor?: string;
+  hidden?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5" hidden={hidden}>
       <Label className="flex items-baseline justify-between" htmlFor={htmlFor}>
         <span>{label}</span>
         {hint ? (
@@ -1029,11 +1032,22 @@ function ScheduledTaskRow({
   };
   return (
     <SettingsRow
-      title={<span dir={textDirection(task.title)}>{task.title}</span>}
-      description={<span className="line-clamp-2">{task.prompt}</span>}
-      status={
-        <div className="flex flex-wrap items-center gap-2">
-          <span>
+      title={
+        <button
+          type="button"
+          dir={textDirection(task.title)}
+          disabled={busy || !canOperate}
+          onClick={onEdit}
+          className="cursor-pointer rounded-sm text-start outline-none enabled:hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          {task.title}
+        </button>
+      }
+      // Natron: when it runs comes first, what it does second.
+      status={<span className="line-clamp-1">{task.prompt}</span>}
+      description={
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-foreground/80">
             {scheduleLabel(
               task.schedule,
               timestampFormat,
@@ -1059,7 +1073,7 @@ function ScheduledTaskRow({
           </span>
           {runStatus === "queued" ? (
             <Badge variant="outline">{gt({ context: "scheduled task run status" })`Queued`}</Badge>
-          ) : runStatus !== "never" ? (
+          ) : runStatus !== "never" && runStatus !== "succeeded" ? (
             <Badge variant={statusVariant(runStatus)}>
               {messages(RUN_STATUS_LABELS[runStatus])}
             </Badge>
@@ -1069,7 +1083,7 @@ function ScheduledTaskRow({
           ) : null}
           <ScheduleLastRuns environmentId={environmentId} taskId={task.id} />
           {task.lastRunError ? <span className="text-destructive">{task.lastRunError}</span> : null}
-        </div>
+        </span>
       }
       control={
         <div className="flex items-center gap-2">
@@ -1958,7 +1972,12 @@ function ScheduledTaskEditorForm({
               <T>Reconnect this environment before saving.</T>
             </p>
           ) : null}
-          <Field label={gt`Runs on`} htmlFor="scheduled-task-environment">
+          <Field
+            label={gt`Runs on`}
+            htmlFor="scheduled-task-environment"
+            // Natron: nothing to choose with one box.
+            hidden={connectedEnvironments.every((entry) => entry.environmentId === environmentId)}
+          >
             <Select
               value={environmentId}
               disabled={task !== null || saving}
@@ -2043,6 +2062,20 @@ function ScheduledTaskEditorForm({
                 setDraft((current) => ({ ...current, title: event.target.value }))
               }
             />
+          </Field>
+
+          <Field label={gt`Prompt`} htmlFor="scheduled-task-prompt">
+            <Textarea
+              id="scheduled-task-prompt"
+              className="max-h-64 overflow-y-auto"
+              placeholder={gt`What should the agent do each time this runs?`}
+              dir={markdownProseDirection(draft.prompt)}
+              value={draft.prompt}
+              onChange={(event) =>
+                setDraft((current) => ({ ...current, prompt: event.target.value }))
+              }
+            />
+            {draft.threadId ? null : <ScheduleConnectorHint environmentId={environmentId} />}
           </Field>
 
           <ScheduledTaskDestination
@@ -2197,19 +2230,6 @@ function ScheduledTaskEditorForm({
               />
             </Field>
           ) : null}
-
-          <Field label={gt`Prompt`} htmlFor="scheduled-task-prompt">
-            <Textarea
-              id="scheduled-task-prompt"
-              className="max-h-64 overflow-y-auto"
-              placeholder={gt`What should the agent do each time this runs?`}
-              dir={markdownProseDirection(draft.prompt)}
-              value={draft.prompt}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, prompt: event.target.value }))
-              }
-            />
-          </Field>
 
           <Field label={gt`Model`}>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -2625,7 +2645,8 @@ function ScheduledTaskEditorForm({
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-4">
+          {/* Natron: a new schedule starts on; the list has the switch. */}
+          <div className="flex items-center justify-between gap-4" hidden={task === null}>
             <div className="min-w-0 space-y-1">
               <Label htmlFor="scheduled-task-enabled">
                 <T>Enabled</T>

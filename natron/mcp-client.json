@@ -1,0 +1,9 @@
+{
+  "client_id": "https://natrontech.github.io/n5code/mcp-client.json",
+  "client_name": "N5 Code",
+  "client_uri": "https://github.com/natrontech/n5code",
+  "redirect_uris": ["http://localhost/oauth/mcp/callback", "http://127.0.0.1/oauth/mcp/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}

@@ -123,6 +123,16 @@ describe("claudeUsageResponseToLimits", () => {
       monthlyWindow,
     ]);
   });
+
+  it("does not call a long-lived token's account one without limits", () => {
+    const { limits } = claudeUsageResponseToLimits({
+      checkedAt,
+      setupToken: true,
+      response: { rate_limits_available: false, rate_limits: null },
+    });
+    expect(limits.unavailable?.reason).toBe("probeFailed");
+    expect(limits.unavailable?.message).toContain("long-lived token");
+  });
 });
 
 describe("claudeRateLimitEventToUpdate", () => {

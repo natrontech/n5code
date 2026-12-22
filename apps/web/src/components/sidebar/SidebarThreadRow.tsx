@@ -63,7 +63,6 @@ import {
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
-  UserIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -102,6 +101,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { PersonMark } from "../team/PersonMark";
 import {
   AlarmClockFilledIcon,
   CircleAlertFilledIcon,
@@ -1720,12 +1720,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
           >
             {scheduledTaskIdOfOrigin(thread.createdByClient) === null ? (
-              <UserIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
+              <PersonMark label={startedByLabel} className="size-4 text-2xs" />
             ) : (
               <CalendarClockIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
             )}
             <span className="min-w-0 truncate" dir={textDirection(startedByLabel)}>
-              {startedByLabel}
+              {/* A schedule's thread often carries its name already. */}
+              {startedByLabel === thread.title ? gt`Scheduled` : startedByLabel}
             </span>
           </span>
         );

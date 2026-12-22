@@ -14,8 +14,10 @@ import { isOwnOrigin, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOr
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
+import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";
+import { useQuietThreadShells } from "./entities";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
 import { serverEnvironment } from "./server";
@@ -127,8 +129,36 @@ const ownNameAtom = Atom.family((environmentId: EnvironmentId) =>
 
 const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
 
+const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get): boolean | null => {
+    const event = AsyncResult.getOrElse(
+      get(authEnvironment.accessChanges({ environmentId, input: null })),
+      () => null,
+    );
+    if (event?.type !== "snapshot") return null;
+    return event.payload.clientSessions.some(
+      // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+      (session) => Boolean(session.client.label),
+    );
+  }).pipe(Atom.withLabel(`web-n5-shared:${environmentId}`)),
+);
+
+/** Whether others work on an environment: someone paired with it by name. Null while unknown. */
+export const useIsShared = (environmentId: EnvironmentId) =>
+  useAtomValue(sharedAtom(environmentId));
+
+/** The name this person paired with on an environment, or null for a browser without one. */
+export const useOwnName = (environmentId: EnvironmentId) =>
+  useAtomValue(ownNameAtom(environmentId));
+
+/** The name this person paired with on a box, or null where every signed-in account is theirs. */
+export function useBoxName(): string | null {
+  const ids = useConnectedEnvironmentIds();
+  return useAtomValue(ownNamesAtom(environmentIdsKey(ids))).find((name) => name !== null) ?? null;
+}
+
 /** Tells this person's threads from others', on whichever device they started them. */
-export function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
+function useIsOwnThread(): (thread: EnvironmentThreadShell) => boolean {
   const { environments } = useEnvironments();
   const sessionIds = useOwnSessionIds(environments.map((environment) => environment.environmentId));
   const connectedIds = useConnectedEnvironmentIds();
@@ -184,18 +214,51 @@ export function threadSchedule(
   );
 }
 
+/** Whose pull requests and issues are whose, from the threads behind them. */
+export function useWorkOwners(): WorkOwners {
+  const threads = useQuietThreadShells();
+  const isOwn = useIsOwnThread();
+  return collectWorkOwners(threads, (thread) => {
+    const origin = thread.createdByClient;
+    // Threads agents or older versions started carry none.
+    if (!origin?.label) return null;
+    if (scheduledTaskIdOfOrigin(origin) !== null) return { label: origin.label, kind: "schedule" };
+    return { label: origin.label, kind: isOwn(thread) ? "me" : "person" };
+  });
+}
+
 interface ThreadCounts {
   readonly needsPerson: number;
   readonly working: number;
   readonly failed: number;
 }
 
-const SidebarThreadOwner = Schema.Literals(["everyone", "mine", "scheduled"]);
-const DEFAULT_THREAD_OWNER: typeof SidebarThreadOwner.Type = "everyone";
-
-/** Whose threads the sidebar lists. */
+/** Whose threads the sidebar lists: "everyone", "mine", "scheduled" or a `personOwner`. */
 export const useSidebarThreadOwner = () =>
-  useLocalStorage("t3code.sidebarThreadOwner", DEFAULT_THREAD_OWNER, SidebarThreadOwner);
+  useLocalStorage("t3code.sidebarThreadOwner", "everyone", Schema.String);
+
+const PERSON_PREFIX = "person:";
+
+export const personOwner = (name: string) => `${PERSON_PREFIX}${name}`;
+
+/** The name in a `personOwner`, or null for the other choices. */
+export const ownerPerson = (owner: string) =>
+  owner.startsWith(PERSON_PREFIX) ? owner.slice(PERSON_PREFIX.length) : null;
+
+/** Tells the threads of the chosen owner. */
+export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell) => boolean {
+  const isOwn = useIsOwnThread();
+  const byThread = useScheduleByThread();
+  const person = ownerPerson(owner);
+  return (thread) => {
+    if (owner === "mine") return isOwn(thread);
+    if (owner === "scheduled") return threadSchedule(thread, byThread) !== null;
+    return (
+      person === null ||
+      (thread.createdByClient?.label === person && threadSchedule(thread, byThread) === null)
+    );
+  };
+}
 
 /** Live threads by what they need, for the sidebar's page counts. */
 export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): ThreadCounts {
