@@ -8,7 +8,7 @@ import { useGT } from "gt-react";
 import { CalendarClockIcon, PlugIcon, UsersIcon } from "lucide-react";
 
 import { PersonMark } from "~/components/team/PersonMark";
-import { useQuietThreadShell } from "~/state/entities";
+import { useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
 import { useIsShared, useOtherStarter, useOwnName } from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
@@ -27,9 +27,9 @@ export function ThreadDetailsSharing(props: {
 }) {
   const gt = useGT();
   const { environmentId, threadId } = props;
-  const thread = useQuietThreadShell(
-    threadId === null ? null : scopeThreadRef(environmentId, threadId),
-  );
+  const threadRef = threadId === null ? null : scopeThreadRef(environmentId, threadId);
+  const thread = useQuietThreadShell(threadRef);
+  const toolOverrides = useQuietThreadProjection(threadRef)?.projection.thread.toolOverrides;
   const environment = useEnvironment(environmentId);
   const sessionId = useEnvironmentSessionId(environmentId);
   const ownName = useOwnName(environmentId);
@@ -38,7 +38,7 @@ export function ThreadDetailsSharing(props: {
   const origin =
     threadId === null && sessionId !== null
       ? { sessionId, label: ownName ?? "" }
-      : thread?.createdByClient;
+      : (thread?.createdByClient ?? undefined);
   const settings = environment?.serverConfig?.settings;
   const connectors =
     settings === undefined
@@ -46,7 +46,7 @@ export function ThreadDetailsSharing(props: {
       : Object.entries(
           applyThreadToolOverrides(
             resolveProjectSettings(settings, props.projectId).settings,
-            thread?.toolOverrides,
+            toolOverrides,
           ).mcpServers,
         ).flatMap(([name, server]) => (server.enabled && reaches(server, origin) ? [name] : []));
   const names = connectors.toSorted((left, right) => left.localeCompare(right)).join(", ");
