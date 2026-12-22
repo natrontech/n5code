@@ -200,8 +200,21 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
     steps:
+      # GitHub keeps one waiting run per concurrency group, so this retry has replaced any
+      # newer push that waited behind the old run. Once main moved on, release main instead.
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh run rerun "${{ inputs.retry_run_id }}" --failed
+          RETRY_RUN_ID: ${{ inputs.retry_run_id }}
+        run: |
+          set -euo pipefail
+          built=$(gh run view "$RETRY_RUN_ID" --json headSha --jq .headSha)
+          latest=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [[ "$built" == "$latest" ]]; then
+            gh run rerun "$RETRY_RUN_ID" --failed
+          else
+            echo "main moved from $built to $latest, so this releases main."
+            gh workflow run n5-release.yml --ref main
+          fi
