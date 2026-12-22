@@ -116,14 +116,8 @@ export const make = Effect.gen(function* () {
           orElse: () =>
             FiberMap.remove(running, keyOf(input)).pipe(
               Effect.andThen(
-                Effect.suspend(() =>
-                  Effect.fail(
-                    failure(
-                      input,
-                      "failed",
-                      lastLine(said.text) || `${input.host} did not answer.`,
-                    ),
-                  ),
+                Effect.failSync(() =>
+                  failure(input, "failed", lastLine(said.text) || `${input.host} did not answer.`),
                 ),
               ),
             ),

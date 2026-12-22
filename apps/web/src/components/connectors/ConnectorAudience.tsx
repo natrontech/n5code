@@ -169,7 +169,7 @@ export function ScheduleConnectorHint(props: { readonly environmentId: Environme
   const gt = useGT();
   const ownName = useOwnName(props.environmentId);
   const environment = useEnvironment(props.environmentId);
-  const names = Object.entries(environment?.serverConfig?.settings.mcpServers ?? {})
+  const names = Object.entries(environment?.serverConfig?.settings?.mcpServers ?? {})
     .filter(
       ([, server]) =>
         server.enabled &&

@@ -25,7 +25,7 @@ const cli = (options: {
 }) =>
   ChildProcessSpawner.make((command) => {
     const { command: name, args } = command as ChildProcess.StandardCommand;
-    options.runs.push([name, ...args]);
+    options.runs.push([name, ...args.map(String)]);
     const all = Stream.make(GH).pipe(
       Stream.concat(
         Stream.fromEffect(Deferred.await(options.approved).pipe(Effect.as(options.after))),

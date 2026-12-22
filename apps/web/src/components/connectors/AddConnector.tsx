@@ -93,13 +93,13 @@ export function AddConnector(props: {
                 <li key={connector.name} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
                   <ConnectorMark connector={connector} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{connector.label}</p>
+                    <p className="truncate text-sm font-medium">{connector.brand}</p>
                     <p className="truncate text-xs text-muted-foreground">{m(connector.about)}</p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
-                    aria-label={gt`Connect ${{ connector: connector.label }}`}
+                    aria-label={gt`Connect ${{ connector: connector.brand }}`}
                     onClick={() => {
                       setChosen(connector);
                       setPicked("own-accounts");
@@ -120,9 +120,9 @@ export function AddConnector(props: {
           {chosen === null ? null : (
             <>
               <DialogHeader>
-                <DialogTitle>{gt`Connect ${{ connector: chosen.label }}`}</DialogTitle>
+                <DialogTitle>{gt`Connect ${{ connector: chosen.brand }}`}</DialogTitle>
                 <DialogDescription>
-                  {gt`Agents get tools for ${{ connector: chosen.label }}. You sign in there next.`}
+                  {gt`Agents get tools for ${{ connector: chosen.brand }}. You sign in there next.`}
                 </DialogDescription>
               </DialogHeader>
               <DialogPanel>
@@ -171,7 +171,7 @@ function ConnectorMark({ connector }: { readonly connector: KnownConnector }) {
       className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-background text-sm font-semibold"
     >
       {connector.icon === undefined ? (
-        connector.label.charAt(0)
+        connector.brand.charAt(0)
       ) : (
         <svg viewBox="0 0 24 24" fill="currentColor" className="size-4.5">
           <path d={connector.icon} />

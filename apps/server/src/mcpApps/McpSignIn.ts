@@ -878,11 +878,11 @@ const make = Effect.gen(function* () {
     if (!server) return yield* fail(name, `Couldn't resolve ${name}.`);
     // Natron: leaving signs one person out of their own account; removing the server, everyone.
     const mine = projectId == null && current.mcpServers[name]?.ownAccounts === true && person;
-    yield* (
+    const signedOut =
       removingFrom === undefined
         ? oauth.value.signOut(mine ? { ...server, person: mine } : server)
-        : oauth.value.signOutEveryone(server)
-    ).pipe(Effect.mapError((error) => fail(input.server, error.detail)));
+        : oauth.value.signOutEveryone(server);
+    yield* signedOut.pipe(Effect.mapError((error) => fail(input.server, error.detail)));
     // Open relays end, so each routed agent's next call finds no sign-in and asks for one.
     if (Option.isSome(gateway)) yield* gateway.value.serverChanged(input.server);
   });

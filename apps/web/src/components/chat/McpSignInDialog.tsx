@@ -34,7 +34,8 @@ interface McpSignInPage {
 
 /** A step's outcome, or why it failed. */
 export type McpSignInStep<A> =
-  { readonly ok: true; readonly value: A } | { readonly ok: false; readonly message: string };
+  | { readonly ok: true; readonly value: A }
+  | { readonly ok: false; readonly message: string };
 
 type SignIn =
   | { readonly phase: "starting" }

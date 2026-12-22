@@ -15,7 +15,7 @@ const ENTITIES: Readonly<Record<string, string>> = {
 };
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ENTITIES[character]!);
 
-export function renderMcpSignInReturn({ server, problem }: McpSignIn.McpSignInReturn): string {
+function renderMcpSignInReturn({ server, problem }: McpSignIn.McpSignInReturn): string {
   const signedIn = server !== undefined && problem === undefined;
   const title = signedIn
     ? `Signed in to ${server}`
