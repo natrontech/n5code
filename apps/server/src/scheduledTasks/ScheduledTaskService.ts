@@ -40,7 +40,7 @@ import * as Effect from "effect/Effect";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
+import { SCHEDULE_SKIPPED, scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Exit from "effect/Exit";
 import * as FiberMap from "effect/FiberMap";
@@ -1283,7 +1283,8 @@ export const layer = Layer.effect(
         Effect.asVoid,
       );
 
-    // Passed: exit 0. Skipped: any other exit. A string: the command could not finish.
+    // Passed: exit 0. Skipped: any other exit, with the first line it printed (Natron).
+    // Any other string: the command could not finish.
     const checkGate = Effect.fn("ScheduledTaskService.checkGate")(function* (
       task: ScheduledTask,
       script: string,
@@ -1339,7 +1340,9 @@ export const layer = Layer.effect(
       );
       if (Result.isFailure(result)) return `Gate script could not run: ${result.failure.message}`;
       if (result.success.timedOut) return `Gate script timed out after ${GATE_TIMEOUT}.`;
-      return result.success.code === 0 ? "passed" : "skipped";
+      if (result.success.code === 0) return "passed";
+      const note = result.success.stdout.trim().split("\n", 1)[0]?.trim().slice(0, 200);
+      return note ? `${SCHEDULE_SKIPPED}${note}` : "skipped";
     });
 
     const runTask = Effect.fn("ScheduledTaskService.runTask")(function* (
@@ -1466,8 +1469,12 @@ export const layer = Layer.effect(
           }
         }
         // Run now and webhook deliveries are explicit requests, so only timed runs check first.
-        if (trigger === "scheduled" && active.gateScript !== undefined) {
-          const gate = yield* checkGate(active, active.gateScript);
+        // Natron: NATRON_SCHEDULE_GATE is the box's own check, such as its plan limit, before each task's.
+        const boxGate = (yield* HostProcess.Environment).NATRON_SCHEDULE_GATE?.trim() || undefined;
+        const gates = trigger === "scheduled" ? [boxGate, active.gateScript] : [];
+        for (const script of gates) {
+          if (script === undefined) continue;
+          const gate = yield* checkGate(active, script);
           if (gate !== "passed") {
             yield* rescheduleMissedRun(
               active,
@@ -1481,7 +1488,7 @@ export const layer = Layer.effect(
         }
         // A pause or edit while the checks above awaited wins; the next poll reads the saved task.
         if (
-          (checksQueuedRun || (trigger === "scheduled" && active.gateScript !== undefined)) &&
+          (checksQueuedRun || gates.some((script) => script !== undefined)) &&
           (yield* findTask(active.id))?.updatedAt !== active.updatedAt
         ) {
           return { task: active, threadId: null, dispatchFailed: false };
@@ -1761,7 +1768,12 @@ export const layer = Layer.effect(
             ${
               runError === undefined
                 ? sql``
-                : sql`, last_run_status = CASE
+                : runError.startsWith(SCHEDULE_SKIPPED)
+                  ? // Natron: a note, not a failure. It never hides why an earlier run failed.
+                    sql`, last_run_error = CASE
+                      WHEN last_run_error IS NULL OR last_run_error LIKE ${`${SCHEDULE_SKIPPED}%`}
+                      THEN ${runError} ELSE last_run_error END`
+                  : sql`, last_run_status = CASE
                     WHEN last_run_status IS ${task.lastRunStatus} AND last_run_error IS ${task.lastRunError}
                     THEN 'failed' ELSE last_run_status END,
                   last_run_error = CASE
