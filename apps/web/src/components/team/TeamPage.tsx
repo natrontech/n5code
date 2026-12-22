@@ -150,7 +150,7 @@ export function TeamPage() {
                   <T>No agent is working right now.</T>
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {starters.map(({ first, entries }) => (
                     <SettingsGroup key={`${first.schedule}:${first.by}`}>
                       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -182,7 +182,7 @@ export function TeamPage() {
                   <T>No environment is connected.</T>
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {access.map((entry) => (
                     <EnvironmentPeople
                       key={entry.environmentId}

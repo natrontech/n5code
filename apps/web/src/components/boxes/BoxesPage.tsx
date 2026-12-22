@@ -125,7 +125,7 @@ export function BoxesPage() {
                 description={gt`Add a box over SSH. Agents run there; this app is your window to it.`}
               />
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {environments.map((environment) => (
                   <BoxCard
                     key={environment.environmentId}
