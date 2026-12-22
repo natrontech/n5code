@@ -204,11 +204,7 @@ function PersonRow(props: {
         </span>
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
           <span className="truncate text-sm font-medium">
-            {person.name !== ""
-              ? person.name
-              : person.online
-                ? gt`Devices without a name`
-                : gt`No person recorded`}
+            {person.name || gt`Devices without a name`}
           </span>
           {person.you && own !== gt`You` ? (
             <span className="shrink-0 text-xs text-muted-foreground">

@@ -387,7 +387,7 @@ function UseByPerson(props: {
                     <span className="truncate">
                       {person.schedules
                         ? gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`
-                        : person.name || gt`Unnamed client`}
+                        : person.name || gt`Devices without a name`}
                     </span>
                   </span>
                 </TableCell>

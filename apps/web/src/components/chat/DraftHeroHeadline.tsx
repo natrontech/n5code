@@ -11,7 +11,7 @@ import {
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
-import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
+import { ChevronDownIcon, FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 
@@ -433,6 +433,8 @@ function DraftHeroProjectPicker({
           }
         >
           <DraftProjectName value={triggerLabel} singleLine />
+          {/* Natron: New comes straight here, so the project has to look like a choice. */}
+          <ChevronDownIcon aria-hidden className="size-[0.6em] shrink-0 text-muted-foreground" />
         </TooltipTrigger>
         {resolvedProjectTitle && !isScratchDraft ? (
           <TooltipPopup side="top" dir={textDirection(resolvedProjectTitle)}>

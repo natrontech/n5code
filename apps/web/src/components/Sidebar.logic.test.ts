@@ -1072,8 +1072,8 @@ describe("groupSidebarThreadsByProject", () => {
 });
 
 describe("shouldCreateNewThreadInCurrentProject", () => {
-  it("opens the picker when several projects are open, or only archived ones exist", () => {
-    expect(shouldCreateNewThreadInCurrentProject(false, 2, 3)).toBe(false);
+  it("opens the picker only when a filter hides projects, or all are archived", () => {
+    expect(shouldCreateNewThreadInCurrentProject(false, 2, 3)).toBe(true);
     expect(shouldCreateNewThreadInCurrentProject(false, 0, 2)).toBe(false);
     expect(shouldCreateNewThreadInCurrentProject(false, 1, 3)).toBe(true);
     expect(shouldCreateNewThreadInCurrentProject(false, 0, 0)).toBe(true);

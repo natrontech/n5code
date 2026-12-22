@@ -21210,7 +21210,6 @@
   "8af68a233214eadb": "Started by",
   "849b59f73d13ba2a": "When",
   "58a56cb3f0905132": "Show more",
-  "957a53d685155524": "Unnamed client",
   "a9e4ed350517a80e": "Agent",
   "7f8ecb2b743acf52": "Team",
   "9b5bce65d53a1bd8": "No environment is connected.",
@@ -23008,5 +23007,6 @@
   "9b8ffb629b9ec8da": "Nothing waits for you. Threads that need an answer or finish show up here.",
   "48e730f776fa58d4": "New",
   "a5c510be6394cee8": "All threads",
-  "3505776aeddd9e42": "Your threads"
+  "3505776aeddd9e42": "Your threads",
+  "68a7eea3f4fa86d0": "Device without a name"
 }

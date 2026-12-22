@@ -407,7 +407,7 @@ function startedBy(gt: Gt, { thread, schedule, starter }: Run) {
   if (client) {
     return {
       mark: <PersonMark label={starter} />,
-      text: starter || client.label || gt`Unnamed client`,
+      text: starter || client.label || gt`Device without a name`,
       muted: false,
     };
   }
