@@ -5,6 +5,7 @@ import { UsersIcon } from "lucide-react";
 import { PersonMark } from "~/components/team/PersonMark";
 import { Label } from "~/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
+import { useEnvironment } from "~/state/environments";
 import { useOwnName } from "~/state/n5";
 
 /** Natron: whose threads get a connector, chosen where it is added or edited. */
@@ -76,5 +77,22 @@ export function ConnectorAudience(props: {
           ? gt`Only you`
           : gt`Only ${{ person: owner }}`}
     </span>
+  );
+}
+
+/** Names this person's own connectors a schedule's threads won't have, before it runs without them. */
+export function ScheduleConnectorHint(props: { readonly environmentId: EnvironmentId }) {
+  const gt = useGT();
+  const ownName = useOwnName(props.environmentId);
+  const environment = useEnvironment(props.environmentId);
+  if (ownName === null) return null;
+  const names = Object.entries(environment?.serverConfig?.settings.mcpServers ?? {})
+    .filter(([, server]) => server.enabled && server.owner === ownName)
+    .map(([name]) => name);
+  if (names.length === 0) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {gt`Runs don't get your own connectors: ${{ names: names.join(", ") }}. Set one to Everyone to use it here.`}
+    </p>
   );
 }

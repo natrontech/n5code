@@ -25480,22 +25480,37 @@
   "af4c8d786e76f11e": "Only you",
   "c38c45391f9eaa78": "Every thread and every schedule on this box gets it, and acts as the account you sign in with.",
   "978f7f2b28e6a558": "Only threads you start get it. Other people's threads and schedules don't.",
-  "dacb4e2b972f3f8c": ["Only threads ", ["person"], " starts get it. Other people's threads and schedules don't."],
+  "dacb4e2b972f3f8c": [
+    "Only threads ",
+    ["person"],
+    " starts get it. Other people's threads and schedules don't."
+  ],
   "fec688d367048787": "Code and issues",
   "37c90e1332a5acfe": "Everyone's threads use these accounts. Pull requests and issues still show who asked for the work.",
-  "9a27cd5ca80e0516": ["Signed in as ", {"i": 1, "v": "v"}],
-  "afd47d704a4f6abe": ["Not signed in. Run", " ", {"t": "code", "i": 1, "c": [{"i": 2, "v": "v"}, " auth login"]}, " ", "in a terminal on this box."],
+  "9a27cd5ca80e0516": ["Signed in as ", { "i": 1, "v": "v" }],
+  "afd47d704a4f6abe": [
+    "Not signed in. Run",
+    " ",
+    { "t": "code", "i": 1, "c": [{ "i": 2, "v": "v" }, " auth login"] },
+    " ",
+    "in a terminal on this box."
+  ],
   "ed95399415e91886": "Not signed in on this box.",
   "9f90d63bcad3e2a7": "Manage",
   "ea42ccc7a14d154b": "It gives agents tools from another system.",
   "08025bf64b88dce5": "A connector is an MCP server. It gives agents tools from another system, such as Grafana or Confluence, for everyone on this box or only for you.",
   "cf51f13ef66c406b": "Uses the headers set here.",
   "e6f640d6288992ad": "Needs no sign-in.",
-  "727b21473c7fce21": [{"i": 1, "v": "v"}, " ", "with ", {"i": 2, "v": "v"}],
-  "8c3da916096245b0": [{"i": 1, "v": "v"}, " ", "is on it"],
+  "727b21473c7fce21": [{ "i": 1, "v": "v" }, " ", "with ", { "i": 2, "v": "v" }],
+  "8c3da916096245b0": [{ "i": 1, "v": "v" }, " ", "is on it"],
   "27f50021603c498c": ["Assigned to ", ["person"]],
   "c35cf8be83adc989": "Opened by agents",
   "1863f9b72da87f14": "Mentioning agents",
   "ff6429d208736dd7": "Open connectors",
-  "b3f75fa14fd20bb9": ["Everyone on ", ["box"], " can see this thread"]
+  "b3f75fa14fd20bb9": ["Everyone on ", ["box"], " can see this thread"],
+  "7816071afd6d2f67": [
+    "Runs don't get your own connectors: ",
+    ["names"],
+    ". Set one to Everyone to use it here."
+  ]
 }

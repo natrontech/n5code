@@ -40,6 +40,7 @@ const entry = (number: number, login = "natron-agent") =>
     host: "gitlab.com",
     projectId: "project-1",
     repository: "natrontech/web",
+    number,
     title: `Change ${number}`,
     url: `https://gitlab.com/natrontech/web/-/merge_requests/${number}`,
     author: { login, name: null, avatarUrl: null },

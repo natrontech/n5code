@@ -1,18 +1,22 @@
-import type { EnvironmentId, SourceControlProviderDiscoveryItem } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  type SourceControlProviderDiscoveryItem,
+  SourceControlProviderKind,
+} from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { Link } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import { T, useGT, useMessages, Var } from "gt-react";
 
+import { sourceControlHostIcon } from "~/components/CommandPaletteAddProject";
 import { SettingsRow, SettingsSection } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
-import { sourceControlIcon } from "~/sourceControlPresentation";
 import { useEnvironmentQuery } from "~/state/query";
 import { sourceControlEnvironment } from "~/state/sourceControl";
 
 /** The hosts Natron works with; any other shows once the box is signed in to it. */
-const ALWAYS_SHOWN: ReadonlySet<string> = new Set(["gitlab", "github"]);
+const ALWAYS_SHOWN = ["github", "gitlab"].map((kind) => SourceControlProviderKind.make(kind));
 
 /**
  * Natron: the GitLab and GitHub accounts a box works as. Everyone's threads share them, so this
@@ -31,9 +35,16 @@ export function CodeHostAccounts(props: { readonly environmentId: EnvironmentId 
     },
     { key: `code-hosts:${props.environmentId}`, intervalMs: null },
   );
-  const hosts = (discovery.data?.sourceControlProviders ?? [])
-    .filter((item) => ALWAYS_SHOWN.has(item.kind) || item.auth.status === "authenticated")
-    .toSorted((left, right) => left.label.localeCompare(right.label));
+  // The box asks each host's tool who is signed in, which takes seconds. The rows are there already.
+  const hosts =
+    discovery.data === null && discovery.error === null
+      ? ALWAYS_SHOWN.map((kind) => ({ kind, item: null }))
+      : (discovery.data?.sourceControlProviders ?? [])
+          .filter(
+            (item) => ALWAYS_SHOWN.includes(item.kind) || item.auth.status === "authenticated",
+          )
+          .map((item) => ({ kind: item.kind, item }))
+          .toSorted((left, right) => left.item.label.localeCompare(right.item.label));
   if (hosts.length === 0) return null;
   return (
     <SettingsSection
@@ -46,10 +57,27 @@ export function CodeHostAccounts(props: { readonly environmentId: EnvironmentId 
         </T>
       }
     >
-      {hosts.map((item) => (
-        <CodeHostRow key={item.kind} environmentId={props.environmentId} item={item} />
-      ))}
+      {hosts.map(({ kind, item }) =>
+        item === null ? (
+          <SettingsRow
+            key={kind}
+            title={<HostName kind={kind} label={sourceControlClients.get(kind).label} />}
+            description={<T>Checking…</T>}
+          />
+        ) : (
+          <CodeHostRow key={kind} environmentId={props.environmentId} item={item} />
+        ),
+      )}
     </SettingsSection>
+  );
+}
+
+function HostName(props: { readonly kind: SourceControlProviderKind; readonly label: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      {sourceControlHostIcon(sourceControlClients.get(props.kind), "size-4 shrink-0")}
+      {props.label}
+    </span>
   );
 }
 
@@ -58,18 +86,12 @@ function CodeHostRow(props: {
   readonly item: SourceControlProviderDiscoveryItem;
 }) {
   const { item } = props;
-  const Icon = sourceControlIcon(sourceControlClients.get(item.kind));
   const signedIn = item.auth.status === "authenticated";
   const account = Option.getOrNull(item.auth.account);
   const host = Option.getOrNull(item.auth.host);
   return (
     <SettingsRow
-      title={
-        <span className="inline-flex items-center gap-2">
-          <Icon aria-hidden className="size-4 shrink-0" />
-          {item.label}
-        </span>
-      }
+      title={<HostName kind={item.kind} label={item.label} />}
       description={
         signedIn ? (
           <span className="inline-flex items-center gap-1.5">

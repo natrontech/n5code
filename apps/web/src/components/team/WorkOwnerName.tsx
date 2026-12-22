@@ -6,7 +6,7 @@ import { PersonMark } from "./PersonMark";
 import type { WorkOwner } from "./workOwners";
 
 /** Natron: the person or schedule something belongs to. */
-export function WorkOwnerName({ label, kind }: WorkOwner) {
+function WorkOwnerName({ label, kind }: WorkOwner) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1 text-foreground">
       {kind === "schedule" ? (

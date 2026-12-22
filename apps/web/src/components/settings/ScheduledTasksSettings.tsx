@@ -119,6 +119,7 @@ import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
+import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
 import { ScheduleLastRuns } from "~/components/schedules/ScheduleLastRuns";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
@@ -2074,6 +2075,7 @@ function ScheduledTaskEditorForm({
                 setDraft((current) => ({ ...current, prompt: event.target.value }))
               }
             />
+            {draft.threadId ? null : <ScheduleConnectorHint environmentId={environmentId} />}
           </Field>
 
           <ScheduledTaskDestination
