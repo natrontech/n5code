@@ -517,14 +517,13 @@ function LimitRow({
     : accounts > 1
       ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
       : gt`${{ label: window.label }}: ${{ left }}% left`;
-  const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
+  const amount = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
   return (
     <UsageRow
       label={name ? `${window.label} · ${chip ? accountInitials(chip) : name}` : window.label}
       fill={displayed}
       tone={tone}
-      value={showUsed ? `${displayed}%` : ariaValue}
-      ariaValue={ariaValue}
+      value={amount}
       description={details}
       tooltip={
         <>

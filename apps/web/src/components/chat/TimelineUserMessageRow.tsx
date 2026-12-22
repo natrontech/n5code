@@ -1156,7 +1156,7 @@ function UserTimelineRow({
           <T>Sent by T3 Code</T>
         </p>
       ) : null}
-      {otherSender !== undefined && userMessage.attribution !== "t3code" ? (
+      {otherSender !== undefined && userMessage.attribution !== "t3code" && !folded ? (
         <p
           aria-hidden
           className="me-1 text-2xs text-muted-foreground/70"

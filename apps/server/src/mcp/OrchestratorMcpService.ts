@@ -1,6 +1,7 @@
 import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
 
 import {
+  clientOriginFields,
   CommandId,
   ProviderDriverKind,
   type RunId,
@@ -3493,6 +3494,7 @@ const make = Effect.gen(function* () {
               type: "delegated_task.request",
               createdBy: "agent",
               creationSource: "mcp",
+              ...clientOriginFields(parent.thread),
               commandId,
               parentThreadId: scope.thread.threadId,
               parentRunId: parentRun.id,
@@ -3863,6 +3865,7 @@ const make = Effect.gen(function* () {
                   type: "thread.create",
                   createdBy: "agent",
                   creationSource: "mcp",
+                  ...clientOriginFields(parent.thread),
                   commandId,
                   threadId,
                   projectId: parent.thread.projectId,

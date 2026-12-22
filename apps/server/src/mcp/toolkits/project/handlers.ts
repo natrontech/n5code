@@ -1,4 +1,5 @@
 import {
+  clientOriginFields,
   CommandId,
   type EnvironmentId,
   GitRefName,
@@ -666,6 +667,8 @@ const launchesThread = McpToolAccess.startsThreads(
             }),
         createdBy: "agent",
         creationSource: "mcp",
+        // Natron: what an agent starts belongs to whoever started the agent.
+        ...(caller === undefined ? {} : clientOriginFields(caller)),
         ...(linkOrigin === undefined ? {} : { linkOrigin }),
         // Kept only alongside linkOrigin: thread.create drops it otherwise.
         ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),

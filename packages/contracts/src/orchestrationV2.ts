@@ -118,8 +118,9 @@ export type OrchestrationV2ThreadHistoryOrigin = typeof OrchestrationV2ThreadHis
 
 /**
  * The client connection that created this: its auth session and label, as the server saw it.
- * Lets people who share one environment see who started a thread or sent a message. Unset for
- * agents, the server and older records. A label names a paired device, not a verified person.
+ * Lets people who share one environment see who started a thread or sent a message. A thread an
+ * agent starts takes its own thread's. Unset for outside MCP clients, the server and older
+ * records. A label names a paired device, not a verified person.
  */
 export const OrchestrationV2ClientOrigin = Schema.Struct({
   sessionId: TrimmedNonEmptyString,

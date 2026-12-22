@@ -3176,10 +3176,12 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           const orchestrator = yield* Orchestrator.OrchestratorV2;
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
           const settings = yield* ServerSettings.ServerSettingsService;
+          const createdByClient = { sessionId: "session:ada", label: "ada" };
           yield* orchestrator.dispatch({
             type: "thread.create",
             createdBy: "user",
             creationSource: "web",
+            createdByClient,
             commandId: CommandId.make("parent:create"),
             threadId: parentThreadId,
             projectId,
@@ -3225,6 +3227,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           const before = yield* orchestrator.getThreadProjection(child.threadId);
           assert.deepEqual(before.runs[0]?.modelSelection, selection);
           assert.equal(before.messages.length, 1);
+          assert.deepEqual(before.thread.createdByClient, createdByClient);
           const empty = yield* service.createThreads(scope, {
             ...request,
             clientRequestId: "empty",

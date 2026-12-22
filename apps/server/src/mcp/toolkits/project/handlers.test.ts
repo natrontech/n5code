@@ -517,11 +517,12 @@ it.effect("launches a review only with PR access and a recognized URL", () =>
   ),
 );
 
-it.effect("a worker launched by a thread starts with that thread's tool overrides", () =>
+it.effect("a worker launched by a thread keeps its tool overrides and its person", () =>
   Effect.scoped(
     Effect.gen(function* () {
       const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
       const toolOverrides = { mcpServers: { github: true }, skills: { "grill-me": false } };
+      const createdByClient = { sessionId: "session:ada", label: "ada" };
       const { projectId, modelSelection, call } = yield* clientLaunchHarness({
         runtimeModeCeiling: "full-access",
         launched,
@@ -538,11 +539,13 @@ it.effect("a worker launched by a thread starts with that thread's tool override
             model: "claude-opus",
           },
           toolOverrides,
+          createdByClient,
         },
       });
       yield* call("t3_thread_launch", { projectId, title: "Worker", modelSelection });
 
       expect(launched[0]?.toolOverrides).toEqual(toolOverrides);
+      expect(launched[0]?.createdByClient).toEqual(createdByClient);
     }),
   ),
 );

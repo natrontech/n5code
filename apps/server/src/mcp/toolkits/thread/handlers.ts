@@ -1,6 +1,7 @@
 import { graphemeSegmenter } from "../../../utils/graphemePrefix.ts";
 
 import {
+  clientOriginFields,
   type CommandId,
   type ProviderUserInputAnswers,
   type RuntimeRequestId,
@@ -272,7 +273,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       (input) =>
         Effect.gen(function* () {
           const sourcePoint = input.sourcePoint ?? { type: "latest_stable" as const };
-          const { threads, projection } = yield* readThread(input.threadId);
+          const { threads, projection, caller } = yield* readThread(input.threadId);
           const commandId = yield* newCommandId();
           if (input.action === "merge_back") {
             const targetThreadId = yield* required(input.targetThreadId, "targetThreadId");
@@ -302,6 +303,8 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
               ...(title === undefined ? {} : { title }),
               createdBy: "agent",
               creationSource: "mcp",
+              // Natron: the calling agent's person, not the source thread's.
+              ...(caller === undefined ? {} : clientOriginFields(caller)),
             })
             .pipe(Effect.mapError(dispatchFailure));
           return { sequence: result.sequence, targetThreadId };

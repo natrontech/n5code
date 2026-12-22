@@ -250,7 +250,7 @@ export function useWorkOwners(): WorkOwners {
   const isOwn = useIsOwnThread();
   return collectWorkOwners(threads, (thread) => {
     const origin = thread.createdByClient;
-    // Threads agents or older versions started carry none.
+    // Threads that older versions or outside MCP clients started carry none.
     if (!origin?.label) return null;
     if (scheduledTaskIdOfOrigin(origin) !== null) return { label: origin.label, kind: "schedule" };
     return { label: origin.label, kind: isOwn(thread) ? "me" : "person" };
