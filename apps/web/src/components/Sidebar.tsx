@@ -176,9 +176,13 @@ import {
   readEnvironmentScope,
   useEnvironmentScope,
   useEnvironmentsWithScope,
-  useOwnSessionIds,
 } from "../state/session";
-import { threadSchedule, useScheduleByThread } from "../state/n5";
+import {
+  threadSchedule,
+  useIsOwnThread,
+  useScheduleByThread,
+  useSidebarThreadOwner,
+} from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
@@ -1014,9 +1018,6 @@ function readRouteThreadKey(router: AnyRouter): string | null {
   return ref === null ? null : scopedThreadKey(ref);
 }
 
-const SidebarThreadOwner = Schema.Literals(["everyone", "mine", "scheduled"]);
-const DEFAULT_THREAD_OWNER: typeof SidebarThreadOwner.Type = "everyone";
-
 export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReveal }) {
   const gt = useGT();
   const messages = useMessages();
@@ -1240,24 +1241,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
   const showThreadList = !isSearchingThreads && !showRecentSearches;
   const allThreads = useQuietThreadShells(isSearchingThreads);
-  const [threadOwner, setThreadOwner] = useLocalStorage(
-    "t3code.sidebarThreadOwner",
-    DEFAULT_THREAD_OWNER,
-    SidebarThreadOwner,
-  );
-  const ownSessionIds = useOwnSessionIds(
-    environments.map((environment) => environment.environmentId),
-  );
+  const [threadOwner, setThreadOwner] = useSidebarThreadOwner();
+  const isOwnThread = useIsOwnThread();
   const scheduleByThread = useScheduleByThread();
-  // ponytail: "mine" means started from this client's session; a second device of the same
-  // person counts as someone else until sessions carry a person (Entra sign-in).
   const threads = allThreads.filter(
     (thread) =>
       !excludedEnvironmentIds.has(thread.environmentId) &&
       (threadOwner === "everyone" ||
         (threadOwner === "scheduled"
           ? threadSchedule(thread, scheduleByThread) !== null
-          : thread.createdByClient != null && ownSessionIds.has(thread.createdByClient.sessionId))),
+          : isOwnThread(thread))),
   );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
@@ -3815,7 +3808,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   }}
                 >
                   <Toggle value="mine" className="flex-1">
-                    <T context="sidebar filter: threads started from this client">Mine</T>
+                    <T context="sidebar filter: threads this person started">Mine</T>
                   </Toggle>
                   <Toggle value="everyone" className="flex-1">
                     <T context="sidebar filter: threads started by anyone">Everyone</T>

@@ -20,3 +20,15 @@ export const scheduledTaskIdOfOrigin = (
 /** How tools and commits name who asked: the person's label, or "schedule: <task title>". */
 export const requesterLabel = (origin: { readonly sessionId: string; readonly label: string }) =>
   scheduledTaskIdOfOrigin(origin) === null ? origin.label : `schedule: ${origin.label}`;
+
+/**
+ * Whether this client's person started it: from this session, or from another device that came
+ * in under the same ssh name. A schedule named like a person is still a schedule.
+ */
+export const isOwnOrigin = (
+  origin: { readonly sessionId: string; readonly label: string } | null | undefined,
+  own: { readonly sessionId: string | null; readonly name: string | null },
+): boolean =>
+  origin != null &&
+  scheduledTaskIdOfOrigin(origin) === null &&
+  (origin.sessionId === own.sessionId || (own.name !== null && origin.label === own.name));

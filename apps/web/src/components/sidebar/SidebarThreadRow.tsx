@@ -94,8 +94,8 @@ import {
   readEnvironmentScope,
   useEnvironmentScope,
   useEnvironmentScopeDenied,
-  useEnvironmentSessionId,
 } from "../../state/session";
+import { useOtherStarter } from "../../state/n5";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -1061,14 +1061,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     thread.environmentId,
     AuthOrchestrationOperateScope,
   );
-  // Natron: name who started a thread another client started; this client's own need no name.
-  const ownSessionId = useEnvironmentSessionId(thread.environmentId);
+  // Natron: name who started a thread, unless it was this person.
   const startedByLabel =
-    ownSessionId !== null &&
-    thread.createdByClient &&
-    thread.createdByClient.sessionId !== ownSessionId
-      ? thread.createdByClient.label
-      : null;
+    useOtherStarter(thread.environmentId, thread.createdByClient)?.label ?? null;
   const pendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
