@@ -202,8 +202,9 @@ jobs:
       actions: write
       contents: read
     steps:
-      # GitHub keeps one waiting run per concurrency group, so this retry has replaced any
-      # newer push that waited behind the old run. Once main moved on, release main instead.
+      # GitHub keeps one waiting run per concurrency group, so this retry may have replaced a
+      # newer push that waited behind the old run. Once main moved on, release main instead,
+      # unless its own push run is still there: that one retries itself.
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -214,6 +215,9 @@ jobs:
           latest=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [[ "$built" == "$latest" ]]; then
             gh run rerun "$RETRY_RUN_ID" --failed
+          elif gh run list --workflow n5-release.yml --event push --commit "$latest" \
+            --json conclusion --jq '.[].conclusion' | grep -qv '^cancelled$'; then
+            echo "main ($latest) already has its own release run."
           else
             echo "main moved from $built to $latest, so this releases main."
             gh workflow run n5-release.yml --ref main
