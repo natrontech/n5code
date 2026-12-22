@@ -283,6 +283,7 @@ describe("ScheduledTasksSettings", () => {
     "keeps model options when the same model is reselected (existing task: %s)",
     async (editing) => {
       const selection = setupEffortTask();
+      state.settings = { ...state.settings, defaultRuntimeMode: "auto" };
       await using screen = await render(
         <ScheduledTasksSettings {...(editing ? { taskId: task.id } : {})} />,
       );
@@ -301,7 +302,10 @@ describe("ScheduledTasksSettings", () => {
       await vi.waitFor(() =>
         expect(state.upsert).toHaveBeenLastCalledWith(expect.anything(), {
           environmentId,
-          input: expect.objectContaining({ modelSelection: selection }),
+          input: expect.objectContaining({
+            modelSelection: selection,
+            runtimeMode: "auto",
+          }),
         }),
       );
     },
@@ -309,6 +313,7 @@ describe("ScheduledTasksSettings", () => {
 
   it("saves a changed effort and drops options when switching models", async () => {
     const selection = setupEffortTask();
+    state.settings = { ...state.settings, defaultRuntimeMode: "auto" };
     await using screen = await render(<ScheduledTasksSettings taskId={task.id} />);
     await fillTitleAndPrompt();
     await page.getByRole("button", { name: "High", exact: true }).click();
@@ -323,6 +328,7 @@ describe("ScheduledTasksSettings", () => {
             ...selection,
             options: expect.arrayContaining([{ id: "reasoningEffort", value: "low" }]),
           },
+          runtimeMode: "full-access",
         }),
       }),
     );
