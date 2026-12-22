@@ -4,7 +4,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import type { AuthAccessSnapshot, HostPressure, HostResourcesSnapshot } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { T, useGT, useMessages } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { ServerIcon } from "lucide-react";
 import { useState } from "react";
 

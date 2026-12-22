@@ -32,6 +32,7 @@ import {
 } from "~/components/ui/table";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { isElectron } from "~/env";
+import { useNowMinute } from "~/hooks/useNowMinute";
 import { cn } from "~/lib/utils";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import {
@@ -217,10 +218,13 @@ export function RunsPage() {
   );
 }
 
+/** The tick is a UTC minute without its zone; midnight is local. */
+const startOfLocalDay = (utcMinute: string) => new Date(`${utcMinute}Z`).setHours(0, 0, 0, 0);
+
 /** Today's runs, what is working, what waits on a person, and a way to the newest failure. */
 function RunStats(props: { readonly runs: ReadonlyArray<Run> }) {
   const gt = useGT();
-  const startOfDay = new Date().setHours(0, 0, 0, 0);
+  const startOfDay = startOfLocalDay(useNowMinute());
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
   const newestFailed = props.runs.find((run) => resolveThreadListStatus(run.thread) === "failed");
