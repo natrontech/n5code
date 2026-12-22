@@ -260,7 +260,12 @@ export function ThreadDetailsUsage({
                       <span className="text-muted-foreground">+{overflow}</span>
                     ) : null}
                   </span>
-                  <span className="sr-only group-aria-expanded/limits:hidden">
+                  <span
+                    className={cn(
+                      "group-aria-expanded/limits:hidden",
+                      weekly ? "text-xs font-normal text-muted-foreground lowercase" : "sr-only",
+                    )}
+                  >
                     {showUsed
                       ? gt({ context: "consumed usage" })`Used`
                       : gt({ context: "remaining usage" })`Left`}
