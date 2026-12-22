@@ -56,10 +56,39 @@ sync() {
     echo "$(date +%T) box at $(git rev-parse --short "$snap") ($DIR)"
 }
 
+# Starts your dev server on the box and prints the link that signs a browser in.
+start() {
+  on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
+    # Bundled: a few files instead of 1500, each of which would cross the VPN.
+    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
+      nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
+    echo \$! > ~/.t3-dev/$NAME/dev.pid
+    for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
+    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log >&2; exit 1; }
+    grep -o 'http[^ ]*/pair#token=.*' ~/.t3-dev/$NAME/dev.log | tail -1"
+}
+
+tunnel() {
+  pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
+  ssh -fN -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
+}
+
+# A lost VPN takes the tunnel down, and a half-saved file can take the server down.
+# Browsers stay signed in: the data folder keeps their sessions.
+answers() { curl -s -o /dev/null -m 8 "http://localhost:$WEB/"; }
+revive() {
+  answers || answers || { tunnel && answers; } && return
+  # A box out of reach is not a dead server; the next round tries again.
+  on_box "tail -15 ~/.t3-dev/$NAME/dev.log" >&2 || return 0
+  echo "$(date +%T) the dev server died (its last lines are above), starting it again"
+  start >/dev/null && echo "$(date +%T) the dev server is back"
+}
+
 # Sync whenever the working tree differs from what the box has; a lost VPN is retried.
 live() {
-  local synced=$tree
+  local synced=$tree checked=$SECONDS
   while sleep 1; do
+    [ $((SECONDS - checked)) -lt 15 ] || { revive || true; checked=$SECONDS; }
     [ "$(worktree)" = "$synced" ] && continue
     if sync; then synced=$tree; else echo "sync failed, trying again" >&2; sleep 4; fi
   done
@@ -74,16 +103,10 @@ init)
 sync) sync ;;
 up)
   sync
-  link=$(on_box "$STOP; mkdir -p ~/.t3-dev/$NAME
-    # Bundled: a few files instead of 1500, each of which would cross the VPN.
-    T3CODE_HOME=\$HOME/.t3-dev/$NAME T3CODE_NO_BROWSER=1 T3CODE_PORT_OFFSET=$OFFSET T3CODE_BUNDLED_DEV=1 \
-      nohup pnpm dev > ~/.t3-dev/$NAME/dev.log 2>&1 &
-    echo \$! > ~/.t3-dev/$NAME/dev.pid
-    for _ in \$(seq 60); do grep -q pairingUrl ~/.t3-dev/$NAME/dev.log && break; sleep 2; done
-    grep -q pairingUrl ~/.t3-dev/$NAME/dev.log || { tail -20 ~/.t3-dev/$NAME/dev.log >&2; exit 1; }
-    grep -o 'http[^ ]*/pair#token=.*' ~/.t3-dev/$NAME/dev.log | tail -1")
-  pkill -f "ssh -fN.* -L $WEB:127.0.0.1:$WEB" 2>/dev/null || true
-  ssh -fN -C -L "$WEB:127.0.0.1:$WEB" "$BOX"
+  # A server that died says why in its log, which the start below replaces.
+  on_box "[ ! -f ~/.t3-dev/$NAME/dev.pid ] || curl -s -o /dev/null -m 5 http://127.0.0.1:$WEB/ || tail -25 ~/.t3-dev/$NAME/dev.log" >&2
+  link=$(start)
+  tunnel
   # The link signs one browser in, once. Always localhost: a session belongs to one address.
   link=${link/127.0.0.1/localhost}
   echo "$link"
