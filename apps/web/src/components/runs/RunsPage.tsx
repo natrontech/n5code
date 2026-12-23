@@ -53,6 +53,7 @@ import {
   useScheduleMaker,
   WORKING,
 } from "~/state/n5";
+import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
 
 type RunsStatus = "working" | "needsPerson" | "failed";
 
@@ -84,6 +85,8 @@ export function RunsPage() {
   const [filter, setFilter] = useState("everyone");
   const [status, setStatus] = useState<RunsStatus | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
+  /** How many settled runs to have loaded; 0 until someone asks for older ones. */
+  const [olderWanted, setOlderWanted] = useState(0);
   const { environments } = useEnvironments();
   const scheduleByThread = useScheduleByThread();
   const isOwnerThread = useOwnerThreads(filter);
@@ -129,6 +132,30 @@ export function RunsPage() {
   const visible =
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
+  // Clients hold only the newest settled threads; older ones load in pages, as in the sidebar.
+  const older = useOlderSettledShelf({
+    scopes: environments.map(({ environmentId }) => ({ environmentId, projectIds: null })),
+    expanded: olderWanted > 0,
+    visibleCount: olderWanted,
+  });
+  const settled = threads.filter(
+    (thread) => thread.settledOverride === "settled" && older.isListed(thread),
+  );
+  const olderFailed = useOlderSettledShelfGrowth(older, settled);
+  const unloaded = older.unloadedCount(threads);
+  // Runs settled before the oldest one loaded are missing from today's count until then.
+  const loadedSinceMs =
+    unloaded === 0
+      ? 0
+      : Math.min(...settled.map((thread) => Date.parse(thread.settledAt ?? thread.createdAt)));
+  const hidden = visible.length - shown.length;
+  const filtered = filter !== "everyone" || status !== null;
+  const showMore = () => {
+    if (older.loading) return;
+    if (hidden === 0 && olderFailed) return older.retry();
+    if (hidden === 0) setOlderWanted(settled.length + PAGE_SIZE);
+    setLimit(limit + PAGE_SIZE);
+  };
   const loading = !bootstrapped && runs.length === 0;
   const showBox = environments.length > 1;
 
@@ -159,7 +186,14 @@ export function RunsPage() {
             <p className="px-3 text-sm text-muted-foreground">
               <T>Every agent run, started by a person or a schedule.</T>
             </p>
-            {loading ? null : <RunStats runs={chosen} status={status} onStatusChange={setStatus} />}
+            {loading ? null : (
+              <RunStats
+                runs={chosen}
+                loadedSinceMs={loadedSinceMs}
+                status={status}
+                onStatusChange={setStatus}
+              />
+            )}
             {loading ? (
               <RunsSkeleton />
             ) : visible.length === 0 ? (
@@ -223,19 +257,27 @@ export function RunsPage() {
                 </Table>
               </SettingsGroup>
             )}
-            {visible.length > shown.length ? (
+            {!loading && hidden + unloaded > 0 ? (
               <div className="flex items-center gap-3 px-3">
                 <span className="me-auto text-xs text-muted-foreground">
-                  {gt`${{ shown: shown.length }} of ${{ total: visible.length }} runs`}
+                  {hidden === 0 && filtered
+                    ? gt`Older runs not searched yet: ${{ count: unloaded }}`
+                    : gt`${{ shown: shown.length }} of ${{ total: visible.length + (filtered ? 0 : unloaded) }} runs`}
                 </span>
-                <Button size="sm" variant="outline" onClick={() => setLimit(limit + PAGE_SIZE)}>
-                  <T>Show more</T>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-disabled={older.loading}
+                  onClick={showMore}
+                >
+                  {older.loading
+                    ? gt`Loading`
+                    : hidden === 0 && olderFailed
+                      ? gt`Could not load older threads. Retry`
+                      : gt`Show more`}
                 </Button>
               </div>
             ) : null}
-            <p className="px-3 text-xs text-muted-foreground">
-              {gt`Older settled threads are not listed.`}
-            </p>
           </WorkspacePageContainer>
         </div>
       </div>
@@ -249,6 +291,7 @@ const startOfLocalDay = (utcMinute: string) => new Date(`${utcMinute}Z`).setHour
 /** Today's runs, what is working, what waits on a person, and a way to the newest failure. */
 function RunStats(props: {
   readonly runs: ReadonlyArray<Run>;
+  readonly loadedSinceMs: number;
   readonly status: RunsStatus | null;
   readonly onStatusChange: (status: RunsStatus | null) => void;
 }) {
@@ -282,7 +325,7 @@ function RunStats(props: {
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <RunStat label={gt`Today`} value={today} />
+        <RunStat label={gt`Today`} value={props.loadedSinceMs > startOfDay ? `${today}+` : today} />
         <RunStat
           label={gt`Working`}
           value={counts.working}
@@ -311,7 +354,7 @@ function RunStats(props: {
 /** One number. With `onPress` it also filters the table to those runs. */
 function RunStat(props: {
   readonly label: string;
-  readonly value: number;
+  readonly value: number | string;
   readonly className?: string | undefined;
   readonly pressed?: boolean;
   readonly onPress?: () => void;
