@@ -7,7 +7,14 @@ import { repositoryGroupingDisplayNameOf } from "@t3tools/contracts";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { FolderPlusIcon, HistoryIcon, LaptopIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import {
+  FolderPlusIcon,
+  HistoryIcon,
+  LaptopIcon,
+  SettingsIcon,
+  SquarePenIcon,
+  UsersIcon,
+} from "lucide-react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { PageEmptyState } from "~/components/PageEmptyState";
@@ -230,10 +237,11 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{title}</span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground max-sm:wrap-anywhere sm:truncate">
             {project.isScratch
               ? gt`Threads without a repository`
-              : (repository ?? project.workspaceRoot)}
+              : // Two lines on a phone break after a slash, not inside a name.
+                (repository ?? project.workspaceRoot).replaceAll("/", "/\u200b")}
           </span>
         </span>
         <Faces names={people} className="max-sm:hidden" />
@@ -279,7 +287,11 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
               void startThread({ environmentId: project.environmentId, projectId: project.id })
             }
           >
-            <T>New thread</T>
+            {/* A phone has no room for the words beside a repository's name. */}
+            <SquarePenIcon className="sm:hidden" />
+            <span className="max-sm:hidden">
+              <T>New thread</T>
+            </span>
           </Button>
         </span>
       </div>
