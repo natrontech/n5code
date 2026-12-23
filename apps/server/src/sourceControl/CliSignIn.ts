@@ -5,6 +5,7 @@ import {
   type SourceControlSignInPrompt,
   type SourceControlSignInResult,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -69,10 +70,13 @@ export const make = Effect.gen(function* () {
     said: { text: string },
   ) {
     const [cli = "", ...args] = command;
+    // Both CLIs prefer the keychain, which ssh sessions on a Mac can't read. A box that people and
+    // jobs also use over ssh sets this, so one sign-in serves all of them.
+    const inFile = (yield* HostProcess.Environment).NATRON_SIGN_IN_TO_FILE?.trim() === "1";
     const unusable = () => failure(input, "failed", `${cli} could not run on this machine.`);
     const child = yield* spawner
       .spawn(
-        ChildProcess.make(cli, [...args, input.host], {
+        ChildProcess.make(cli, [...args, input.host, ...(inFile ? ["--insecure-storage"] : [])], {
           stdin: "ignore",
           env: { NO_COLOR: "1" },
           extendEnv: true,

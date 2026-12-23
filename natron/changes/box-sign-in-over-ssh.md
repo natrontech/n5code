@@ -1,0 +1,1 @@
+- **Sign a box in once.** Signing a box in to GitHub or GitLab under Connectors now also counts for ssh sessions and nightly jobs on that box. Before, they said "not logged in". Laptops keep the login in the keychain.
