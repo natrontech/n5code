@@ -162,16 +162,17 @@ export function RunsPage() {
                 }}
               />
             ) : (
-              <SettingsGroup className="overflow-hidden">
-                {/* A phone keeps status, thread, the starter's mark and the time. */}
-                <Table className="table-fixed sm:min-w-160" aria-label={gt`Runs`}>
+              <SettingsGroup className="@container overflow-hidden">
+                {/* The page's own width counts, not the window's: rail and threads take their share.
+                    The narrowest keeps status, thread, the owner's mark and the time. */}
+                <Table className="table-fixed" aria-label={gt`Runs`}>
                   <colgroup>
-                    <col className="w-20 sm:w-28" />
+                    <col className="w-20 @2xl:w-28" />
                     <col />
-                    <col className="w-10 sm:w-52" />
-                    {showBox ? <col className="w-36 max-sm:hidden" /> : null}
-                    <col className="w-20 max-sm:hidden" />
-                    <col className="w-16 sm:w-20" />
+                    <col className="w-10 @md:w-40 @2xl:w-52" />
+                    {showBox ? <col className="w-36 @max-2xl:hidden" /> : null}
+                    <col className="w-20 @max-2xl:hidden" />
+                    <col className="w-16 @2xl:w-20" />
                   </colgroup>
                   <TableHeader>
                     <TableRow>
@@ -182,16 +183,16 @@ export function RunsPage() {
                         <T context="runs table column: the thread and its project">Run</T>
                       </TableHead>
                       <TableHead>
-                        <span className="max-sm:sr-only">
-                          <T>Started by</T>
+                        <span className="@max-md:sr-only">
+                          <T context="runs table column: whose run it is">Owner</T>
                         </span>
                       </TableHead>
                       {showBox ? (
-                        <TableHead className="max-sm:hidden">
+                        <TableHead className="@max-2xl:hidden">
                           <T context="runs table column: the machine it runs on">Box</T>
                         </TableHead>
                       ) : null}
-                      <TableHead className="max-sm:hidden">
+                      <TableHead className="@max-2xl:hidden">
                         <T context="runs table column: how long the run took">Took</T>
                       </TableHead>
                       <TableHead>
@@ -367,17 +368,17 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
       <TableCell>
         <span className="flex min-w-0 items-center gap-2">
           {by.mark}
-          <span className={cn("truncate max-sm:sr-only", by.muted && "text-muted-foreground")}>
+          <span className={cn("truncate @max-md:sr-only", by.muted && "text-muted-foreground")}>
             {by.text}
           </span>
         </span>
       </TableCell>
       {props.showBox ? (
-        <TableCell className="max-sm:hidden">
+        <TableCell className="@max-2xl:hidden">
           <span className="block truncate">{environment}</span>
         </TableCell>
       ) : null}
-      <TableCell className="max-sm:hidden">
+      <TableCell className="@max-2xl:hidden">
         <span className="text-muted-foreground tabular-nums">
           {took === null ? null : formatWorkingDurationLabel(took, m)}
         </span>

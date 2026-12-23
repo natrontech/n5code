@@ -4025,7 +4025,19 @@ const layerWsRpc = (
           [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
           [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
             scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
-          [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),
+          [WS_METHODS.scheduledTasksUpsert]: ({ createdByClient: _claimed, ...input }) =>
+            serverAuth.listClientSessions(currentSession.sessionId).pipe(
+              Effect.map((sessions) => ({
+                createdByClient: {
+                  sessionId: currentSession.sessionId,
+                  label: EnvironmentAuth.clientSessionLabel(
+                    sessions.find((session) => session.current)?.client,
+                  ),
+                },
+              })),
+              Effect.orElseSucceed(() => ({})),
+              Effect.flatMap((creator) => scheduledTasks.upsert({ ...input, ...creator })),
+            ),
           [WS_METHODS.scheduledTasksSetEnabled]: (input) =>
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.setEnabled(input)),

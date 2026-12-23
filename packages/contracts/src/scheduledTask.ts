@@ -14,6 +14,7 @@ import {
 import { ModelSelection } from "./modelSelection.ts";
 import {
   OrchestrationV2Actor,
+  OrchestrationV2ClientOrigin,
   OrchestrationV2CreationSource,
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
 } from "./orchestrationV2.ts";
@@ -280,6 +281,8 @@ export const ScheduledTask = Schema.Struct({
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
   createdBy: OrchestrationV2Actor,
+  // Natron: the person who made it, for everyone else on the machine.
+  createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
   creationSource: OrchestrationV2CreationSource,
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
@@ -348,6 +351,8 @@ export const ScheduledTaskUpsertInput = Schema.Struct({
   /** Omitted: keep the stored command, or none for a new task. Null clears it. */
   gateScript: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
   createdBy: Schema.optional(OrchestrationV2Actor),
+  // Natron: the connection it came from, filled in by the server.
+  createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
   creationSource: Schema.optional(OrchestrationV2CreationSource),
 });
 export type ScheduledTaskUpsertInput = typeof ScheduledTaskUpsertInput.Type;

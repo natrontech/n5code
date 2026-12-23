@@ -912,6 +912,38 @@ it.effect.each([
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );
 
+it.effect("a schedule keeps naming who made it when someone else edits it", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const createdByClient = { sessionId: "laptop", label: "Person B" };
+      const input: ScheduledTaskUpsertInput = {
+        id: ScheduledTaskId.make("task:creator"),
+        title: "Release notes",
+        prompt: "Draft the release notes",
+        enabled: false,
+        schedule: { type: "interval", everyMs: 60_000 },
+        projectId: ProjectId.make("project:test"),
+        workspaceStrategy: { type: "root" },
+        modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
+        runtimeMode: "full-access",
+        interactionMode: "default",
+      };
+      yield* service.upsert({ ...input, createdByClient });
+      yield* service.upsert({
+        ...input,
+        title: "Changelog",
+        createdByClient: { sessionId: "other", label: "Person C" },
+      });
+      const [task] = (yield* service.list()).tasks;
+      assert.equal(task?.title, "Changelog");
+      assert.deepEqual(task?.createdByClient, createdByClient);
+      assert.deepEqual(task?.workspaceStrategy, { type: "root" });
+    }).pipe(Effect.provide(makeScheduledTaskServiceLayer({ sql })));
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
 it.effect("a one-time task is removed once its turn completes", () =>
   Effect.gen(function* () {
     yield* TestClock.setTime(Date.parse("2026-11-01T07:00:00.000Z"));

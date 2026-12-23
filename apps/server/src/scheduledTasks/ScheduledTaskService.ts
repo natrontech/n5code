@@ -222,6 +222,10 @@ const decodeScheduleJson = Schema.decodeUnknownEffect(
 const decodeWorkspaceStrategyJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ScheduledTask.fields.workspaceStrategy),
 );
+// Natron: the creator lies beside the workspace settings, which saves a column and a migration.
+const decodeCreatorJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Struct({ createdByClient: ScheduledTask.fields.createdByClient })),
+);
 const decodeModelSelectionJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ScheduledTask.fields.modelSelection),
 );
@@ -466,6 +470,7 @@ const decodeRow = Effect.fnUntraced(
     const schedule = yield* decodeScheduleJson(row.schedule_json);
     const webhook = schedule.type === "webhook" ? webhookEndpoint(row, origin) : undefined;
     const workspaceStrategy = yield* decodeWorkspaceStrategyJson(row.workspace_strategy_json);
+    const creator = yield* decodeCreatorJson(row.workspace_strategy_json);
     const modelSelection = yield* decodeModelSelectionJson(row.model_selection_json);
     return yield* decodeTask({
       id: row.task_id,
@@ -482,6 +487,7 @@ const decodeRow = Effect.fnUntraced(
       runtimeMode: row.runtime_mode,
       interactionMode: row.interaction_mode,
       createdBy: row.created_by,
+      ...creator,
       creationSource: row.creation_source,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -806,7 +812,7 @@ export const layer = Layer.effect(
           ${task.threadId},
           ${scheduledTaskThreadMode(task)},
           ${task.sendMode},
-          ${JSON.stringify(task.workspaceStrategy)},
+          ${JSON.stringify({ ...task.workspaceStrategy, createdByClient: task.createdByClient })},
           ${JSON.stringify(task.modelSelection)},
           ${task.runtimeMode},
           ${task.interactionMode},
@@ -2217,6 +2223,7 @@ export const layer = Layer.effect(
         yield* requireFutureOnce({ enabled: input.enabled, schedule }, now, id);
       const gateScript =
         input.gateScript === undefined ? existingTask?.gateScript : input.gateScript;
+      const { createdByClient } = existingTask ?? input;
       const task: ScheduledTask = {
         id,
         title: input.title,
@@ -2233,6 +2240,7 @@ export const layer = Layer.effect(
         runtimeMode: input.runtimeMode,
         interactionMode: input.interactionMode,
         createdBy: existingTask?.createdBy ?? input.createdBy ?? "user",
+        ...(createdByClient === undefined ? {} : { createdByClient }),
         creationSource: input.creationSource ?? "web",
         createdAt: existingTask?.createdAt ?? iso(now),
         updatedAt: iso(now),

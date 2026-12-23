@@ -2310,7 +2310,6 @@
   "aa9d6b9fc5e5238a": "已关联的 issue",
   "f6ee86dff72ea9ff": "提供方",
   "bbb06b41a032f146": "运行中的子智能体",
-  "4e11749d477daa23": "Started by",
   "62d0b7045746d0a3": "时间和状态",
   "064952735a6b1186": "间隔",
   "671bbeb40c37e051": "为移动端添加动态工作流",
@@ -20678,7 +20677,6 @@
   "035f3853d18568c9": "Every agent run, started by a person or a schedule.",
   "204167c06dc9fb6e": "Status",
   "c0eee5c9a13efd79": "Run",
-  "8af68a233214eadb": "Started by",
   "849b59f73d13ba2a": "When",
   "58a56cb3f0905132": "Show more",
   "a9e4ed350517a80e": "Agent",
@@ -22483,5 +22481,6 @@
   "a81756d7a02fb8e6": "Your thread",
   "3530f8f9c35d9746": "Take over",
   "682494d9b733748a": "You get its alerts, and its agent uses your connectors.",
-  "8825b74a231faf1f": "Could not take over the thread"
+  "8825b74a231faf1f": "Could not take over the thread",
+  "8f2f0abfdab4470c": "Owner"
 }

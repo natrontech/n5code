@@ -121,6 +121,7 @@ import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
 import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
+import { ScheduleCreator } from "./ScheduleCreator";
 import {
   ScheduleLastRuns,
   ScheduleWaitingBadge,
@@ -1096,6 +1097,7 @@ function ScheduledTaskRow({
           {task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread" ? (
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
+          <ScheduleCreator environmentId={environmentId} creator={task.createdByClient} />
           <ScheduleLastRuns environmentId={environmentId} taskId={task.id} />
           {task.lastRunError ? (
             <span
