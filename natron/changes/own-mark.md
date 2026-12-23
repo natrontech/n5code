@@ -1,0 +1,1 @@
+- **Style your own mark.** On the Team page, "Customize" sets the colour of your circle and what it shows: your initials, two letters of your choice or an icon. It replaces profile pictures. Your choice is the same on every box, including one you add later.

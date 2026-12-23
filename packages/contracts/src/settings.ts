@@ -1480,11 +1480,16 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
-/** Natron: an image small enough to travel with the settings; every client shows it as is. */
-const PersonPicture = Schema.String.check(
-  Schema.isPattern(/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/),
-  Schema.isMaxLength(40_000),
-);
+/** Natron: how a person's mark looks. Empty text keeps what comes from their name. */
+export const MarkStyle = Schema.Struct({
+  color: Schema.String.check(Schema.isPattern(/^(?:#[0-9a-f]{6})?$/)),
+  initials: Schema.String.check(Schema.isMaxLength(4)),
+  /** Shown instead of the initials. A client that doesn't know it shows the initials. */
+  icon: Schema.String.check(Schema.isMaxLength(32)),
+  /** When it was chosen, in epoch milliseconds: the newest wins across boxes. */
+  at: Schema.Int,
+});
+export type MarkStyle = typeof MarkStyle.Type;
 
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
@@ -1767,8 +1772,8 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
 
-  /** Natron: small pictures people chose for themselves, by the name they paired with. */
-  peoplePictures: Schema.Record(TrimmedNonEmptyString, PersonPicture).pipe(
+  /** Natron: how people styled their mark, by the name they paired with. */
+  peopleMarks: Schema.Record(TrimmedNonEmptyString, MarkStyle).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
 
@@ -2493,9 +2498,7 @@ export const ServerSettingsPatch = Schema.Struct({
   usageModelAliases: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, Schema.NullOr(TrimmedNonEmptyString)),
   ),
-  peoplePictures: Schema.optionalKey(
-    Schema.Record(TrimmedNonEmptyString, Schema.NullOr(PersonPicture)),
-  ),
+  peopleMarks: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, MarkStyle)),
   /**
    * Each entry replaces one server; `null` removes it. A sensitive variable
    * sent back with `valueRedacted` and no value keeps its stored secret.

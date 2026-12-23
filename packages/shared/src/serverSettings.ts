@@ -435,7 +435,7 @@ export function applyServerSettingsPatch(
     sourceControlHosts: sourceControlHostsPatch,
     usagePriceOverrides: usagePriceOverridesPatch,
     usageModelAliases: usageModelAliasesPatch,
-    peoplePictures: peoplePicturesPatch,
+    peopleMarks: peopleMarksPatch,
     mcpServers: mcpServersPatch,
     removeProjectMcpServer,
     rememberCodexMcpToolApproval,
@@ -714,8 +714,8 @@ export function applyServerSettingsPatch(
           ),
         }
       : {}),
-    ...(peoplePicturesPatch !== undefined
-      ? { peoplePictures: mergeSettingsEntries(current.peoplePictures, peoplePicturesPatch) }
+    ...(peopleMarksPatch !== undefined
+      ? { peopleMarks: mergeSettingsEntries(current.peopleMarks, peopleMarksPatch) }
       : {}),
     // Each server is replaced whole: deepMerge would mix a stdio and an http
     // transport, or keep a variable the client removed.

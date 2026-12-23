@@ -8,7 +8,7 @@ import { useHiddenNavigationEntries } from "~/hooks/useHiddenNavigationEntries";
 import { cn } from "~/lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "~/state/environments";
 import { isScheduled, useInbox } from "~/state/inbox";
-import { useOwnLabel, useScheduledTaskLists } from "~/state/n5";
+import { useOwnLabel, useOwnMarkEverywhere, useScheduledTaskLists } from "~/state/n5";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { type MarkedPage, PageMark } from "../PageMark";
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
@@ -115,6 +115,7 @@ function Rail({ className }: { readonly className: string }) {
   ).length;
   const inbox = useInbox();
   const own = useOwnLabel();
+  useOwnMarkEverywhere();
   const [inboxOpen, setInboxOpen] = useState(false);
   const at = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   const onThreads = ![
