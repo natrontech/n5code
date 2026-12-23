@@ -17,6 +17,7 @@ import { alertScopeAtom, lookRequestForMe, NEEDS_PERSON, threadKey, WORKING } fr
 import { mcpFailuresByEnvironmentAtom } from "./presentation";
 import { providersByEnvironmentIgnoringCheckedAtAtom } from "./server";
 import { environmentThreadShells } from "./threads";
+import { upkeepFailuresAtom } from "./upkeep";
 
 // Natron: what waits for this person, in one place. The rail's badges and its inbox read it.
 
@@ -119,6 +120,7 @@ const fullLimits = (provider: ServerProvider) =>
 export function useInbox() {
   const threads = useAtomValue(inboxThreadsAtom(`${useNowMinute()}:00.000Z`));
   const boxes = useBoxTrouble();
+  const upkeep = useAtomValue(upkeepFailuresAtom);
   const connectors = useAtomValue(mcpFailuresByEnvironmentAtom).flatMap(
     ({ environmentId, label, failures }) =>
       failures.map((failure) => ({ environmentId, box: label, name: failure.name })),
@@ -138,9 +140,10 @@ export function useInbox() {
     waiting,
     finished: threads.filter((entry) => !entry.waiting),
     boxes,
+    upkeep,
     connectors,
     limits,
     /** Everything that needs a hand; a finished thread only wants a look. */
-    urgent: waiting.length + boxes.length + connectors.length + limits.length,
+    urgent: waiting.length + boxes.length + upkeep.length + connectors.length + limits.length,
   };
 }

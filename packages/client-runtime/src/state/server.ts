@@ -1505,6 +1505,36 @@ export function createServerEnvironmentAtoms<R, E>(
       tag: WS_METHODS.serverPrepareTriage,
       concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
     }),
+    /** Natron: for the Inbox, which only wants to know what failed. */
+    upkeep: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:upkeep",
+      tag: WS_METHODS.serverGetUpkeep,
+      staleTimeMs: 60_000,
+      refreshIntervalMs: 60_000,
+    }),
+    /** The same, fresh enough to watch a job run. */
+    liveUpkeep: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:live-upkeep",
+      tag: WS_METHODS.serverGetUpkeep,
+      idleTtlMs: 0,
+      staleTimeMs: 5_000,
+      refreshIntervalMs: 5_000,
+    }),
+    upkeepLog: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:upkeep-log",
+      tag: WS_METHODS.serverGetUpkeepLog,
+      idleTtlMs: 0,
+      staleTimeMs: 5_000,
+      refreshIntervalMs: 5_000,
+    }),
+    actOnUpkeep: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:act-on-upkeep",
+      tag: WS_METHODS.serverActOnUpkeep,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) => JSON.stringify([environmentId, input]),
+      },
+    }),
     databaseStorage,
     databaseCompactionRecommendations,
     reclaimDatabaseSpace: createEnvironmentRpcCommand(runtime, {

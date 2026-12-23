@@ -432,6 +432,7 @@ import {
   ServerUpsertKeybindingInput,
   ServerUpsertKeybindingResult,
 } from "./server.ts";
+import { UpkeepAction, UpkeepError, UpkeepLog, UpkeepLogInput, UpkeepSnapshot } from "./upkeep.ts";
 import {
   HostResourcesSnapshot,
   ResourceTelemetryHistory,
@@ -698,6 +699,9 @@ export const WS_METHODS = {
   serverCheckOtlpEndpoint: "server.checkOtlpEndpoint",
   serverListTextGeneratorModels: "server.listTextGeneratorModels",
   serverPrepareTriage: "server.prepareTriage",
+  serverGetUpkeep: "server.getUpkeep",
+  serverGetUpkeepLog: "server.getUpkeepLog",
+  serverActOnUpkeep: "server.actOnUpkeep",
   serverSignalProcess: "server.signalProcess",
   serverReportClientActivity: "server.reportClientActivity",
   serverGetUsageSummary: "server.getUsageSummary",
@@ -1341,6 +1345,24 @@ const WsServerPrepareTriageRpc = Rpc.make(WS_METHODS.serverPrepareTriage, {
   payload: ServerPrepareTriageInput,
   success: ServerPrepareTriageResult,
   error: Schema.Union([ServerPrepareTriageError, EnvironmentAuthorizationError]),
+});
+
+const WsServerGetUpkeepRpc = Rpc.make(WS_METHODS.serverGetUpkeep, {
+  payload: Schema.Struct({}),
+  success: UpkeepSnapshot,
+  error: Schema.Union([UpkeepError, EnvironmentAuthorizationError]),
+});
+
+const WsServerGetUpkeepLogRpc = Rpc.make(WS_METHODS.serverGetUpkeepLog, {
+  payload: UpkeepLogInput,
+  success: UpkeepLog,
+  error: Schema.Union([UpkeepError, EnvironmentAuthorizationError]),
+});
+
+const WsServerActOnUpkeepRpc = Rpc.make(WS_METHODS.serverActOnUpkeep, {
+  payload: UpkeepAction,
+  success: UpkeepSnapshot,
+  error: Schema.Union([UpkeepError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetUsageSummaryRpc = Rpc.make(WS_METHODS.serverGetUsageSummary, {
@@ -2857,6 +2879,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerCheckOtlpEndpointRpc,
   WsServerListTextGeneratorModelsRpc,
   WsServerPrepareTriageRpc,
+  WsServerGetUpkeepRpc,
+  WsServerGetUpkeepLogRpc,
+  WsServerActOnUpkeepRpc,
   WsServerGetUsageSummaryRpc,
   WsServerRefreshUsageRatesRpc,
   WsServerSignalProcessRpc,

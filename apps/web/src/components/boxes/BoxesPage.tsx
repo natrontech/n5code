@@ -17,6 +17,7 @@ import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { Faces } from "~/components/team/Faces";
 import { PersonMark } from "~/components/team/PersonMark";
+import { BoxUpkeep } from "~/components/upkeep/BoxUpkeep";
 import { useTeamPeople } from "~/components/team/useTeamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
@@ -50,6 +51,7 @@ import {
 import { countThreads, useSidebarThreadOwner, useStarterName } from "~/state/n5";
 import { environmentHostPressureAtom } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
+import { hasUpkeep } from "~/state/upkeep";
 import { useUiStateStore } from "~/uiStateStore";
 
 const IDLE_RESOURCES = Atom.make(AsyncResult.initial<HostResourcesSnapshot, never>()).pipe(
@@ -145,6 +147,13 @@ export function BoxesPage() {
                 ))}
               </div>
             )}
+            {environments.filter(hasUpkeep).map((environment) => (
+              <BoxUpkeep
+                key={environment.environmentId}
+                environment={environment}
+                named={environments.length > 1}
+              />
+            ))}
             <UseByPerson threads={threads} environments={environments} />
           </WorkspacePageContainer>
         </div>

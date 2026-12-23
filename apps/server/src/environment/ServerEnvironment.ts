@@ -295,6 +295,7 @@ export const make = Effect.gen(function* () {
       ignoredFileSearch: true,
       windowsDrivePaths,
       triage: true,
+      ...((yield* HostProcess.Environment).NATRON_UPKEEP ? { upkeep: true } : {}),
       oneTimeSchedules: true,
       freshContext: true,
       scheduledTaskThreadModes: true,

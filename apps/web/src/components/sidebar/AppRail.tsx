@@ -131,6 +131,7 @@ function Rail({ className }: { readonly className: string }) {
   };
   const page = (key: MarkedPage) => ({ icon: <PageMark page={key} />, active: at(`/${key}`) });
 
+  const boxesToCheck = inbox.boxes.length + inbox.upkeep.length;
   const scheduledWaiting = inbox.waiting.filter(({ thread }) => isScheduled(thread)).length;
 
   return (
@@ -254,8 +255,8 @@ function Rail({ className }: { readonly className: string }) {
         <RailItem
           {...page("boxes")}
           label={gt({ context: "sidebar link: the machines that run agents" })`Boxes`}
-          count={inbox.boxes.length}
-          hint={inbox.boxes.length > 0 ? gt`${{ count: inbox.boxes.length }} to check` : undefined}
+          count={boxesToCheck}
+          hint={boxesToCheck > 0 ? gt`${{ count: boxesToCheck }} to check` : undefined}
           onClick={go(() => navigate({ to: "/boxes" }))}
         />
         <RailItem
