@@ -218,7 +218,7 @@ const missingOwnMarksAtom = Atom.make((get) =>
 export function useOwnMarkEverywhere() {
   const missing = useAtomValue(missingOwnMarksAtom);
   const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
-  // Boxes don't know each other, so whoever is connected to both carries it over.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Boxes don't know each other, so whoever is connected to both writes the newest mark to the one that lacks it.
   useEffect(() => {
     for (const { environmentId, name, mark } of JSON.parse(missing) as MissingMark[]) {
       void save({ environmentId, input: { patch: { peopleMarks: { [name]: mark } } } });
