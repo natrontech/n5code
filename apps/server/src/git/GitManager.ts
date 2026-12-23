@@ -97,6 +97,8 @@ import { createdPullRequestKey } from "./linkCreatedPullRequest.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { extractBranchNameFromRemoteRef } from "./remoteRefs.ts";
 import { detachStackFrame } from "./detachStackFrame.ts";
+import { withRequester } from "./requestedBy.ts";
+import { CommitRequester } from "../vcs/commitRequester.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { type GitManagerFailureReason, GitManagerServiceError } from "@t3tools/contracts";
 import { graphemePrefix } from "../utils/graphemePrefix.ts";
@@ -3362,7 +3364,8 @@ export const make = Effect.gen(function* () {
               : undefined;
           const { history: threadContext, producedBy } = yield* readThreadContext(threadId);
 
-          return yield* textGeneration.generatePrContent({
+          const requester = yield* CommitRequester;
+          const generated = yield* textGeneration.generatePrContent({
             cwd,
             baseBranch,
             headBranch,
@@ -3376,6 +3379,9 @@ export const make = Effect.gen(function* () {
             modelSelection: settings.modelSelection,
             projectId: settings.projectId,
           });
+          if (requester === null) return generated;
+          const person = { sessionId: "", label: requester };
+          return { ...generated, body: withRequester(generated.body, person, threadId) };
         }),
       expectedBranch,
     );

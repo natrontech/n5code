@@ -34,6 +34,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as GitManager from "../../../git/GitManager.ts";
+import { withRequester } from "../../../git/requestedBy.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as PullRequestSyncReactor from "../../../orchestration-v2/PullRequestSyncReactor.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
@@ -1404,7 +1405,7 @@ const make = Effect.gen(function* () {
               headBranch: input.head,
               projectId: project.id,
               title: input.title,
-              body: input.body,
+              body: withRequester(input.body, thread.createdByClient, thread.id),
               baseBranch: input.base,
               draft: input.draft,
               private: input.private,
