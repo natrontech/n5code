@@ -38,6 +38,15 @@ const scheduledTasksAtom = environmentAtomList("web-n5-scheduled-tasks", (enviro
   serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
 );
 
+/** The client that made each schedule on a machine, by task id. Alerts live outside React. */
+export const scheduleMakersAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) => {
+    const live = get(serverEnvironment.scheduledTasksLive({ environmentId, input: {} }));
+    const tasks = AsyncResult.getOrElse(live, () => null)?.tasks ?? [];
+    return new Map(tasks.map((task) => [String(task.id), task.createdByClient]));
+  }).pipe(Atom.withLabel(`web-n5-schedule-makers:${environmentId}`)),
+);
+
 const accessAtom = environmentAtomList("web-n5-access", (environmentId) =>
   authEnvironment.accessChanges({ environmentId, input: null }),
 );

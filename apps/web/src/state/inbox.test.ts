@@ -1,7 +1,8 @@
+import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../test-fixtures";
-import { inboxState } from "./inbox";
+import { inboxState, newestScheduleRuns } from "./inbox";
 
 const now = "2026-06-20T12:00:00.000Z";
 const later = "2026-06-20T18:00:00.000Z";
@@ -31,4 +32,18 @@ describe("inboxState", () => {
       "finished",
     );
   });
+});
+
+it("keeps only the last finished run of each schedule", () => {
+  const run = (task: string, completedAt: string | null) =>
+    ({
+      ...base,
+      createdByClient: scheduleClientOrigin(task, "Nightly"),
+      latestRun: { status: completedAt === null ? "running" : "completed", completedAt },
+    }) as typeof base;
+  const old = run("nightly", earlier);
+  const last = run("nightly", now);
+  const other = run("weekly", earlier);
+  const runs = newestScheduleRuns([last, old, run("nightly", null), other, done]);
+  expect([...runs]).toEqual([last, other]);
 });

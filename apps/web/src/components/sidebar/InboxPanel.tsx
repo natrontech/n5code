@@ -115,14 +115,18 @@ function Threads({ entries }: { readonly entries: readonly InboxThread[] }) {
   const placeOf = usePlaceOf();
   const scheduleByThread = useScheduleByThread();
   const starterName = useStarterName();
-  return entries.map(({ thread }) => (
-    <ThreadLine
-      key={threadKey(thread.environmentId, thread.id)}
-      thread={thread}
-      place={[threadSchedule(thread, scheduleByThread), placeOf(thread)]
-        .filter((part) => part)
-        .join(" · ")}
-      mark={isScheduled(thread) ? <ScheduleMark /> : <PersonMark label={starterName(thread)} />}
-    />
-  ));
+  return entries.map(({ thread }) => {
+    const schedule = threadSchedule(thread, scheduleByThread);
+    return (
+      <ThreadLine
+        key={threadKey(thread.environmentId, thread.id)}
+        thread={thread}
+        // A schedule's runs carry its name as their title.
+        place={[schedule === thread.title ? null : schedule, placeOf(thread)]
+          .filter((part) => part)
+          .join(" · ")}
+        mark={isScheduled(thread) ? <ScheduleMark /> : <PersonMark label={starterName(thread)} />}
+      />
+    );
+  });
 }
