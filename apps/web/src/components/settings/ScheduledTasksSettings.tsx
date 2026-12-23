@@ -2255,6 +2255,7 @@ function ScheduledTaskEditorForm({
                 <T>Schedule</T>
               </Label>
               <ToggleGroup
+                className="max-w-full"
                 aria-label={gt`Schedule type`}
                 value={[draft.scheduleMode]}
                 onValueChange={(values) => {

@@ -52,7 +52,6 @@ import {
   CheckIcon,
   CircleAlertIcon,
   CircleCheckIcon,
-  CircleDashedIcon,
   CircleDotDashedIcon,
   ClockIcon,
   FolderGit2Icon,
@@ -66,16 +65,17 @@ import {
   XIcon,
 } from "lucide-react";
 import {
-  memo,
-  Fragment,
-  useRef,
-  useState,
-  useSyncExternalStore,
+  type ComponentProps,
   type CSSProperties,
+  Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
+  memo,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  useRef,
+  useState,
+  useSyncExternalStore,
 } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part, n } from "gt-react";
 
@@ -161,6 +161,7 @@ import { InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { Spinner } from "../ui/spinner";
 import {
   SidebarThreadHostPressureIcon,
   SidebarThreadHostPressureLine,
@@ -727,9 +728,14 @@ const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
   ),
 };
 
+/** Natron: it turns while the agent works. The label beside it says so to screen readers. */
+const WorkingIcon = (props: ComponentProps<typeof Spinner>) => (
+  <Spinner {...props} role={undefined} aria-label={undefined} />
+);
+
 const TOP_STATUS_ICONS = {
   connection: UnplugIcon,
-  working: CircleDashedIcon,
+  working: WorkingIcon,
   waiting: CircleDotDashedIcon,
   input: CircleHelpFilledIcon,
   action: UserAlertFilledIcon,

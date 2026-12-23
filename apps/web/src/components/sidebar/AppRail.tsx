@@ -42,15 +42,17 @@ function RailItem(props: RailItemProps) {
         {icon}
         {count > 0 ? (
           <span
+            // A new number pops in.
+            key={count}
             aria-hidden
-            className="absolute start-3.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs font-semibold text-black tabular-nums ring-2 ring-(--n5-rail-surface)"
+            className="n5-pop-in absolute start-3.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs font-semibold text-black tabular-nums ring-2 ring-(--n5-rail-surface)"
           >
             {count > 99 ? "99+" : count}
           </span>
         ) : news ? (
           <span
             aria-hidden
-            className="absolute start-4 -top-0.5 size-2 rounded-full bg-success ring-2 ring-(--n5-rail-surface)"
+            className="n5-pop-in absolute start-4 -top-0.5 size-2 rounded-full bg-success ring-2 ring-(--n5-rail-surface)"
           />
         ) : null}
       </span>

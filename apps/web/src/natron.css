@@ -105,6 +105,29 @@
   }
 }
 
+/* One highlight glides from place to place. Browsers without anchors keep each item's own. */
+@supports (anchor-name: --n5-here) {
+  .n5-rail [aria-current="page"] {
+    anchor-name: --n5-here;
+    background: none;
+    box-shadow: none;
+  }
+
+  .n5-rail:has([aria-current="page"])::before {
+    @apply n5-row-active rounded-lg bg-sidebar-row-active;
+
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --n5-here;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: inset 0.28s var(--ease-drawer);
+    }
+  }
+}
+
 /* On a Mac the window's own buttons take the rail's top corner. */
 [data-n5-rail][style*="desktop-window-controls-inset"] .n5-rail-logo {
   display: none;
@@ -154,5 +177,49 @@
 
   > div:last-child {
     width: auto;
+  }
+}
+
+/* Motion. Things arrive once, briefly and from close by; only loading repeats. */
+@keyframes n5-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Rows that load breathe one after the other. */
+@media (prefers-reduced-motion: no-preference) {
+  :nth-child(3n + 2) > [data-slot="skeleton"] {
+    animation-delay: 0.16s;
+  }
+
+  :nth-child(3n) > [data-slot="skeleton"] {
+    animation-delay: 0.32s;
+  }
+}
+
+@keyframes n5-page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+@utility n5-page-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: n5-page-in 0.24s var(--ease-drawer);
+  }
+}
+
+@keyframes n5-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
+@utility n5-pop-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: n5-pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
