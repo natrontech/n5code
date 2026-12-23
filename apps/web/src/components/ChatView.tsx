@@ -361,6 +361,7 @@ import {
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { DraftVisibility } from "./chat/DraftVisibility";
+import { SharedCheckoutNote } from "./chat/SharedCheckoutNote";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -4429,6 +4430,16 @@ export default function ChatView(props: ChatViewProps) {
                         />
                         {activeProjectRef ? (
                           <DraftVisibility environmentId={activeProjectRef.environmentId} />
+                        ) : null}
+                        {activeProjectRef &&
+                        workspaceModesOffered &&
+                        envMode === "local" &&
+                        activeWorktreePath === null &&
+                        multipleModelSelections === null ? (
+                          <SharedCheckoutNote
+                            projectRef={activeProjectRef}
+                            onUseWorktree={() => onEnvModeChangeStable("worktree")}
+                          />
                         ) : null}
                       </div>
                     </div>
