@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ContextMenuItem, EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import {
   ArchiveIcon,
   CheckIcon,
@@ -73,13 +74,16 @@ const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> =
   popout: ["popout", "pop out", "detach", "window", "new window", "main window"],
 };
 
+const NO_COLLEAGUE = Atom.make(false);
+
 /** The open thread's menu actions (settle, pin, snooze, archive...) as palette rows. */
 export function useCommandPaletteThreadActions(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
 }): Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> {
+  const { threadRef } = input;
   const hasColleague = useAtomValue(
-    hasColleagueAtom(input.threadRef?.environmentId ?? ("" as EnvironmentId)),
+    threadRef === null ? NO_COLLEAGUE : hasColleagueAtom(threadRef.environmentId),
   );
   const { readMenu } = useThreadActionMenu({ ...input, canShareWithGuest: false, hasColleague });
   const menu = readMenu();
