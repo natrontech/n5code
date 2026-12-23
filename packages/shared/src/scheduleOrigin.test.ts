@@ -57,6 +57,12 @@ describe("concernsPerson", () => {
     expect(concernsPerson(schedule, own, false)).toBe(true);
   });
 
+  it("asks everyone when a device without a name left a question", () => {
+    const device = { sessionId: "gone", label: "Chrome on macOS" };
+    expect(concernsPerson(device, own, false)).toBe(true);
+    expect(concernsPerson(device, own, true)).toBe(false);
+  });
+
   it("tells whoever made a schedule that a run finished", () => {
     const madeBy = (label: string) =>
       scheduleClientOrigin("task", "Nightly check", { sessionId: "gone", label });
