@@ -124,7 +124,7 @@ describe("adoptGitAuthor", () => {
         const { command: program, args } = command as ChildProcess.StandardCommand;
         if (program === name) return Effect.succeed(ended(account));
         if (args.includes("--includes")) return Effect.succeed(ended(current));
-        written.push(args.slice(-2));
+        written.push(args.slice(-2).map(String));
         return Effect.succeed(ended(""));
       });
       yield* adoptGitAuthor(name, { ...github, host }).pipe(
