@@ -1,1 +1,1 @@
-- **Two machines no longer pick the same branch name.** N5 also counts branches that are already on GitHub or GitLab as taken. Before, the second push failed.
+- **A branch name that is already on GitHub or GitLab counts as taken.** The second `fix-login` becomes `fix-login-1`. Before, its push failed.
