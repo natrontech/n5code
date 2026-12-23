@@ -8,6 +8,7 @@ const environmentId = EnvironmentId.make("box");
 const projectId = ProjectId.make("project");
 const thread = (label: string, patch: Partial<EnvironmentThreadShell> = {}) =>
   ({
+    id: ThreadId.make(label),
     environmentId,
     projectId,
     worktreePath: null,
