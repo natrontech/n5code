@@ -1,0 +1,1 @@
+- **Safer on Windows.** A library that starts other programs could be tricked into running extra commands on Windows. N5 now ships the fixed version.
