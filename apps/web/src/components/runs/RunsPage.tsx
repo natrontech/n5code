@@ -4,7 +4,10 @@ import type {
 } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models";
-import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import {
+  resolveThreadListStatus,
+  wasScheduledRunStopped,
+} from "@t3tools/client-runtime/state/thread-status";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { BotIcon, CalendarClockIcon, FolderIcon, HistoryIcon, SearchIcon } from "lucide-react";
@@ -76,8 +79,10 @@ export interface RunsSearch {
 type RunsStatus = "working" | "needsPerson" | "failed";
 
 function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
-  // Every failure is a run to find again, also a settled one.
-  if (wanted === "failed") return resolveThreadListStatus(thread) === "failed";
+  // Every failure is a run to find again, also a settled one. So is a schedule's run cut off midway.
+  if (wanted === "failed") {
+    return resolveThreadListStatus(thread) === "failed" || wasScheduledRunStopped(thread);
+  }
   const status = currentStatus(thread);
   return (wanted === "working" ? WORKING : NEEDS_PERSON).has(status);
 }
@@ -439,6 +444,9 @@ function RunStats(props: {
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
   const failed = props.runs.filter((run) => hasRunsStatus(run.thread, "failed")).length;
+  const cutOff = props.runs.some(
+    ({ thread }) => thread.settledAt === null && wasScheduledRunStopped(thread),
+  );
   const newestFailed = props.runs.find((run) => currentStatus(run.thread) === "failed");
   const toggle = (status: RunsStatus) => () =>
     props.onStatusChange(props.status === status ? null : status);
@@ -480,9 +488,11 @@ function RunStats(props: {
           onPress={toggle("needsPerson")}
         />
         <RunStat
-          label={gt`Failed`}
+          label={gt`Failed or cut off`}
           value={failed}
-          className={counts.failed > 0 ? "text-destructive" : undefined}
+          className={
+            counts.failed > 0 ? "text-destructive" : cutOff ? "text-warning-foreground" : undefined
+          }
           pressed={props.status === "failed"}
           onPress={toggle("failed")}
         />
