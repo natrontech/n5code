@@ -531,6 +531,9 @@ function useSidebarThreads(input: {
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
+  // Natron: everyone's threads while `threads` holds one person's. Nobody can tell yet whose the
+  // older ones that are not loaded are, so they are offered below the shelf but not counted.
+  readonly everyonesThreads: readonly EnvironmentThreadShell[] | null;
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly routeRowThreadKey: string | null;
   readonly departingThreadKey: string | null;
@@ -628,7 +631,9 @@ function useSidebarThreads(input: {
     parkedRouteThreadKey: shelfRouteThreadKey,
     settledLimit: settledVisibleCount,
     isListedSettled: olderSettledShelf.isListed,
-    unloadedSettledCount: olderSettledShelf.unloadedCount(partition.visibleThreads),
+    unloadedSettledCount: olderSettledShelf.unloadedCount(
+      input.everyonesThreads ?? partition.visibleThreads,
+    ),
   });
   const olderSettledFailed = useOlderSettledShelfGrowth(
     olderSettledShelf,
@@ -701,7 +706,7 @@ function useSidebarThreads(input: {
             ...settledThreads,
           ],
     settledVisibleCount,
-    settledCount,
+    settledCount: input.everyonesThreads === null ? settledCount : settledThreads.length,
     olderSettledShelf,
     olderSettledFailed,
     hiddenSettledCount,
@@ -1505,6 +1510,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     connectedEnvironmentIds,
     optimisticDrop,
     threads: listedThreads,
+    everyonesThreads: threadOwner === "everyone" ? null : allThreads,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
@@ -4015,7 +4021,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <T>Add project</T>
                   </button>
                 </>
-              ) : scopedProjectGroups.length > 0 ? (
+              ) : scopedProjectGroups.length > 0 && threadOwner === "everyone" ? (
                 <>
                   <span>
                     {settledCount > 0
@@ -4037,7 +4043,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               ) : threadOwner !== "everyone" ? (
                 <>
                   <span>
-                    {threadOwner === "mine" ? (
+                    {scopedProjectGroups.length > 0 ? (
+                      gt`No open threads match these filters`
+                    ) : threadOwner === "mine" ? (
                       <T>You have no open threads</T>
                     ) : threadOwner === "scheduled" ? (
                       gt`No scheduled runs`
@@ -4530,8 +4538,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       >
                         {/* Plus means "add", so revealing more uses a chevron. */}
                         <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
-                        {olderSettledShelf.loading
-                          ? gt`Loading`
+                        {olderSettledShelf.loading ||
+                        (threadOwner !== "everyone" && !olderSettledFailed)
+                          ? olderSettledShelf.loading
+                            ? gt`Loading`
+                            : gt`Show more`
                           : olderSettledFailed
                             ? gt`Could not load older threads. Retry`
                             : gt`${plural(

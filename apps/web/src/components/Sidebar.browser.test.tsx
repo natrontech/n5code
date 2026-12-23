@@ -829,6 +829,28 @@ describe("sidebar settled pagination", () => {
     expect(settledRows()).toBe(35);
   });
 
+  // Natron: on a shared box most threads that are not loaded are colleagues'.
+  it("tells a person without threads so, instead of counting everyone's older ones", async () => {
+    const originalShelf = vi.mocked(shelfHooks.useOlderSettledShelf).getMockImplementation()!;
+    using _shelf = vi.spyOn(shelfHooks, "useOlderSettledShelf").mockImplementation((input) => ({
+      ...originalShelf(input),
+      unloadedCount: () => 40,
+    }));
+    const key = "t3code.sidebarThreadOwner";
+    window.localStorage.setItem(key, JSON.stringify("person:Person B"));
+    using _owner = { [Symbol.dispose]: () => window.localStorage.removeItem(key) };
+    vi.mocked(useProjects).mockReturnValue([project("active")]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([]);
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Person B has no open threads")).toBeInTheDocument();
+    expect(screen.container.querySelector('[data-sidebar-row="shelf:settled"]')).toBeNull();
+  });
+
   // regression: #55393 one offline environment's failed page blocked revealing rows other environments already loaded
   it("reveals loaded rows while another environment's page has failed", async () => {
     const originalShelf = vi.mocked(shelfHooks.useOlderSettledShelf).getMockImplementation()!;

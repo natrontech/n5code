@@ -1,3 +1,4 @@
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { T, useGT } from "gt-react";
 import { CalendarClockIcon, CheckIcon, ChevronDownIcon, UsersIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -13,7 +14,7 @@ import {
 } from "~/components/ui/combobox";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
-import { ownerPerson, personOwner, useScheduledTaskLists } from "~/state/n5";
+import { ownerPerson, personOwner, useScheduledTaskLists, WORKING } from "~/state/n5";
 import { PersonMark } from "./PersonMark";
 import { useTeamPeople } from "./useTeamPeople";
 
@@ -54,13 +55,21 @@ export function PeopleFilter(props: {
   const people = named
     .toSorted((left, right) => Number(right.you) - Number(left.you))
     .map((person): Choice => {
-      const busy = person.now.length > 0;
+      const working = person.now.filter((it) => WORKING.has(resolveThreadListStatus(it))).length;
+      const waiting = person.now.length - working;
+      const busy = working > 0;
       return {
         owner: person.you ? "mine" : personOwner(person.name),
         name: person.you
           ? gt({ context: "filter: threads this person started" })`You`
           : person.name,
-        state: busy ? gt`${{ count: person.now.length }} working` : person.online ? gt`Online` : "",
+        state: busy
+          ? gt`${{ count: working }} working`
+          : waiting > 0
+            ? gt`${{ count: waiting }} waiting`
+            : person.online
+              ? gt`Online`
+              : "",
         mark: <PersonFace name={person.name} busy={busy} online={person.online} />,
       };
     });

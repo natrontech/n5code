@@ -22,6 +22,7 @@ import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import { useGT } from "gt-react";
+import { useEffect } from "react";
 
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -390,9 +391,19 @@ interface ThreadCounts {
   readonly failed: number;
 }
 
-/** Whose threads the sidebar lists: "everyone", "mine", "scheduled" or a `personOwner`. */
-export const useSidebarThreadOwner = () =>
-  useLocalStorage("t3code.sidebarThreadOwner", "everyone", Schema.String);
+/**
+ * Whose threads the sidebar lists: "everyone", "mine", "scheduled" or a `personOwner`. With a name
+ * on a box it starts with this person's own, which colleagues' threads would push out of sight.
+ */
+export function useSidebarThreadOwner() {
+  const named = useBoxName() !== null;
+  const [stored, setOwner] = useLocalStorage("t3code.sidebarThreadOwner", "", Schema.String);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the start for the next load, where the threads show before the name is known
+  useEffect(() => {
+    if (named && stored === "") setOwner("mine");
+  }, [named, stored, setOwner]);
+  return [stored || (named ? "mine" : "everyone"), setOwner] as const;
+}
 
 const PERSON_PREFIX = "person:";
 
@@ -402,19 +413,16 @@ export const personOwner = (name: string) => `${PERSON_PREFIX}${name}`;
 export const ownerPerson = (owner: string) =>
   owner.startsWith(PERSON_PREFIX) ? owner.slice(PERSON_PREFIX.length) : null;
 
-/** Tells the threads of the chosen owner. */
+/** Tells the threads of the chosen owner. A person's include the runs of schedules they made. */
 export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell) => boolean {
-  const { ownsThread } = useOwnership();
+  const own = useOwnPerson();
   const starterName = useStarterName();
+  const scheduleMaker = useScheduleMaker();
   const byThread = useScheduleByThread();
-  const person = ownerPerson(owner);
+  const person = owner === "mine" ? own : ownerPerson(owner);
   return (thread) => {
-    if (owner === "mine") return ownsThread(thread);
     if (owner === "scheduled") return threadSchedule(thread, byThread) !== null;
-    return (
-      person === null ||
-      (starterName(thread) === person && threadSchedule(thread, byThread) === null)
-    );
+    return person === null || starterName(thread) === person || scheduleMaker(thread) === person;
   };
 }
 

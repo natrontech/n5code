@@ -48,7 +48,6 @@ import {
   threadSchedule,
   useOwnerThreads,
   useStarterName,
-  useOwnPerson,
   useScheduleByThread,
   useScheduleMaker,
   WORKING,
@@ -92,7 +91,6 @@ export function RunsPage() {
   const isOwnerThread = useOwnerThreads(filter);
   const starterName = useStarterName();
   const scheduleMaker = useScheduleMaker();
-  const ownPerson = useOwnPerson();
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -125,10 +123,7 @@ export function RunsPage() {
       ];
     })
     .sort((left, right) => right.atMs - left.atMs);
-  const person = filter === "mine" ? ownPerson : ownerPerson(filter);
-  const chosen = runs.filter(
-    (run) => isOwnerThread(run.thread) || (run.starter !== "" && run.starter === person),
-  );
+  const chosen = runs.filter((run) => isOwnerThread(run.thread));
   const visible =
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
