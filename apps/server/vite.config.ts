@@ -12,6 +12,7 @@ import { WeightedShardSequencer } from "./src/testUtils/weightedShardSequencer.t
 
 // NSIS install time tracks file count, not bytes.
 import { cliAssets } from "../../scripts/lib/cli-assets.ts";
+import { n5NamePlugin, n5ServerName } from "../../scripts/lib/n5-name.ts";
 import {
   isExternalCliDependency,
   shouldBundleCliDependency,
@@ -90,6 +91,7 @@ export default mergeConfig(
     },
     pack: {
       plugins: [
+        n5NamePlugin(n5ServerName),
         {
           // Every server module reads its version from this manifest import.
           name: "t3code:build-version",

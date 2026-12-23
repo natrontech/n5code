@@ -232,7 +232,10 @@ import { dedupeSnapshotBodies } from "@t3tools/shared/orchestrationV2DedupedBodi
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
-import { userFacingDispatchErrorMessage } from "./orchestration-v2/UserFacingErrors.ts";
+import {
+  userFacingDatabaseErrorMessage,
+  userFacingDispatchErrorMessage,
+} from "./orchestration-v2/UserFacingErrors.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as AcpRegistrySessions from "./provider/AcpRegistrySessions.ts";
@@ -3282,7 +3285,9 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                     return new OrchestrationV2DispatchCommandError({
                       commandId: command.commandId,
                       commandType: command.type,
-                      message: detail ?? "Failed to dispatch orchestration V2 command",
+                      message:
+                        detail ??
+                        "The server could not do that. Try again; if it still fails, check its log.",
                       ...(detail === undefined ? {} : { detail }),
                       cause,
                     });
@@ -4793,7 +4798,8 @@ const layerWsRpc = (
                     message:
                       cause._tag === "ProjectNotEmptyError" || cause._tag === "ProjectInvalidError"
                         ? cause.message
-                        : "Failed to mutate project.",
+                        : (userFacingDatabaseErrorMessage(cause) ??
+                          "The project was not changed. Try again; if it still fails, check the server's log."),
                     cause,
                   }),
               ),
