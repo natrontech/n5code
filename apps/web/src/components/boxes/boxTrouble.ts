@@ -1,7 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import {
+  connectionStatusTitle,
+  type EnvironmentConnectionPhase,
+} from "@t3tools/client-runtime/connection";
 import type { HostPressure } from "@t3tools/contracts";
-import type { useGT } from "gt-react";
+import type { useGT, useMessages } from "gt-react";
 
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
 import { environmentHostPressureAtom } from "~/state/presentation";
@@ -44,3 +47,13 @@ export function pressureCauses(gt: ReturnType<typeof useGT>, pressure: HostPress
     pressure.io !== "none" || pressure.disk !== "none" ? gt`Disk` : null,
   ].filter((cause): cause is string => cause !== null);
 }
+
+/** What is wrong with a box, in one line. */
+export const boxTroubleText = (
+  gt: ReturnType<typeof useGT>,
+  m: ReturnType<typeof useMessages>,
+  { environment, pressure }: BoxTrouble,
+) =>
+  pressure === undefined
+    ? connectionStatusTitle(environment.connection, m)
+    : gt`Work stalls on this box: ${{ causes: pressureCauses(gt, pressure).join(", ") }}`;

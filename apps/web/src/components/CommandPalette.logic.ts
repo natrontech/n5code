@@ -20,6 +20,7 @@ import {
 import type { CommandPaletteLinkedThreads } from "../commandPaletteBus";
 import type { DraftId } from "../composerDraftStore";
 import type { ShortcutMatchContext } from "../keybindings";
+import type { SearchHitSender } from "./ThreadSearchMatch";
 import {
   addProjectRemoteSourceLabel,
   addProjectRemoteSourcePathHint,
@@ -213,6 +214,7 @@ export function resolveAddProjectEntry(
 }
 
 export interface CommandPaletteThreadContentMatch {
+  readonly sender: SearchHitSender;
   readonly source: "user" | "assistant";
   readonly snippet: string;
   readonly query: string;

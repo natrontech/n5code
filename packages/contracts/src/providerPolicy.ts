@@ -106,5 +106,9 @@ export const UserInputAttachmentAnswerPayload = Schema.Struct({
   questionTextById: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   answers: ProviderUserInputAnswers,
   attachmentsByQuestionId: UserInputAttachments,
+  /** Whose connection answered, stamped by the server: an `OrchestrationV2ClientOrigin`. */
+  answeredBy: Schema.optional(
+    Schema.Struct({ sessionId: TrimmedNonEmptyString, label: Schema.String }),
+  ),
 });
 export type UserInputAttachmentAnswerPayload = typeof UserInputAttachmentAnswerPayload.Type;

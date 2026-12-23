@@ -1,3 +1,4 @@
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { T, useGT } from "gt-react";
 import { CalendarClockIcon, CheckIcon, ChevronDownIcon, UsersIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -13,7 +14,7 @@ import {
 } from "~/components/ui/combobox";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
-import { ownerPerson, personOwner, useScheduledTaskLists } from "~/state/n5";
+import { ownerPerson, personOwner, useScheduledTaskLists, WORKING } from "~/state/n5";
 import { PersonMark } from "./PersonMark";
 import { useTeamPeople } from "./useTeamPeople";
 
@@ -37,24 +38,38 @@ export function PeopleFilter(props: {
   readonly label: string;
   readonly value: string;
   readonly onChange: (owner: string) => void;
+  /** Natron: says which threads a list holds, as the list's own title. */
+  readonly title?: boolean;
 }) {
   const gt = useGT();
-  const { value } = props;
+  const { title, value } = props;
   const [open, setOpen] = useState(false);
   const named = useTeamPeople().filter((person) => person.name !== "");
   const hasSchedules = useScheduledTaskLists().some(({ tasks }) => (tasks ?? []).length > 0);
-  if (named.length < 2 && !hasSchedules && value === "everyone") return null;
+  if (named.length < 2 && !hasSchedules && value === "everyone") {
+    return title ? (
+      <h2 className="truncate px-2.5 text-base font-semibold">{gt`Threads`}</h2>
+    ) : null;
+  }
 
   const people = named
     .toSorted((left, right) => Number(right.you) - Number(left.you))
     .map((person): Choice => {
-      const busy = person.now.length > 0;
+      const working = person.now.filter((it) => WORKING.has(resolveThreadListStatus(it))).length;
+      const waiting = person.now.length - working;
+      const busy = working > 0;
       return {
         owner: person.you ? "mine" : personOwner(person.name),
         name: person.you
           ? gt({ context: "filter: threads this person started" })`You`
           : person.name,
-        state: busy ? gt`${{ count: person.now.length }} working` : person.online ? gt`Online` : "",
+        state: busy
+          ? gt`${{ count: working }} working`
+          : waiting > 0
+            ? gt`${{ count: waiting }} waiting`
+            : person.online
+              ? gt`Online`
+              : "",
         mark: <PersonFace name={person.name} busy={busy} online={person.online} />,
       };
     });
@@ -92,6 +107,8 @@ export function PeopleFilter(props: {
     mark: <PersonMark label={away} />,
   };
   const more = people.length - SHOWN_FACES;
+  const titleOf = ({ owner, name }: Choice) =>
+    owner === "everyone" ? gt`All threads` : owner === "mine" ? gt`Your threads` : name;
 
   return (
     <div role="group" aria-label={props.label} className="flex min-w-0 items-center gap-1">
@@ -112,12 +129,17 @@ export function PeopleFilter(props: {
           render={
             <button
               type="button"
-              className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-medium outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className={cn(
+                "flex min-w-0 cursor-pointer items-center rounded-md outline-none [-webkit-app-region:no-drag] hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                title
+                  ? "h-7 gap-1.5 px-2.5 text-base font-semibold"
+                  : "h-8 flex-1 gap-2 px-1 text-sm font-medium",
+              )}
             />
           }
         >
-          {current.mark}
-          <span className="min-w-0 truncate">{current.name}</span>
+          {title ? null : current.mark}
+          <span className="min-w-0 truncate">{title ? titleOf(current) : current.name}</span>
           <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground" />
         </ComboboxTrigger>
         <ComboboxPopup aria-label={props.label} className="w-64">
@@ -137,7 +159,7 @@ export function PeopleFilter(props: {
           </ComboboxList>
         </ComboboxPopup>
       </Combobox>
-      {people.length < 2 ? null : (
+      {title || people.length < 2 ? null : (
         <span className="flex shrink-0 items-center">
           {people.slice(0, SHOWN_FACES).map((choice) => (
             <Face

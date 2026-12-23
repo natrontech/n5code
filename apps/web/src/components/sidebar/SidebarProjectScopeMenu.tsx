@@ -6,7 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, ChevronDownIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -271,9 +271,9 @@ export function SidebarProjectScopeMenu({
       <ComboboxTrigger
         render={
           <SidebarHeaderIconButton
-            // Natron: says what is shown instead of a bare filter icon.
+            // Natron: sits in the search field and names the project once one is chosen.
             size="sm"
-            className="w-auto max-w-32"
+            className="h-6 w-auto max-w-32"
             label={
               filtered
                 ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
@@ -311,19 +311,15 @@ export function SidebarProjectScopeMenu({
             />
           </span>
         ) : null}
-        <span className="min-w-0 truncate">
-          {scopedProjectGroups.length > 1
-            ? gt`${{ count: scopedProjectGroups.length }} projects`
-            : (scopedProjectGroups[0]?.displayName ??
-              (filtered ? environmentLabel : gt`All projects`))}
-        </span>
-        <ChevronDownIcon className="size-3" />
-        {filtered ? (
-          <span
-            aria-hidden
-            className="absolute top-1 right-1 size-1.5 rounded-full bg-warning ring-2 ring-sidebar"
-          />
-        ) : null}
+        {filtered || scopedProjectGroups.length > 0 ? (
+          <span className="min-w-0 truncate text-xs">
+            {scopedProjectGroups.length > 1
+              ? gt`${{ count: scopedProjectGroups.length }} projects`
+              : (scopedProjectGroups[0]?.displayName ?? environmentLabel)}
+          </span>
+        ) : (
+          <ListFilterIcon className="size-4" />
+        )}
       </ComboboxTrigger>
       {/* Refocusing the trigger after a pointer close shows its focus ring and opens its tooltip. */}
       <ComboboxPopup

@@ -91,6 +91,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import { ThreadWorktreeRestore } from "../workspace/restoreMissingWorktree.ts";
 import { checkOutput, outputRequestProblem } from "./runOutput.ts";
 import { routineSpan } from "@t3tools/shared/observability";
+import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 
 export type ThreadManagementSendMode = "auto" | "queue" | "steer" | "restart";
 
@@ -119,11 +120,39 @@ export function withCreationProvenance(
       } = command;
       return { ...rest, ...provenance };
     }
-    case "message.dispatch": {
+    case "message.dispatch":
+    case "runtime-request.respond": {
       const { createdByClient: _createdByClient, ...rest } = command;
       return { ...rest, ...provenance };
     }
-    case "runtime-request.respond":
+    case "run.interrupt":
+    case "thread.stop": {
+      // Natron: a box is shared, so the thread says who stopped its agent.
+      const name = provenance.createdByClient?.label;
+      return command.reason !== undefined || !isPersonName(name)
+        ? command
+        : { ...command, reason: `Stopped by ${name}` };
+    }
+    case "thread.settle":
+    case "thread.snooze":
+    case "thread.visit": {
+      const { visitor: _visitor, ...rest } = command;
+      return provenance.createdByClient === undefined
+        ? rest
+        : { ...rest, visitor: provenance.createdByClient };
+    }
+    case "thread.metadata.update": {
+      // Its owner's connectors reach the thread, so people take one over only for themselves.
+      const { createdByClient: _createdByClient, ...rest } = command;
+      const person = provenance.createdByClient;
+      return {
+        ...rest,
+        ...(rest.takeOver === undefined || person === undefined ? {} : { createdByClient: person }),
+        ...(rest.lookRequest
+          ? { lookRequest: { ...rest.lookRequest, by: person?.label ?? "" } }
+          : {}),
+      };
+    }
     case "thread.fork":
     case "thread.merge_back":
     case "delegated_task.request":

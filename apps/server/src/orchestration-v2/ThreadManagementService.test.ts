@@ -12,6 +12,7 @@ import {
   ProviderInstanceId,
   ProviderThreadId,
   ProviderTurnId,
+  RuntimeRequestId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
@@ -143,6 +144,100 @@ it("stamps authoritative provenance on commands that create threads or messages"
   expect(stamped).not.toHaveProperty("delegatedFrom");
   expect(stamped).not.toHaveProperty("initialMessage");
   expect(stamped).not.toHaveProperty("workflowRun");
+});
+
+it("names who answered a question from the connection, never from the client's claim", () => {
+  const answer: OrchestrationV2Command = {
+    type: "runtime-request.respond",
+    commandId: CommandId.make("command:thread-management:answer"),
+    threadId: ThreadId.make("thread:thread-management:answer"),
+    requestId: RuntimeRequestId.make("request:thread-management:answer"),
+    createdByClient: { sessionId: "forged", label: "Person B" },
+  };
+  const provenance = { createdBy: "user", creationSource: "web" } as const;
+  const createdByClient = { sessionId: "real", label: "Person C" };
+  expect(
+    ThreadManagementService.withCreationProvenance(answer, { ...provenance, createdByClient }),
+  ).toHaveProperty("createdByClient", createdByClient);
+  expect(ThreadManagementService.withCreationProvenance(answer, provenance)).not.toHaveProperty(
+    "createdByClient",
+  );
+});
+
+it("says who stopped an agent when the connection has a person's name", () => {
+  const stop = {
+    type: "thread.stop",
+    commandId: CommandId.make("command:thread-management:stop"),
+    threadId: ThreadId.make("thread:thread-management:stop"),
+  } as const satisfies OrchestrationV2Command;
+  const by = (label: string, command: OrchestrationV2Command = stop) =>
+    ThreadManagementService.withCreationProvenance(command, {
+      createdBy: "user",
+      creationSource: "web",
+      createdByClient: { sessionId: "real", label },
+    });
+  expect(by("Person C")).toEqual({ ...stop, reason: "Stopped by Person C" });
+  expect(by("Chrome on macOS")).toEqual(stop);
+  expect(by("Person C", { ...stop, reason: "Time limit" })).toHaveProperty("reason", "Time limit");
+});
+
+it("gives a thread only to the connection that takes it over", () => {
+  const update = {
+    type: "thread.metadata.update",
+    commandId: CommandId.make("command:thread-management:take-over"),
+    threadId: ThreadId.make("thread:thread-management:take-over"),
+    createdByClient: { sessionId: "forged", label: "Person B" },
+  } as const satisfies OrchestrationV2Command;
+  const createdByClient = { sessionId: "real", label: "Person C" };
+  const provenance = { createdBy: "user", creationSource: "web", createdByClient } as const;
+  expect(
+    ThreadManagementService.withCreationProvenance({ ...update, takeOver: true }, provenance),
+  ).toHaveProperty("createdByClient", createdByClient);
+  expect(ThreadManagementService.withCreationProvenance(update, provenance)).not.toHaveProperty(
+    "createdByClient",
+  );
+});
+
+it("names who asks a colleague to look from the connection, and leaves the owner alone", () => {
+  const command = {
+    type: "thread.metadata.update",
+    commandId: CommandId.make("command:thread-management:look"),
+    threadId: ThreadId.make("thread:thread-management:look"),
+    lookRequest: { to: "Person C", by: "Person D", note: "Is this right?" },
+  } as const satisfies OrchestrationV2Command;
+  const ask = (
+    update: OrchestrationV2Command,
+    createdByClient?: { sessionId: string; label: string },
+  ) =>
+    ThreadManagementService.withCreationProvenance(update, {
+      createdBy: "user",
+      creationSource: "web",
+      ...(createdByClient === undefined ? {} : { createdByClient }),
+    });
+  expect(ask(command, { sessionId: "real", label: "Person B" })).toEqual({
+    ...command,
+    lookRequest: { ...command.lookRequest, by: "Person B" },
+  });
+  expect(ask(command)).toHaveProperty("lookRequest.by", "");
+  expect(ask({ ...command, lookRequest: null })).toHaveProperty("lookRequest", null);
+});
+
+it("names who opened a thread from the connection, never from the client's claim", () => {
+  const visit: OrchestrationV2Command = {
+    type: "thread.visit",
+    commandId: CommandId.make("command:thread-management:visit"),
+    threadId: ThreadId.make("thread:thread-management:visit"),
+    visitedAt: "2026-09-07T00:00:00.000Z",
+    visitor: { sessionId: "forged", label: "Person B" },
+  };
+  const provenance = { createdBy: "user", creationSource: "web" } as const;
+  const createdByClient = { sessionId: "real", label: "Person C" };
+  expect(
+    ThreadManagementService.withCreationProvenance(visit, { ...provenance, createdByClient }),
+  ).toHaveProperty("visitor", createdByClient);
+  expect(ThreadManagementService.withCreationProvenance(visit, provenance)).not.toHaveProperty(
+    "visitor",
+  );
 });
 
 it.effect(

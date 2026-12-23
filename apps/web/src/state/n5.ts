@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
-  resolveThreadListStatus,
+  resolveThreadListRowStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
@@ -10,18 +10,21 @@ import {
   EnvironmentAuthorizationError,
   type EnvironmentId,
   type ScheduledTask,
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
   concernsPerson,
   isOwnOrigin,
+  isPersonName,
+  personBehind,
   scheduledTaskIdOfOrigin,
 } from "@t3tools/shared/scheduleOrigin";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import { useGT } from "gt-react";
+import { useEffect } from "react";
 
-import { isPersonName } from "../components/team/teamPeople";
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";
@@ -50,6 +53,12 @@ export const NEEDS_PERSON: ReadonlySet<ThreadListStatus> = new Set([
   "failed",
   "limited",
 ]);
+
+/** What a thread needs now. Nobody has to act on a settled one, or on a failure its owner has seen. */
+export function currentStatus(thread: EnvironmentThreadShell): ThreadListStatus {
+  const status = resolveThreadListRowStatus(thread);
+  return thread.settledAt !== null && NEEDS_PERSON.has(status) ? "ready" : status;
+}
 
 export const threadKey = (environmentId: string, id: string) => `${environmentId}\n${id}`;
 
@@ -149,7 +158,7 @@ const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
 
 const isRefusal = Schema.is(EnvironmentAuthorizationError);
 
-const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
+export const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get): boolean | null => {
     const result = get(authEnvironment.accessChanges({ environmentId, input: null }));
     // A machine that refuses to say who is on it is someone else's, so others work there too.
@@ -166,6 +175,16 @@ const sharedListAtom = environmentAtomList("web-n5-shared-list", sharedAtom);
 /** Whether others work on an environment: someone paired with it by name. Null while unknown. */
 export const useIsShared = (environmentId: EnvironmentId) =>
   useAtomValue(sharedAtom(environmentId));
+
+/** Those of these environments that others work on too. */
+export function useSharedEnvironments<A extends { readonly environmentId: EnvironmentId }>(
+  environments: readonly A[],
+): readonly A[] {
+  const shared = useAtomValue(
+    sharedListAtom(environmentIdsKey(environments.map((it) => it.environmentId))),
+  );
+  return environments.filter((_, index) => shared[index] === true);
+}
 
 /** The name this person paired with on an environment, or null for a browser without one. */
 export const useOwnName = (environmentId: EnvironmentId) =>
@@ -194,6 +213,41 @@ export function useOwnNames(): { environmentId: EnvironmentId; name: string }[] 
   });
 }
 
+/** Others with a name on a box, once each. Someone without a name is left out. */
+function useOtherNames(
+  environmentId: EnvironmentId,
+  include: (session: AuthClientSession) => boolean,
+): string[] {
+  const own = useOwnName(environmentId);
+  // One string, so only a change of names renders again.
+  const names = useAtomValue(
+    authEnvironment.accessChanges({ environmentId, input: null }),
+    (result) => {
+      const event = AsyncResult.getOrElse(result, () => null);
+      if (event?.type !== "snapshot") return "";
+      const others = event.payload.clientSessions.flatMap((session) => {
+        // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+        const { label } = session.client;
+        const other = !session.current && label !== own && isPersonName(label);
+        return other && include(session) ? [label] : [];
+      });
+      return [...new Set(others)].toSorted().join("\n");
+    },
+  );
+  return names === "" ? [] : names.split("\n");
+}
+
+/** Others who have a thread on screen right now, by name. */
+export const useOtherViewers = (environmentId: EnvironmentId, threadId: ThreadId) =>
+  useOtherNames(
+    environmentId,
+    (session) => session.connected && session.viewing?.includes(threadId) === true,
+  );
+
+/** Everyone else who works on a box, by name, connected or not. */
+export const useColleagues = (environmentId: EnvironmentId) =>
+  useOtherNames(environmentId, () => true);
+
 /** The name this person paired with on a box, or null where every signed-in account is theirs. */
 export function useBoxName(): string | null {
   const ids = useConnectedEnvironmentIds();
@@ -218,7 +272,10 @@ export function useOwnership() {
       alone.has(environmentId) ||
       // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
       (session.client.label ?? null) === (nameById.get(environmentId) ?? ""),
-    ownsThread: ({ createdByClient, environmentId }: EnvironmentThreadShell) =>
+    ownsThread: ({
+      createdByClient,
+      environmentId,
+    }: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">) =>
       isOwnOrigin(createdByClient, {
         sessionId:
           createdByClient && sessionIds.has(createdByClient.sessionId)
@@ -230,17 +287,23 @@ export function useOwnership() {
   };
 }
 
-/** The person who started a thread; empty when only a device without a name is recorded. */
-export function useStarterName(): (thread: EnvironmentThreadShell) => string {
+/**
+ * The person behind a thread: who started it, or made the schedule that did. Empty when nobody
+ * with a name is recorded.
+ */
+export function useStarterName(): (
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">,
+) => string {
   const { ownsThread } = useOwnership();
   const own = useOwnPerson();
-  return (thread) => {
-    const label = thread.createdByClient?.label;
-    return ownsThread(thread) ? own : isPersonName(label) ? label : "";
+  return ({ environmentId, createdByClient }) => {
+    const person = personBehind(createdByClient) ?? null;
+    if (ownsThread({ environmentId, createdByClient: person })) return own;
+    return isPersonName(person?.label) ? person.label : "";
   };
 }
 
-const alertScopeAtom = Atom.family((environmentId: EnvironmentId) =>
+export const alertScopeAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => ({
     sessionId:
       AsyncResult.getOrElse(get(environmentSession.sessionStateAtom(environmentId)), () => null)
@@ -263,6 +326,12 @@ export const isNewsForMe = (
     finished,
   );
 
+/** Who a thread asks to look at it, when that is this person. For alerts and the inbox. */
+export const lookRequestForMe = (
+  thread: Pick<EnvironmentThreadShell, "lookRequest">,
+  own: { readonly name: string | null },
+) => (thread.lookRequest && thread.lookRequest.to === own.name ? thread.lookRequest : null);
+
 /** Who started a thread: another person or a schedule. Null for this person's own threads. */
 export function useOtherStarter(
   environmentId: EnvironmentId,
@@ -274,6 +343,24 @@ export function useOtherStarter(
   // Until the box says who this client is, every thread would look like someone else's.
   if (sessionId === null || !origin) return null;
   return isOwnOrigin(origin, { sessionId, name, alone: shared === false }) ? null : origin;
+}
+
+/**
+ * Whether someone else is behind a thread. Escape often means "close this", so the shortcut
+ * leaves their agent alone; the Stop button still stops it.
+ */
+export const useIsOthersThread = (
+  environmentId: EnvironmentId,
+  origin: EnvironmentThreadShell["createdByClient"],
+) => useOtherStarter(environmentId, personBehind(origin) ?? null) !== null;
+
+/** Who made the schedule that started a thread, by name. Null for this person's own schedules. */
+export function useOtherScheduleMaker(
+  environmentId: EnvironmentId,
+  origin: EnvironmentThreadShell["createdByClient"],
+): string | null {
+  const label = useOtherStarter(environmentId, origin?.maker ?? null)?.label;
+  return isPersonName(label) ? label : null;
 }
 
 /**
@@ -323,9 +410,19 @@ interface ThreadCounts {
   readonly failed: number;
 }
 
-/** Whose threads the sidebar lists: "everyone", "mine", "scheduled" or a `personOwner`. */
-export const useSidebarThreadOwner = () =>
-  useLocalStorage("t3code.sidebarThreadOwner", "everyone", Schema.String);
+/**
+ * Whose threads the sidebar lists: "everyone", "mine", "scheduled" or a `personOwner`. With a name
+ * on a box it starts with this person's own, which colleagues' threads would push out of sight.
+ */
+export function useSidebarThreadOwner() {
+  const named = useBoxName() !== null;
+  const [stored, setOwner] = useLocalStorage("t3code.sidebarThreadOwner", "", Schema.String);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the start for the next load, where the threads show before the name is known
+  useEffect(() => {
+    if (named && stored === "") setOwner("mine");
+  }, [named, stored, setOwner]);
+  return [stored || (named ? "mine" : "everyone"), setOwner] as const;
+}
 
 const PERSON_PREFIX = "person:";
 
@@ -335,20 +432,22 @@ export const personOwner = (name: string) => `${PERSON_PREFIX}${name}`;
 export const ownerPerson = (owner: string) =>
   owner.startsWith(PERSON_PREFIX) ? owner.slice(PERSON_PREFIX.length) : null;
 
-/** Tells the threads of the chosen owner. */
+/** Tells the threads of the chosen owner. A person's include the runs of schedules they made. */
 export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell) => boolean {
-  const { ownsThread } = useOwnership();
+  const own = useOwnPerson();
   const starterName = useStarterName();
   const byThread = useScheduleByThread();
-  const person = ownerPerson(owner);
+  const person = owner === "mine" ? own : ownerPerson(owner);
   return (thread) => {
-    if (owner === "mine") return ownsThread(thread);
     if (owner === "scheduled") return threadSchedule(thread, byThread) !== null;
-    return (
-      person === null ||
-      (starterName(thread) === person && threadSchedule(thread, byThread) === null)
-    );
+    return person === null || starterName(thread) === person;
   };
+}
+
+/** Grows as boxes answer who is on them, which `useOwnerThreads` needs. */
+export function useOwnersLoaded(): number {
+  const shared = useAtomValue(sharedListAtom(environmentIdsKey(useConnectedEnvironmentIds())));
+  return shared.filter((it) => it !== null).length;
 }
 
 /** Live threads by what they need, for the sidebar's page counts. */
@@ -358,7 +457,7 @@ export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): Th
   let failed = 0;
   for (const thread of threads) {
     if (thread.deletedAt !== null) continue;
-    const status = resolveThreadListStatus(thread);
+    const status = currentStatus(thread);
     if (status === "failed") failed += 1;
     if (NEEDS_PERSON.has(status)) needsPerson += 1;
     else if (WORKING.has(status)) working += 1;

@@ -200,12 +200,12 @@ export function getDefaultCloneUrl(
 
 export type OfferedSourceControlProviders = ServerSettings["offeredSourceControlProviders"];
 
-/** Whether the project pickers offer a host. Only the default host is on until the user turns others on. */
+/** Whether the project pickers offer a host. Natron: GitHub and GitLab are on, others once turned on. */
 export function isSourceControlProviderOffered(
   offered: OfferedSourceControlProviders | undefined,
   kind: SourceControlProviderKind,
 ): boolean {
-  return offered?.[kind] ?? kind === sourceControlClients.get(undefined).kind;
+  return offered?.[kind] ?? (kind === "github" || kind === "gitlab");
 }
 
 export function sortAddProjectProviderSources(

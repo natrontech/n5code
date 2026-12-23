@@ -40,6 +40,7 @@ import {
 } from "../ui/menu";
 import { PickerRowContent } from "../ui/picker-row-content";
 import { useOptionalSettingsScope } from "./SettingsScopeContext";
+import { SETTINGS_SHARED_PATHS, SettingsSharedNote } from "./SettingsSharedNote";
 import { resolveSettingsScope, type SettingsScopeSearch } from "./settingsScope";
 import {
   ALL_CHECKOUTS_VALUE,
@@ -107,7 +108,7 @@ export function SettingsScopeSentence() {
   const environment = <EnvironmentScopeMenu {...props} />;
   const checkout = <CheckoutScopeMenu {...props} />;
   const onEnvironment = scope.search.machine || scope.scope.kind === "checkout";
-  return (
+  const sentence = (
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
       {(pathname === "/schedules" && environments.length <= 1) ||
       (pathname === "/connectors" && !hasCheckouts) ? (
@@ -178,6 +179,13 @@ export function SettingsScopeSentence() {
         </T>
       )}
     </p>
+  );
+  if (!SETTINGS_SHARED_PATHS.has(pathname)) return sentence;
+  return (
+    <div className="flex flex-col gap-1.5">
+      {sentence}
+      <SettingsSharedNote environments={scope.connectedEnvironments} />
+    </div>
   );
 }
 

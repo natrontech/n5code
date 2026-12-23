@@ -75,3 +75,80 @@
   background: none;
   backdrop-filter: none;
 }
+
+/* The rail with N5's places, and the thread list beside it. */
+:root {
+  --n5-rail: 4.5rem;
+  /* What the rail takes from the window: nothing on phones and in windows without one. */
+  --n5-rail-inset: 0px;
+}
+
+/* One step darker than the thread list, so the two read as two things. */
+.n5-rail {
+  --n5-rail-surface: color-mix(in srgb, var(--sidebar) 96%, black);
+  background-color: var(--n5-rail-surface);
+
+  @variant dark {
+    --n5-rail-surface: color-mix(in srgb, var(--sidebar) 58%, black);
+  }
+}
+
+/* On a Mac the window's own buttons take the rail's top corner. */
+[data-n5-rail][style*="desktop-window-controls-inset"] .n5-rail-logo {
+  display: none;
+}
+
+[data-n5-rail] {
+  padding-inline-start: var(--n5-rail-inset);
+}
+
+/* On a phone the rail opens with the list, inside its sheet. */
+[data-mobile] > [data-app-sidebar] {
+  padding-inline-start: calc(var(--n5-rail) + env(safe-area-inset-left, 0px));
+}
+
+/* On a Mac the window's own buttons can reach past the rail when the page is zoomed out. */
+@media (min-width: 48rem) {
+  .n5-list-head {
+    padding-inline-start: max(
+      var(--sidebar-content-inset),
+      calc(var(--workspace-controls-left) - var(--workspace-controls-left-inset))
+    );
+  }
+
+  [data-n5-rail] {
+    --n5-rail-inset: var(--n5-rail);
+  }
+
+  [data-app-sidebar] {
+    left: var(--n5-rail);
+
+    [data-collapsible="offcanvas"] & {
+      left: calc(var(--n5-rail) - var(--sidebar-width));
+    }
+  }
+
+  /* The button that hides the list sits left of New, and at the page's edge once it is hidden. */
+  .n5-sidebar-control {
+    left: calc(var(--n5-rail-inset) + var(--workspace-controls-left));
+    transition: left var(--panel-animation-duration, 0ms) ease-out;
+
+    [data-n5-rail][data-sidebar-state="expanded"] & {
+      left: calc(var(--n5-rail) + var(--sidebar-width) - 6.75rem);
+    }
+
+    [data-sidebar-drag-state] & {
+      visibility: hidden;
+    }
+  }
+}
+
+/* A small control stays at the end of its row on a phone; it needs no row of its own. */
+[data-n5-inline] > div {
+  flex-direction: row;
+  align-items: center;
+
+  > div:last-child {
+    width: auto;
+  }
+}

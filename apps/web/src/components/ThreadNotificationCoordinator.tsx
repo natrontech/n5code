@@ -22,7 +22,7 @@ import {
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
-import { isNewsForMe } from "../state/n5";
+import { alertScopeAtom, isNewsForMe, lookRequestForMe } from "../state/n5";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
@@ -182,6 +182,8 @@ export function startThreadNotifications(
     state: NotificationState,
     kind: ThreadNotificationKind,
     m: MessageResolver,
+    // Natron: a colleague asked this person to look, whatever the agent does.
+    asked?: { readonly by: string; readonly note?: string | undefined },
   ) => {
     const { thread, status } = state;
     if (
@@ -189,13 +191,18 @@ export function startThreadNotifications(
       registry
         .get(environmentThreadShells.hiddenThreadKeysAtom)
         .has(threadKey({ environmentId, threadId: thread.id })) ||
-      !isNewsForMe(registry, thread, kind === "completion")
+      (!asked && !isNewsForMe(registry, thread, kind === "completion"))
     )
       return;
     const { notificationMode: mode, inAppNotificationsEnabled } = getClientSettings();
     const active = activeThread();
-    const title =
-      kind === "completion"
+    const title = asked
+      ? asked.by === ""
+        ? m(msg("You were asked to look"))
+        : asked.note === undefined
+          ? m(msg`${{ name: asked.by }} asks you to look`)
+          : m(msg`${{ name: asked.by }} wrote to you`)
+      : kind === "completion"
         ? m(msg("Thread completed"))
         : status === "approval"
           ? m(msg("Approval needed"))
@@ -228,7 +235,7 @@ export function startThreadNotifications(
         onRemove: (): void => forgetToast(toastKey, toastId),
         type: kind === "completion" ? "success" : status === "failed" ? "error" : "warning",
         title,
-        description: thread.title,
+        description: asked?.note ?? thread.title,
         data: {
           hideCopyButton: true,
           leadingIcon:
@@ -270,7 +277,7 @@ export function startThreadNotifications(
     const tag = threadNotificationTag(environmentId, thread.id);
     try {
       const notification = new Notification(title, {
-        body: thread.title,
+        body: asked?.note ?? thread.title,
         // Windows closes a toast that reuses a tag as soon as it shows, so its click never fires;
         // trackNotification closes the thread's previous one instead.
         tag: windows ? `${tag}-${(notificationSequence += 1)}` : tag,
@@ -369,6 +376,20 @@ export function startThreadNotifications(
     entry.gate.retain(new Set(next.keys()));
     const now = Date.now();
     for (const [prior, state] of changed) {
+      const asked =
+        prior && state.thread.lookRequest
+          ? lookRequestForMe(state.thread, registry.get(alertScopeAtom(environmentId)))
+          : null;
+      const before = prior?.thread.lookRequest;
+      const isNew =
+        asked?.to !== before?.to || asked?.by !== before?.by || asked?.note !== before?.note;
+      if (asked && isNew) {
+        void getMessages().then((m) => {
+          if (watched.get(environmentId) === entry) {
+            present(environmentId, state, "input", m, asked);
+          }
+        });
+      }
       entry.gate.observe(state.thread.id, prior, state, {
         archived: state.thread.archivedAt !== null,
         quiet:

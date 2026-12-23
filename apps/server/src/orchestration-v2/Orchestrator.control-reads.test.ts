@@ -285,6 +285,7 @@ it.effect(
       const orchestrator = yield* Orchestrator.OrchestratorV2;
       const projections = yield* ProjectionStore.ProjectionStoreV2;
       const outbox = yield* EffectOutbox.EffectOutboxV2;
+      const eventSink = yield* EventSink.EventSinkV2;
       const threadId = ThreadId.make("thread:approval-feedback");
       const sessionId = ProviderSessionId.make("session:approval-feedback");
       const now = yield* DateTime.now;
@@ -343,13 +344,15 @@ it.effect(
           },
         });
       }
+      const approvalItemId = TurnItemId.make("item:project-approval");
+      const colleague = { sessionId: "session:person-b", label: "Person B" };
       yield* projections.apply({
         id: EventId.make("item:project-approval"),
         type: "turn-item.updated",
         threadId,
         occurredAt: now,
         payload: {
-          id: TurnItemId.make("item:project-approval"),
+          id: approvalItemId,
           threadId,
           runId: null,
           nodeId: NodeId.make("node:child"),
@@ -409,7 +412,26 @@ it.effect(
         requestId: RuntimeRequestId.make("child"),
         decision: "decline",
         feedback,
+        createdByClient: colleague,
       });
+      // The adapter closes the card from its own copy, which never carries the decision.
+      const answered = yield* projections.getTurnItem({ threadId, itemId: approvalItemId });
+      if (answered?.type !== "approval_request") return assert.fail("The approval is missing.");
+      const { response, ...ownCopy } = answered;
+      assert.deepEqual(response, { decision: "decline", by: colleague });
+      yield* eventSink.write({
+        events: [
+          {
+            id: EventId.make("item:project-approval:closed"),
+            type: "turn-item.updated",
+            threadId,
+            occurredAt: now,
+            payload: ownCopy,
+          },
+        ],
+      });
+      const closed = yield* projections.getTurnItem({ threadId, itemId: approvalItemId });
+      assert.deepEqual(closed?.type === "approval_request" ? closed.response : undefined, response);
       const projection = yield* projections.getThreadProjection(threadId);
       assert.equal(
         projection.runtimeRequests.find((request) => request.id === "child")?.feedback,
@@ -605,6 +627,83 @@ it.effect("marks a never-visited thread's first completion unread", () =>
       (yield* projections.getThreadShell(threadId))?.lastVisitedAt,
       ended.lastVisitedAt,
     );
+  }).pipe(Effect.provide(layerTest)),
+);
+
+it.effect("a thread stays unread for the person who started it when a colleague opens it", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = ThreadId.make("thread:owner-unread");
+    const starter = { sessionId: "laptop", label: "Person B" };
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create-owner-unread"),
+      threadId,
+      projectId: ProjectId.make("project:owner-unread"),
+      title: "Person B's thread",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+      createdByClient: starter,
+    });
+    const visitedAt = DateTime.formatIso(yield* DateTime.now);
+    const visit = (visitor: typeof starter) =>
+      orchestrator
+        .dispatch({
+          type: "thread.visit",
+          commandId: CommandId.make(`visit-${visitor.sessionId}`),
+          threadId,
+          visitedAt,
+          opened: true,
+          visitor,
+        })
+        .pipe(Effect.andThen(projections.getThread(threadId)));
+
+    const afterColleague = yield* visit({ sessionId: "other", label: "Person C" });
+    assert.isNull(afterColleague.lastVisitedAt);
+    assert.ok(afterColleague.opens);
+    assert.isNotNull((yield* visit({ ...starter, sessionId: "phone" })).lastVisitedAt);
+
+    const colleague = { sessionId: "other", label: "Person C" };
+    yield* orchestrator.dispatch({
+      type: "thread.metadata.update",
+      commandId: CommandId.make("take-over-owner-unread"),
+      threadId,
+      takeOver: true,
+      createdByClient: colleague,
+    });
+    const takenOver = yield* projections.getThread(threadId);
+    assert.deepEqual(takenOver.createdByClient, colleague);
+    assert.equal(takenOver.title, "Person B's thread");
+
+    // A request to look brings a settled thread back, and stays until someone ends it.
+    yield* orchestrator.dispatch({
+      type: "thread.settle",
+      commandId: CommandId.make("settle-owner-unread"),
+      threadId,
+    });
+    assert.equal((yield* projections.getThread(threadId)).settledOverride, "settled");
+    const lookRequest = { to: "Person B", by: "Person C", note: "Is this right?" };
+    const ask = (request: typeof lookRequest | null) =>
+      orchestrator
+        .dispatch({
+          type: "thread.metadata.update",
+          commandId: CommandId.make(`ask-${request === null ? "done" : "look"}`),
+          threadId,
+          lookRequest: request,
+        })
+        .pipe(Effect.andThen(projections.getThread(threadId)));
+    const asked = yield* ask(lookRequest);
+    assert.deepEqual(asked.lookRequest, lookRequest);
+    assert.isNull(asked.settledOverride);
+    assert.isNull(asked.settledAt);
+    assert.deepEqual(asked.createdByClient, colleague);
+    assert.isNull((yield* ask(null)).lookRequest);
   }).pipe(Effect.provide(layerTest)),
 );
 
@@ -3425,6 +3524,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
       payload: pendingItem,
     });
     const answers = { colour: "Green" };
+    const colleague = { sessionId: "session:person-b", label: "Person B" };
     yield* orchestrator.dispatch({
       type: "runtime-request.respond",
       commandId: CommandId.make("respond-live-answer-kept"),
@@ -3433,6 +3533,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
       answers,
       createdBy: "user",
       creationSource: "web",
+      createdByClient: colleague,
     });
 
     // A live adapter (Pi) reports the resolution from its own copy of the request and item.
@@ -3463,6 +3564,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     assert.equal(reply?.text, "Which colour should the button be?\nGreen");
     assert.equal(reply?.createdBy, "user");
     assert.equal(reply?.creationSource, "web");
+    assert.deepEqual(reply?.createdByClient, colleague);
     assert.isTrue(
       projection.turnItems.some(
         (candidate) =>
@@ -3475,6 +3577,7 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     assert.equal(item?.type, "user_input_request");
     if (item?.type === "user_input_request") {
       assert.deepEqual(item.questionAnswer?.answers, answers);
+      assert.deepEqual(item.questionAnswer?.answeredBy, colleague);
     }
   }).pipe(Effect.provide(layerTest)),
 );

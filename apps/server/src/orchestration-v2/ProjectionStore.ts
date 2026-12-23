@@ -293,10 +293,13 @@ export type ProjectionSettlementCandidate = Pick<
   | "pendingRuntimeRequest"
   | "pendingBackgroundTasks"
   | "pendingGuestMessageCount"
+  | "createdByClient"
 > &
   Pick<OrchestrationV2AppThread, "lastSnoozeWakeAt"> & {
     /** Latest user or MCP agent message; automatic server and provider wakes are excluded. */
     readonly latestResumingMessageAt: DateTime.Utc | null;
+    /** Natron: someone wrote in it, not only the schedule that started it. */
+    readonly continuedByPerson?: true;
   };
 
 const epochMillis = (value: DateTime.Utc | null | undefined) =>
@@ -1709,6 +1712,7 @@ type SettlementThreadRow = Pick<
   | "latest_user_message_at"
 > & {
   readonly latest_resuming_message_at: string | null;
+  readonly continued_by_person: number;
 };
 
 type ShellItemCountRow = {
@@ -2415,6 +2419,7 @@ export function threadShellFromProjection(
     ...(projection.thread.linkOrigin === undefined
       ? {}
       : { linkOrigin: projection.thread.linkOrigin }),
+    ...(projection.thread.lookRequest ? { lookRequest: projection.thread.lookRequest } : {}),
     ...(projection.thread.delegatedFrom === undefined
       ? {}
       : { delegatedFrom: projection.thread.delegatedFrom }),
@@ -2726,6 +2731,7 @@ function shellFromState(input: {
     ...(input.state.thread.linkOrigin === undefined
       ? {}
       : { linkOrigin: input.state.thread.linkOrigin }),
+    ...(input.state.thread.lookRequest ? { lookRequest: input.state.thread.lookRequest } : {}),
     ...(input.state.thread.delegatedFrom === undefined
       ? {}
       : { delegatedFrom: input.state.thread.delegatedFrom }),
@@ -12280,7 +12286,14 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   )
                 ORDER BY message.updated_at DESC, message.message_id DESC
                 LIMIT 1
-              ) AS latest_resuming_message_at
+              ) AS latest_resuming_message_at,
+              EXISTS (
+                SELECT 1 FROM orchestration_v2_projection_messages message
+                WHERE message.thread_id = t.thread_id AND message.role = 'user'
+                  AND json_extract(message.payload_json, '$.createdBy') = 'user'
+                  AND json_extract(message.payload_json, '$.scheduledTaskId') IS NULL
+                  AND NOT ${isIdleCompactionMessage("message")}
+              ) AS continued_by_person
             FROM orchestration_v2_projection_threads t
             LEFT JOIN orchestration_v2_projection_runs r ON r.run_id = (
               SELECT latest.run_id FROM orchestration_v2_projection_runs latest
@@ -12420,6 +12433,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                     row.latest_resuming_message_at === null
                       ? null
                       : DateTime.makeUnsafe(row.latest_resuming_message_at),
+                  ...(row.continued_by_person === 1 ? { continuedByPerson: true as const } : {}),
                   activityRunStatus: null,
                   activityRunStartedAt: null,
                   pendingRuntimeRequest: null,

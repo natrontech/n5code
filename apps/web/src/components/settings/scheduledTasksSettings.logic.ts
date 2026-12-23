@@ -68,6 +68,9 @@ export function scheduleLabel(
   }
   if (schedule.type === "interval") {
     const minutes = schedule.everyMs / 60_000;
+    // Natron: "Every 4 h", not "Every 240 min".
+    if (minutes === 60) return resolve(msg("Every hour"));
+    if (minutes % 60 === 0) return resolve(msg`Every ${{ hours: minutes / 60 }} h`);
     return Number.isInteger(minutes)
       ? resolve(msg`Every ${{ minutes }} min`)
       : resolve(msg`Every ${{ seconds: Math.round(schedule.everyMs / 1000) }} sec`);
@@ -76,7 +79,11 @@ export function scheduleLabel(
     .filter((day) => day >= 0 && day <= 6)
     .toSorted((a, b) => a - b);
   const time = formatTimeOfDay(schedule.timeOfDay, timestampFormat);
-  const zone = scheduleTimeZoneLabel(timeZone, runAt);
+  // Natron: a box in the reader's own time zone needs no zone beside its times.
+  const zone =
+    timeZone === Intl.DateTimeFormat().resolvedOptions().timeZone
+      ? undefined
+      : scheduleTimeZoneLabel(timeZone, runAt);
   if (weekdays.length === 0 || weekdays.length === 7) {
     return zone === undefined
       ? resolve(msg`Daily at ${{ time }}`)

@@ -125,8 +125,21 @@ export type OrchestrationV2ThreadHistoryOrigin = typeof OrchestrationV2ThreadHis
 export const OrchestrationV2ClientOrigin = Schema.Struct({
   sessionId: TrimmedNonEmptyString,
   label: Schema.String,
+  // Natron: on a schedule's runs, the client that made the schedule. It outlives a one-time one.
+  maker: Schema.optional(Schema.Struct({ sessionId: TrimmedNonEmptyString, label: Schema.String })),
+  // Natron: on a thread, who last settled or snoozed it when that wasn't the person behind it.
+  putAwayBy: Schema.optional(Schema.String),
 });
 export type OrchestrationV2ClientOrigin = typeof OrchestrationV2ClientOrigin.Type;
+
+/** Natron: someone asked a colleague, by name, to look at a thread. It stays until that is done. */
+export const ThreadLookRequest = Schema.Struct({
+  to: TrimmedNonEmptyString,
+  // Who asks. The server fills it in, whatever a client claims.
+  by: Schema.String,
+  note: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(500))),
+});
+export type ThreadLookRequest = typeof ThreadLookRequest.Type;
 
 /** Copies a record's client origin onto another one, when it has one. */
 export const clientOriginFields = (source: {
@@ -633,6 +646,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
   historyOrigin: Schema.optional(OrchestrationV2ThreadHistoryOrigin),
   linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
+  lookRequest: Schema.optional(Schema.NullOr(ThreadLookRequest)),
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
   handoff: Schema.optional(OrchestrationV2ThreadHandoff),
@@ -2330,6 +2344,13 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       appName: Schema.optional(Schema.String),
       pushHooks: Schema.optional(ProviderApprovalPushHooks),
       options: Schema.optional(Schema.Array(ProviderApprovalOption)),
+      /** The decision and whose connection made it. Absent while pending or withdrawn. */
+      response: Schema.optional(
+        Schema.Struct({
+          decision: ProviderApprovalDecision,
+          by: Schema.optional(OrchestrationV2ClientOrigin),
+        }),
+      ),
     }),
     Schema.Struct({
       ...base,
@@ -2753,6 +2774,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
   historyOrigin: Schema.optional(OrchestrationV2ThreadHistoryOrigin),
   linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
+  lookRequest: Schema.optional(Schema.NullOr(ThreadLookRequest)),
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
   handoff: Schema.optional(OrchestrationV2ThreadHandoff),
@@ -2853,6 +2875,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   ),
   historyOrigin: OrchestrationV2ThreadShell.fields.historyOrigin,
   linkOrigin: OrchestrationV2ThreadShell.fields.linkOrigin,
+  lookRequest: OrchestrationV2ThreadShell.fields.lookRequest,
   createdByClient: OrchestrationV2ThreadShell.fields.createdByClient,
   delegatedFrom: OrchestrationV2ThreadShell.fields.delegatedFrom,
   workflowRun: OrchestrationV2ThreadShell.fields.workflowRun,
@@ -3657,6 +3680,8 @@ export const OrchestrationV2Command = Schema.Union([
     threadId: ThreadId,
     expectedLatestRunId: Schema.optional(RunId),
     settledAt: Schema.optional(Schema.DateTimeUtc),
+    // Natron: the connection it came from, filled in by the server.
+    visitor: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   /** Rejects changes since snapshotAt to preserve user actions. */
   Schema.Struct({
@@ -3679,6 +3704,8 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     snoozedUntil: IsoDateTime,
+    // Natron: the connection it came from, filled in by the server.
+    visitor: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.unsnooze"),
@@ -3746,6 +3773,8 @@ export const OrchestrationV2Command = Schema.Union([
     // Older servers ignore both fields and only move the read watermark.
     opened: Schema.optional(Schema.Boolean),
     searchQuery: Schema.optional(Schema.String.check(Schema.isMaxLength(200))),
+    // Natron: the connection it came from, filled in by the server.
+    visitor: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.mark-unread"),
@@ -3774,6 +3803,11 @@ export const OrchestrationV2Command = Schema.Union([
     limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecoveryUpdate)),
     /** Link (object) or unlink (null) a pull request; absent leaves it unchanged. */
     linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
+    // Natron: makes the thread the sender's, whose connection the server fills in.
+    takeOver: Schema.optional(Schema.Literal(true)),
+    createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
+    // Natron: asks a colleague to look; null ends it.
+    lookRequest: Schema.optional(Schema.NullOr(ThreadLookRequest)),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request.link"),
@@ -4043,6 +4077,7 @@ export const OrchestrationV2Command = Schema.Union([
     /** Who answered, stamped by the server. Absent when the responder is unknown. */
     createdBy: Schema.optional(OrchestrationV2Actor),
     creationSource: Schema.optional(OrchestrationV2CreationSource),
+    createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.user-input.dismiss"),
@@ -4679,6 +4714,8 @@ export type OrchestrationV2ThreadFamily = typeof OrchestrationV2ThreadFamily.Typ
 
 export const OrchestrationV2GetThreadTitlesInput = Schema.Struct({
   threadIds: Schema.Array(ThreadId),
+  /** Natron: asks for the start of each thread's last reply instead. A new value reads again. */
+  lastRepliesAt: Schema.optional(Schema.String),
 });
 
 /** Titles of the requested threads that exist, archived ones included. Deleted and unknown ids are absent. */

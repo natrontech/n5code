@@ -1556,6 +1556,8 @@ export function PullRequestsPage() {
     state: search.state,
     host: search.host,
     hostMenuOptions,
+    // Natron: nothing to search or filter before the first sign-in. "All" is the first option.
+    onlySignIn: Boolean(signInProvider) && shownCount === 0 && hostMenuOptions.length <= 2,
     onInvolvement: (involvement: PullRequestInvolvement) => updateListScope({ involvement }),
     onState: (state: PullRequestListState) => updateListScope({ state }),
     onHost: (host: string | undefined) => updateListScope({ host }),

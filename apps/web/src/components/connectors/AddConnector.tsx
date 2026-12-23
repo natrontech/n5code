@@ -126,6 +126,15 @@ export function AddConnector(props: {
           <ConnectorOffers connectors={offered} onChoose={choose} />
         </SettingsSection>
       )}
+      {known.length === 0 ? null : (
+        <SettingsSection
+          id="connector-catalog"
+          title={team.length === 0 ? gt`Add a connector` : gt`More services`}
+          description={<T>You approve it in your browser. Nobody copies a key.</T>}
+        >
+          <ConnectorOffers connectors={known} onChoose={choose} />
+        </SettingsSection>
+      )}
       {elsewhere.length === 0 ? null : (
         <SettingsSection
           id="connector-elsewhere"
@@ -142,15 +151,6 @@ export function AddConnector(props: {
               <TeamToolElsewhere key={tool.name} tool={tool} />
             ))}
           </ul>
-        </SettingsSection>
-      )}
-      {known.length === 0 ? null : (
-        <SettingsSection
-          id="connector-catalog"
-          title={team.length === 0 ? gt`Add a connector` : gt`More services`}
-          description={<T>You approve it in your browser. Nobody copies a key.</T>}
-        >
-          <ConnectorOffers connectors={known} onChoose={choose} />
         </SettingsSection>
       )}
       <Dialog open={choosing} onOpenChange={setChoosing}>
@@ -239,13 +239,14 @@ function TeamToolElsewhere({ tool }: { readonly tool: TeamConnector }) {
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
       <ConnectorMark connector={tool} />
-      <div className="min-w-0 flex-1">
+      {/* On a phone the note goes below, so the name and the reason keep the width. */}
+      <div className="min-w-48 flex-1">
         <p className="truncate text-sm font-medium">{tool.brand}</p>
         <p className="text-xs text-muted-foreground">
           {[tool.about, tool.laptopOnly ?? tool.waitsFor].filter((part) => part).join(". ")}
         </p>
       </div>
-      <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+      <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground max-sm:ps-12">
         {tool.laptopOnly === undefined ? (
           <T>Not ready yet</T>
         ) : (

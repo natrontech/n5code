@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  collectPeople,
-  initialsOf,
-  isPersonName,
-  type PersonSession,
-  type PersonThread,
-} from "./teamPeople";
+import { collectPeople, initialsOf, type PersonSession, type PersonThread } from "./teamPeople";
 
 const session = (name: string, patch: Partial<PersonSession> = {}): PersonSession => ({
   name,
@@ -92,22 +86,4 @@ describe("initialsOf", () => {
   ])("shortens %s to %s", (name, initials) => {
     expect(initialsOf(name)).toBe(initials);
   });
-});
-
-describe("isPersonName", () => {
-  // Counting devices as people made a laptop say it was shared, and listed its owner twice.
-  it.each([
-    "N5 Code Desktop",
-    "T3 Code client",
-    "Chrome on macOS",
-    "Safari",
-    "Linux",
-    "",
-    undefined,
-  ])("takes %s for a device", (label) => expect(isPersonName(label)).toBe(false));
-
-  it.each(["Person B", "personc", "Chrome Person", "Linus on call"])(
-    "takes %s for a person",
-    (label) => expect(isPersonName(label)).toBe(true),
-  );
 });

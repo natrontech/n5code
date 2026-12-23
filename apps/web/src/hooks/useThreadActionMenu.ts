@@ -33,6 +33,7 @@ import {
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
+import { notYoursLines } from "../components/team/othersWork";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -421,11 +422,13 @@ export function useThreadActionMenu(input: {
           return;
         }
         case "delete": {
-          if (confirmThreadDelete) {
+          const notYours = notYoursLines(thread, m);
+          if (confirmThreadDelete || notYours.length > 0) {
             const confirmed = await settlePromise(() =>
               api.dialogs.confirm(
                 [
                   m(msg`Delete thread "${{ title: thread.title }}"?`),
+                  ...notYours,
                   m(msg("This permanently clears conversation history for this thread.")),
                 ].join("\n"),
                 { variant: "destructive" },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
 
 import {
   findExistingAddProject,
@@ -8,6 +8,7 @@ import {
   getCloneDirectoryLeafName,
   getCloneDirectoryName,
   getCloneDirectoryPath,
+  isSourceControlProviderOffered,
   normalizePastedCloneUrl,
   resolveAddProjectEnvironment,
 } from "./projects.ts";
@@ -87,6 +88,18 @@ describe("add project shared logic", () => {
     ] as const) {
       expect.soft(normalizePastedCloneUrl(pageUrl)).toBe(repositoryUrl);
     }
+  });
+
+  it("offers GitHub and GitLab until the user turns one off", () => {
+    const gitlab = SourceControlProviderKind.make("gitlab");
+    expect(
+      isSourceControlProviderOffered(undefined, SourceControlProviderKind.make("github")),
+    ).toBe(true);
+    expect(isSourceControlProviderOffered(undefined, gitlab)).toBe(true);
+    expect(isSourceControlProviderOffered({ [gitlab]: false }, gitlab)).toBe(false);
+    expect(
+      isSourceControlProviderOffered(undefined, SourceControlProviderKind.make("bitbucket")),
+    ).toBe(false);
   });
 
   it("derives the clone folder name from any pasted clone URL", () => {

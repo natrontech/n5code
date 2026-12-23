@@ -38,10 +38,13 @@ export function PageEmptyState({
 export function PageEmptyTiles({
   title,
   wide = false,
+  twoRows = false,
   children,
 }: {
   title?: string;
   wide?: boolean;
+  /** Natron: four tiles don't fit side by side. */
+  twoRows?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -49,7 +52,11 @@ export function PageEmptyTiles({
       {title ? (
         <h3 className="flex min-h-7 items-center text-sm text-muted-foreground">{title}</h3>
       ) : null}
-      <div className="grid gap-3 sm:auto-cols-fr sm:grid-flow-col">{children}</div>
+      <div
+        className={cn("grid gap-3 sm:auto-cols-fr sm:grid-flow-col", twoRows && "sm:grid-rows-2")}
+      >
+        {children}
+      </div>
     </div>
   );
 }

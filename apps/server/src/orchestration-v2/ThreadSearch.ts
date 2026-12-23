@@ -46,6 +46,7 @@ import {
   plainSearchText,
   searchableThreadCondition,
 } from "./messageSearchIndex.ts";
+import { withHitAuthors } from "./searchHitAuthors.ts";
 import { loadOlderSettledThreadsPage } from "./ShellStream.ts";
 import { withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlToken.ts";
 
@@ -869,7 +870,10 @@ export const make = Effect.gen(function* () {
   });
 
   const search: ThreadSearch["Service"]["search"] = (input) =>
-    searchMessages({ ...input, projectIds: input.projectIds ?? null });
+    searchMessages({ ...input, projectIds: input.projectIds ?? null }).pipe(
+      Effect.flatMap(({ matches }) => read(withHitAuthors(sql, matches))),
+      Effect.map((matches) => ({ matches })),
+    );
 
   const emptyLatest = { latestUserMessageAt: null, hasAnyUserRoleMessage: 0 } as const;
   const rankTitles = Effect.fn("ThreadSearch.rankTitles")(function* <Row>(input: {

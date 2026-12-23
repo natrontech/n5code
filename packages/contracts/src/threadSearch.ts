@@ -43,6 +43,10 @@ export const OrchestrationThreadSearchMatch = Schema.Struct({
   hits: Schema.optionalKey(Schema.Int),
   /** The message the snippet is from. Older servers omit it. */
   messageId: Schema.optionalKey(MessageId),
+  /** Natron: the client that sent the message, since several people can share one environment. */
+  author: Schema.optionalKey(
+    Schema.Struct({ sessionId: TrimmedNonEmptyString, label: Schema.String }),
+  ),
 });
 export type OrchestrationThreadSearchMatch = typeof OrchestrationThreadSearchMatch.Type;
 

@@ -4,9 +4,11 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 
+import { isElectron } from "~/env";
 import { ensureClientSettingsHydrated, getClientSettings } from "~/hooks/useSettings";
 import { readEnvironmentScope } from "~/state/session";
 import { isPreviewAvailableFor } from "./previewRuntime";
+import { loopbackWebPort } from "./useOpenInSystemBrowser";
 import { isWebUrl } from "./webUrl";
 
 export { isWebUrl };
@@ -24,6 +26,16 @@ export interface ResolveLinkTargetInput {
   readonly canOpenInApp: boolean;
 }
 
+/**
+ * Natron: the desktop app forwards a box's localhost to this computer, a plain browser can't. There,
+ * such a link opens in the box's own browser, whatever the setting says.
+ */
+export const prefersInApp = (
+  url: string,
+  preference: BrowserLinkTarget,
+  forwardsLocalhost = isElectron,
+): boolean => preference === "app" || (!forwardsLocalhost && loopbackWebPort(url) !== null);
+
 export function resolveLinkTarget(input: ResolveLinkTargetInput): BrowserLinkTarget {
   if (
     input.event.metaKey ||
@@ -33,7 +45,7 @@ export function resolveLinkTarget(input: ResolveLinkTargetInput): BrowserLinkTar
     input.event.button === 1
   )
     return "system";
-  if (input.preference !== "app") return "system";
+  if (!prefersInApp(input.url, input.preference)) return "system";
   if (!input.canOpenInApp) return "system";
   if (!isWebUrl(input.url)) return "system";
   return "app";

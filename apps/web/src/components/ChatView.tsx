@@ -353,6 +353,7 @@ import {
   useReopenedRemoteTasks,
   useThreadCheckpointSummaries,
 } from "../state/entities";
+import { useIsOthersThread } from "../state/n5";
 import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import {
@@ -361,6 +362,9 @@ import {
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { DraftVisibility } from "./chat/DraftVisibility";
+import { SharedCheckoutNote } from "./chat/SharedCheckoutNote";
+import { useLookRequestBanner } from "./chat/LookRequest";
+import { useSharedCheckoutBanner } from "./chat/useSharedCheckoutBanner";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -2298,6 +2302,7 @@ export default function ChatView(props: ChatViewProps) {
     useComposerFocus(composerRef);
   const canInterruptRunningThread =
     canOperateThread && deriveCanInterruptRunningThread(activeThread !== undefined, activeRuntime);
+  const othersThread = useIsOthersThread(environmentId, activeThread?.createdByClient);
   const onInterrupt = async () => {
     if (
       !activeThread ||
@@ -3173,8 +3178,14 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  const sharedCheckoutBannerItem = useSharedCheckoutBanner(environmentId, activeThreadShell);
+  const lookRequestBannerItem = useLookRequestBanner(environmentId, activeThreadShell);
   const composerBannerItems = (() => {
-    const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
+    const handoffItems = [
+      lookRequestBannerItem,
+      threadHandoffBannerItem,
+      sharedCheckoutBannerItem,
+    ].filter((item) => item !== null);
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??
@@ -3422,7 +3433,7 @@ export default function ChatView(props: ChatViewProps) {
         composerRef.current?.isCaretAtStart() === true &&
         queuedRunsControlRef.current?.editLatest(event.repeat) === true,
       "thread.stop": ({ event }) => {
-        if (!canInterruptRunningThread) return false;
+        if (!canInterruptRunningThread || othersThread) return false;
         // Leave Escape to dictation while it runs.
         if (
           event.key === "Escape" &&
@@ -4429,6 +4440,16 @@ export default function ChatView(props: ChatViewProps) {
                         />
                         {activeProjectRef ? (
                           <DraftVisibility environmentId={activeProjectRef.environmentId} />
+                        ) : null}
+                        {activeProjectRef &&
+                        workspaceModesOffered &&
+                        envMode === "local" &&
+                        activeWorktreePath === null &&
+                        multipleModelSelections === null ? (
+                          <SharedCheckoutNote
+                            projectRef={activeProjectRef}
+                            onUseWorktree={() => onEnvModeChangeStable("worktree")}
+                          />
                         ) : null}
                       </div>
                     </div>

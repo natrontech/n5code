@@ -121,6 +121,7 @@ import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import { withoutParentSpan } from "../serverActivation.ts";
 import { recordThreadOpen } from "@t3tools/shared/paletteSearch";
+import { marksRead, putAway } from "@t3tools/shared/scheduleOrigin";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import {
   isAttachmentOnlyBootstrapPrompt,
@@ -4842,8 +4843,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
     }
     const movesForward =
-      thread.lastVisitedAt === null ||
-      DateTime.toEpochMillis(visitedAt.value) > DateTime.toEpochMillis(thread.lastVisitedAt);
+      marksRead(thread.createdByClient, command.visitor) &&
+      (thread.lastVisitedAt === null ||
+        DateTime.toEpochMillis(visitedAt.value) > DateTime.toEpochMillis(thread.lastVisitedAt));
     const occurredAt = yield* DateTime.now;
     // Opens are timed by the server clock so devices with skewed clocks agree.
     const opens = command.opened
@@ -5549,8 +5551,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const toolOverridesChanged =
       command.type === "thread.tool-overrides.set" &&
       !threadToolOverridesEqual(command.toolOverrides, thread.toolOverrides);
+    // A new owner brings other connectors, which a session gets when it opens. An agent at work
+    // keeps its session; the gateway ends the last owner's own sign-ins at once either way.
+    const ownerChanged =
+      command.type === "thread.metadata.update" &&
+      command.createdByClient !== undefined &&
+      !threadHasUnfinishedWork(
+        yield* loadProjectionForCommand(command, ["runs", "runtimeRequests"], {
+          turnItemTypes: [],
+        }),
+      );
     const needsProviderState =
       toolOverridesChanged ||
+      ownerChanged ||
       command.type === "thread.runtime-mode.set" ||
       command.type === "thread.model-selection.set" ||
       command.type === "provider.switch" ||
@@ -5612,7 +5625,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   (session) => !session.capabilities.sessions.supportsRuntimeModeSwitchInSession,
                 )
                 .map((session) => session.id)
-            : toolOverridesChanged
+            : toolOverridesChanged || ownerChanged
               ? (providerContext?.providerSessions ?? []).map((session) => session.id)
               : (providerSwitchPlan?.releaseProviderSessionIds ?? []),
     );
@@ -5857,6 +5870,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             thread.settledOverride === "settled" && thread.settledAt !== null && !wasPinned;
           return {
             ...thread,
+            ...putAway(thread.createdByClient, command.visitor),
             settledOverride: "settled",
             settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),
             // Settled threads refuse recovery, so an armed resume would stay hidden until un-settled.
@@ -5897,6 +5911,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           // Re-snoozing acknowledges the latest wake even at the same time; commandId deduplicates retries.
           return {
             ...thread,
+            ...putAway(thread.createdByClient, command.visitor),
             snoozedUntil,
             limitRecovery: thread.limitRecovery ? { ...thread.limitRecovery, snooze: false } : null,
             snoozedAt: now,
@@ -6032,6 +6047,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return {
             ...thread,
             ...(command.title === undefined ? {} : { title: command.title, titleRenamed: true }),
+            ...(command.createdByClient === undefined
+              ? {}
+              : { createdByClient: command.createdByClient }),
+            ...(command.lookRequest === undefined ? {} : { lookRequest: command.lookRequest }),
+            // Natron: like a message, a request brings a settled thread back. Clients load only
+            // the newest settled ones, so the colleague might never see it.
+            ...(command.lookRequest && thread.settledOverride === "settled"
+              ? { settledOverride: null, settledAt: null, unsettledAt: now }
+              : {}),
             ...(command.limitRecovery === undefined ? {} : { limitRecovery }),
             ...(command.limitRecovery !== undefined &&
             limitRecovery?.snooze === true &&
@@ -13411,6 +13435,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       };
       const emitEvent = emit(events, command);
       const requestNode = context.node;
+      const responder = clientOriginFields({
+        createdByClient: command.createdByClient,
+        creationSource: command.creationSource,
+      });
       // A live answer already reached the agent; clients fold its record into the question card.
       // Without a stamped responder the answer stays only on the question, not as anyone's message.
       const userReply =
@@ -13420,6 +13448,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               text: command.feedback,
               createdBy: "user" as const,
               creationSource: "server" as const,
+              ...responder,
             }
           : runtimeRequest.responseCapability.type === "live" &&
               replies.length > 0 &&
@@ -13429,6 +13458,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 text: replies.join("\n\n"),
                 createdBy: command.createdBy,
                 creationSource: command.creationSource ?? "server",
+                ...responder,
               }
             : undefined;
       if (userReply !== undefined) {
@@ -13557,6 +13587,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                         question.question,
                       ]),
                     ),
+                    ...(command.createdByClient === undefined
+                      ? {}
+                      : { answeredBy: command.createdByClient }),
+                  },
+                }
+              : {}),
+            ...(approvalTurnItem.type === "approval_request" && command.decision !== undefined
+              ? {
+                  response: {
+                    decision: command.decision,
+                    ...(command.createdByClient === undefined
+                      ? {}
+                      : { by: command.createdByClient }),
                   },
                 }
               : {}),
@@ -13610,6 +13653,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           attachments: Object.values(command.attachmentsByQuestionId ?? {}).flat(),
           createdBy: "user" as const,
           creationSource: "server" as const,
+          ...responder,
           ...(answerModel === undefined ? {} : { modelSelection: answerModel }),
           dispatchMode,
         };

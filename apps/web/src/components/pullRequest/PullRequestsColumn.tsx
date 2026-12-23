@@ -86,6 +86,7 @@ export function PullRequestsColumn({
   state,
   host,
   hostMenuOptions,
+  onlySignIn,
   onInvolvement,
   onState,
   onHost,
@@ -107,6 +108,7 @@ export function PullRequestsColumn({
   state: PullRequestListState;
   host: string | undefined;
   hostMenuOptions: ReadonlyArray<PullRequestFilterOption<string>>;
+  onlySignIn: boolean;
   onInvolvement: (involvement: PullRequestInvolvement) => void;
   onState: (state: PullRequestListState) => void;
   onHost: (host: string | undefined) => void;
@@ -256,7 +258,10 @@ export function PullRequestsColumn({
       >
         <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
           <div className="flex flex-col gap-3">
-            <div ref={inFlowSearchRef} className="flex flex-wrap items-center gap-2">
+            <div
+              ref={inFlowSearchRef}
+              className={onlySignIn ? "hidden" : "flex flex-wrap items-center gap-2"}
+            >
               <div className="min-w-0 basis-full @lg/pr-list:basis-0 @lg/pr-list:flex-1">
                 {searchInput}
               </div>

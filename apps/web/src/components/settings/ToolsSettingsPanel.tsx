@@ -14,14 +14,13 @@ import {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { T3_TOOLS_TITLE, alwaysAllowedCount } from "@t3tools/client-runtime/state/shared-settings";
-import { PageEmptyState } from "../PageEmptyState";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { writeAgentMcpServerOff } from "@t3tools/client-runtime/state/server";
 import { isAgentMcpServerOff, isT3McpServer } from "@t3tools/shared/agentTools";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { BuildingIcon, CheckIcon, PencilIcon, PlugIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { BuildingIcon, CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
@@ -38,7 +37,7 @@ import { McpSessionSignIn } from "../chat/McpSignInAction";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { AddConnector } from "../connectors/AddConnector";
 import { CodeHostAccounts } from "../connectors/CodeHostAccounts";
-import { ConnectorAudience } from "../connectors/ConnectorAudience";
+import { ConnectorAudience, ConnectorLostBy } from "../connectors/ConnectorAudience";
 import { useConnectorSignIn } from "../connectors/useConnectorSignIn";
 import { ManagedControl } from "../ManagedPolicy";
 import { McpServerIcon } from "../McpServerIcon";
@@ -505,9 +504,7 @@ function McpServerRows({
       <>
         {notice}
         {/* Natron: says what a connector is for, instead of an empty row. */}
-        <PageEmptyState
-          className="py-10"
-          icon={<PlugIcon />}
+        <SettingsRow
           title={<T>No connectors yet</T>}
           description={
             <T>
@@ -718,6 +715,9 @@ function RemoveMcpServer({
               {source !== "agent" && source.projectLabel ? (
                 <span className="block break-all">{source.projectLabel}</span>
               ) : null}
+              {source !== "agent" && source.projectId === undefined ? (
+                <ConnectorLostBy environmentId={environmentId} name={name} />
+              ) : null}
               {source === "agent" ? (
                 <T>
                   Agents in T3 Code will stop loading this server. The original config stays in
@@ -869,6 +869,8 @@ function McpGatewayServerRow({
       </Button>
     ) : null;
 
+  // Natron: on a phone a third button left no room for the server's name.
+  const stacked = canManage && signInControl !== null;
   const actions = !canManage ? null : (
     <div className="flex items-center justify-end gap-1.5">
       {signInControl}
@@ -926,6 +928,7 @@ function McpGatewayServerRow({
         className={cn(
           "grid min-h-10.5 items-center gap-y-0.5 px-4 py-2 transition-colors last:rounded-b-xl hover:bg-muted/25 @min-[42rem]/tools-table:py-1.5",
           canManage ? "grid-cols-[minmax(0,1fr)_auto] gap-x-3" : "grid-cols-1",
+          stacked && "@max-md/tools-table:grid-cols-1",
           SUBGRID_ROW,
           divided && "border-t border-border/50",
           topRoundedOnNarrow && "@max-[42rem]/tools-table:rounded-t-xl",
@@ -982,7 +985,13 @@ function McpGatewayServerRow({
         )}
 
         {canManage ? (
-          <div className="col-start-2 row-span-2 row-start-1 flex items-center justify-end @min-[42rem]/tools-table:col-start-4 @min-[42rem]/tools-table:row-span-1">
+          <div
+            className={cn(
+              "col-start-2 row-span-2 row-start-1 flex items-center justify-end @min-[42rem]/tools-table:col-start-4 @min-[42rem]/tools-table:row-span-1",
+              stacked &&
+                "@max-md/tools-table:col-start-1 @max-md/tools-table:row-span-1 @max-md/tools-table:row-start-3",
+            )}
+          >
             {actions}
           </div>
         ) : null}

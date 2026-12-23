@@ -135,6 +135,7 @@ import { useEnvironmentQuery } from "../state/query";
 import { serverEnvironment } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
+import { useSharedEnvironments } from "../state/n5";
 import { sourceControlEnvironment } from "../state/sourceControl";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
@@ -268,6 +269,7 @@ import {
   remoteProjectSourceIcon,
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
+import { CodeHostSignInButton, codeHostToSignIn } from "./connectors/CodeHostSignIn";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
 import {
   CommandPaletteThreadQueryContext,
@@ -902,6 +904,7 @@ function OpenCommandPaletteDialog(props: {
           input: {},
         }),
   );
+  const sharedEnvironments = useSharedEnvironments(environments);
   const browseEnvironmentPlatform = getEnvironmentBrowsePlatform(
     browseEnvironment?.serverConfig?.environment.platform.os,
   );
@@ -1344,13 +1347,16 @@ function OpenCommandPaletteDialog(props: {
     readinessBySource: AddProjectRemoteSourceReadiness,
   ): CommandPaletteView["groups"] => {
     const localFolderItemValue = `action:add-project:${environmentId}:local`;
+    // Natron: on a box the project is everyone's, and "local" would read as the own laptop.
+    const box = sharedEnvironments.find((it) => it.environmentId === environmentId)?.label;
+    const checkingHosts = sourceControlDiscovery.data === null && sourceControlDiscovery.isPending;
     const sourceItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [
       {
         kind: "action",
         value: localFolderItemValue,
         searchTerms: ["local", "folder", "directory", "browse"],
-        title: gt`Local folder`,
-        description: gt`Browse a folder on disk`,
+        title: box ? gt`Folder on ${{ box }}` : gt`Local folder`,
+        description: box ? gt`Pick one that is already there` : gt`Browse a folder on disk`,
         icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
         keepOpen: true,
         run: async () => {
@@ -1389,29 +1395,54 @@ function OpenCommandPaletteDialog(props: {
       const readiness = readinessBySource(source);
       const disabledHint = readiness.hint;
 
-      const titleTrailingContent = readiness.ready ? undefined : (
-        <span className="ml-auto">
-          <SharedTooltipTrigger
-            render={
-              <Button
-                variant="warning-outline"
-                size="micro"
-                onClick={() => {
-                  openSourceControlSettings();
-                }}
-              >
-                <T>Setup Required</T>
-              </Button>
-            }
-            label={
-              disabledHint ??
-              gt`Open Settings -> Source control & issues to configure this provider.`
-            }
-            side="left"
-            align="end"
-          />
-        </span>
+      // A CLI that didn't answer in time leaves its row usable, with the sign-in beside it.
+      const signInHost = source === "url" ? null : codeHostToSignIn(source);
+      const offersSignIn = sourceControlDiscovery.data?.sourceControlProviders.some(
+        (it) =>
+          it.kind === signInHost && it.status === "available" && it.auth.status !== "authenticated",
       );
+      const titleTrailingContent =
+        signInHost && offersSignIn ? (
+          // The row's own click must not see clicks here, nor those in the sign-in's dialog.
+          <span
+            className="ml-auto"
+            onClick={(event) => event.stopPropagation()}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <CodeHostSignInButton
+              environmentId={environmentId}
+              kind={signInHost}
+              onSignedIn={sourceControlDiscovery.refresh}
+              inRow
+            />
+          </span>
+        ) : readiness.ready ? undefined : checkingHosts ? (
+          <span className="ml-auto text-xs text-muted-foreground">
+            <T>Checking…</T>
+          </span>
+        ) : (
+          <span className="ml-auto">
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  variant="warning-outline"
+                  size="micro"
+                  onClick={() => {
+                    openSourceControlSettings();
+                  }}
+                >
+                  <T>Setup Required</T>
+                </Button>
+              }
+              label={
+                disabledHint ??
+                gt`Open Settings -> Source control & issues to configure this provider.`
+              }
+              side="left"
+              align="end"
+            />
+          </span>
+        );
 
       if (!readiness.ready) {
         sourceItems.push({
@@ -1443,7 +1474,14 @@ function OpenCommandPaletteDialog(props: {
       });
     }
 
-    return [{ value: `sources:${environmentId}`, label: gt`Sources`, items: sourceItems }];
+    return [
+      {
+        value: `sources:${environmentId}`,
+        label: box ? gt`Add to ${{ box }}, for everyone on it` : gt`Sources`,
+        // Beside the title, a phone would cut both short.
+        items: sourceItems.map((item) => ({ ...item, descriptionBelow: true })),
+      },
+    ];
   };
 
   const startAddProjectSourceSelection = (environmentId: EnvironmentId): void => {

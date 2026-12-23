@@ -52,7 +52,8 @@ export function DraftHeroProjectHeading({
         >
           <span>{buildIn}</span>
           <span>
-            <span className="font-medium">{projectName}</span>
+            {/* Natron: with room for the picker's arrow. */}
+            <span className="pe-6 font-medium">{projectName}</span>
             {buildInSuffix}
           </span>
         </span>

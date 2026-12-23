@@ -40,7 +40,11 @@ import * as Effect from "effect/Effect";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import { SCHEDULE_SKIPPED, scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
+import {
+  SCHEDULE_SKIPPED,
+  SCHEDULE_STOPPED,
+  scheduleClientOrigin,
+} from "@t3tools/shared/scheduleOrigin";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Exit from "effect/Exit";
 import * as FiberMap from "effect/FiberMap";
@@ -70,6 +74,7 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+import { makeScheduleTimeLimit } from "./scheduleTimeLimit.ts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
@@ -222,6 +227,10 @@ const decodeScheduleJson = Schema.decodeUnknownEffect(
 const decodeWorkspaceStrategyJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ScheduledTask.fields.workspaceStrategy),
 );
+// Natron: the creator lies beside the workspace settings, which saves a column and a migration.
+const decodeCreatorJson = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Struct({ createdByClient: ScheduledTask.fields.createdByClient })),
+);
 const decodeModelSelectionJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ScheduledTask.fields.modelSelection),
 );
@@ -359,7 +368,7 @@ const HELD_OCCURRENCE_ERROR =
   "A previous occurrence is held in the thread queue. Resume or remove it to run this task again.";
 const UNSUCCESSFUL_RUN_ERRORS = {
   failed: "The run failed.",
-  interrupted: "The run was stopped.",
+  interrupted: SCHEDULE_STOPPED,
   cancelled: "The run was cancelled.",
   rolled_back: "The run was rolled back.",
 } as const;
@@ -466,6 +475,7 @@ const decodeRow = Effect.fnUntraced(
     const schedule = yield* decodeScheduleJson(row.schedule_json);
     const webhook = schedule.type === "webhook" ? webhookEndpoint(row, origin) : undefined;
     const workspaceStrategy = yield* decodeWorkspaceStrategyJson(row.workspace_strategy_json);
+    const creator = yield* decodeCreatorJson(row.workspace_strategy_json);
     const modelSelection = yield* decodeModelSelectionJson(row.model_selection_json);
     return yield* decodeTask({
       id: row.task_id,
@@ -482,6 +492,7 @@ const decodeRow = Effect.fnUntraced(
       runtimeMode: row.runtime_mode,
       interactionMode: row.interaction_mode,
       createdBy: row.created_by,
+      ...creator,
       creationSource: row.creation_source,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
@@ -559,6 +570,7 @@ export const layer = Layer.effect(
     const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
     const secretRequests = yield* SecretRequests.SecretRequests;
     const scheduler = yield* Scheduler.Scheduler;
+    const timeLimit = yield* makeScheduleTimeLimit;
     const readWebhookOrigin = yield* ScheduledTaskWebhookOrigin;
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
     const processRunner = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
@@ -806,7 +818,7 @@ export const layer = Layer.effect(
           ${task.threadId},
           ${scheduledTaskThreadMode(task)},
           ${task.sendMode},
-          ${JSON.stringify(task.workspaceStrategy)},
+          ${JSON.stringify({ ...task.workspaceStrategy, createdByClient: task.createdByClient })},
           ${JSON.stringify(task.modelSelection)},
           ${task.runtimeMode},
           ${task.interactionMode},
@@ -1253,7 +1265,7 @@ export const layer = Layer.effect(
           latestRootProviderFailure(run, turnItems)?.message ??
           (run.status === "completed"
             ? "The turn ended without reading this prompt."
-            : UNSUCCESSFUL_RUN_ERRORS[run.status]);
+            : (timeLimit.stopReason(messageId) ?? UNSUCCESSFUL_RUN_ERRORS[run.status]));
         // Clears Queued in the same write, so no read sees the run as succeeded meanwhile.
         const updated = yield* sql`
           UPDATE scheduled_tasks
@@ -1634,7 +1646,11 @@ export const layer = Layer.effect(
                       },
                       createdBy: active.createdBy,
                       creationSource: active.creationSource,
-                      createdByClient: scheduleClientOrigin(active.id, active.title),
+                      createdByClient: scheduleClientOrigin(
+                        active.id,
+                        active.title,
+                        active.createdByClient,
+                      ),
                     }),
                   ),
                   Effect.map((launched) => launched.threadId),
@@ -2040,6 +2056,7 @@ export const layer = Layer.effect(
     );
 
     yield* scheduler.register("scheduled-tasks", runDueTasks());
+    yield* scheduler.register("schedule-time-limit", timeLimit.stopLongRuns);
 
     const list: ScheduledTaskService["Service"]["list"] = () =>
       listRows().pipe(
@@ -2217,6 +2234,7 @@ export const layer = Layer.effect(
         yield* requireFutureOnce({ enabled: input.enabled, schedule }, now, id);
       const gateScript =
         input.gateScript === undefined ? existingTask?.gateScript : input.gateScript;
+      const { createdByClient } = existingTask ?? input;
       const task: ScheduledTask = {
         id,
         title: input.title,
@@ -2233,6 +2251,7 @@ export const layer = Layer.effect(
         runtimeMode: input.runtimeMode,
         interactionMode: input.interactionMode,
         createdBy: existingTask?.createdBy ?? input.createdBy ?? "user",
+        ...(createdByClient === undefined ? {} : { createdByClient }),
         creationSource: input.creationSource ?? "web",
         createdAt: existingTask?.createdAt ?? iso(now),
         updatedAt: iso(now),

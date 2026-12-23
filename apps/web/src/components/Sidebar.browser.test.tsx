@@ -31,7 +31,7 @@ import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { act, fakeTimers, render, stubGlobal } from "../../test/render";
 import { openCommandPalette } from "../commandPaletteBus";
@@ -94,9 +94,8 @@ vi.mock("../commandPaletteBus", () => ({
   isCommandPaletteOpen: () => false,
 }));
 vi.mock("./sidebar/SidebarChrome", () => ({
-  SidebarChromeHeader: () => null,
+  SidebarChromeHeader: (props: { newThread: ReactNode }) => props.newThread,
   SidebarChromeFooter: () => null,
-  SidebarPageNav: () => null,
 }));
 
 function project(id: string): Project {
@@ -115,7 +114,7 @@ function project(id: string): Project {
 
 describe("sidebar header new thread", () => {
   it.each([
-    { mode: "normal", count: 2, shift: false, picker: true },
+    { mode: "normal", count: 2, shift: false, picker: false },
     { mode: "boring", count: 1, shift: false, picker: false },
   ] as const)("$mode sidebar, $count projects, shift=$shift: picker=$picker", async (scenario) => {
     using stack = new DisposableStack();
@@ -828,6 +827,28 @@ describe("sidebar settled pagination", () => {
     await act(() => (retryButton.element() as HTMLButtonElement).click());
     await expect.element(moreButton).toBeInTheDocument();
     expect(settledRows()).toBe(35);
+  });
+
+  // Natron: on a shared box most threads that are not loaded are colleagues'.
+  it("tells a person without threads so, instead of counting everyone's older ones", async () => {
+    const originalShelf = vi.mocked(shelfHooks.useOlderSettledShelf).getMockImplementation()!;
+    using _shelf = vi.spyOn(shelfHooks, "useOlderSettledShelf").mockImplementation((input) => ({
+      ...originalShelf(input),
+      unloadedCount: () => 40,
+    }));
+    const key = "t3code.sidebarThreadOwner";
+    window.localStorage.setItem(key, JSON.stringify("person:Person B"));
+    using _owner = { [Symbol.dispose]: () => window.localStorage.removeItem(key) };
+    vi.mocked(useProjects).mockReturnValue([project("active")]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([]);
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Person B has no open threads")).toBeInTheDocument();
+    expect(screen.container.querySelector('[data-sidebar-row="shelf:settled"]')).toBeNull();
   });
 
   // regression: #55393 one offline environment's failed page blocked revealing rows other environments already loaded

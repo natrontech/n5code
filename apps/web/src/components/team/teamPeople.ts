@@ -32,13 +32,6 @@ export interface Person<T> {
   readonly latest: T | null;
 }
 
-/** What devices without a name are called, before and since N5: the app, or a browser and system. */
-const DEVICE_NAME =
-  /^(?:(?:N5|T3) Code (?:Desktop|Web|Mobile|client)|(?:.+ on )?(?:macOS|iOS|Windows|Linux|Android|ChromeOS)|Chrome|Safari|Firefox|Edge|Opera|Electron)$/;
-
-export const isPersonName = (label: string | undefined): label is string =>
-  Boolean(label) && !DEVICE_NAME.test(label ?? "");
-
 /** Busy people first, then connected ones, then the rest by when they were last seen. */
 export function collectPeople<T>(
   sessions: ReadonlyArray<PersonSession>,

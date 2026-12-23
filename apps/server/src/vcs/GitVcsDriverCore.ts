@@ -57,6 +57,7 @@ import { parseT3ProjectFile } from "@t3tools/shared/t3ProjectFile";
 import { resolveProjectFileBackedSetting } from "@t3tools/shared/projectSettings";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import { collapseBinaryFormatPatches, isBinaryFormat } from "./binaryFormatDiff.ts";
+import { CommitRequester, commitRequesterEnv } from "./commitRequester.ts";
 import { branchNameFromHeadRef } from "./gitRefs.ts";
 import * as GitVcsDriver from "./GitVcsDriver.ts";
 import { removeEmptyDirectory, type RemoveEmptyDirectoryError } from "./removeEmptyDirectory.ts";
@@ -709,6 +710,14 @@ function gitCommandContext(
 // Stderr can echo credentials from argv/URLs; classify fixed patterns without exposing matched text.
 const GIT_FAILURE_REASON_PATTERNS: ReadonlyArray<readonly [RegExp, GitCommandFailureReason]> = [
   [/would clobber existing tag/i, "tag_would_be_clobbered"],
+  [
+    /unable to auto-detect (?:email address|name)|no (?:email|name) was given and auto-detection is disabled|empty ident name/i,
+    "author_unknown",
+  ],
+  [
+    /gpg failed to sign|cannot run (?:gpg|ssh-keygen)|ssh signing|(?:load|load public|find) key\b/i,
+    "commit_signing_failed",
+  ],
   [/is already (?:used by worktree at|checked out at)/i, "branch_checked_out_in_worktree"],
   [/a branch named .+ already exists/i, "branch_already_exists"],
   // A ref cannot nest under an existing ref, nor contain one.
@@ -745,6 +754,10 @@ const GIT_FAILURE_REASON_PATTERNS: ReadonlyArray<readonly [RegExp, GitCommandFai
 
 // Reasons the user can act on get a sentence in place of the generic detail.
 const GIT_FAILURE_REASON_DETAILS: Partial<Record<GitCommandFailureReason, string>> = {
+  author_unknown:
+    "Git has no name and email for commits on this machine. Sign in to GitHub or GitLab in Settings, or set user.name and user.email.",
+  commit_signing_failed:
+    "Git could not sign the commit. Check the signing key on this machine, then retry.",
   push_rejected_by_remote:
     "The remote rejected the push. Push this branch from a terminal to see the server's message.",
   push_rejected_non_fast_forward:
@@ -5769,6 +5782,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           const result = yield* executeGit("GitVcsDriver.commit.commit", cwd, args, {
             maxOutputBytes: REVIEW_METADATA_MAX_OUTPUT_BYTES,
             stdin: selection?.stdin,
+            env: commitRequesterEnv(yield* CommitRequester),
             ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
             ...(progress ? { progress } : {}),
           });

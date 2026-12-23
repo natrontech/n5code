@@ -250,6 +250,35 @@ describe("mergeUsage", () => {
     expect(merged.sessions).toBe(1);
   });
 
+  it("splits a cell by who started it, also in a partial scan's new cells", () => {
+    const source = { provider: "claude" as const, hostId: "mac", homePath: "/home/b/.claude" };
+    const startedBy = { name: "Person B", schedule: false };
+    const complete = environment("old", summary([bucket({ startedBy })], [source]));
+    const nextDay = { day: "2026-08-08" as UsageDay, sourcePath: source.homePath };
+    const later = summary(
+      [
+        bucket({ ...nextDay, costUsd: 3, startedBy }),
+        bucket({ ...nextDay, costUsd: 4, startedBy: { name: "Nightly", schedule: true } }),
+        bucket({ ...nextDay, costUsd: 5 }),
+      ],
+      [source],
+    );
+    const partial = environment("new", {
+      ...later,
+      readAt: "2026-08-08T01:00:00.000Z",
+      sources: later.sources.map((entry) => ({ ...entry, status: "partial" as const })),
+    });
+
+    const { costUsd, starters } = mergeUsage([complete, partial], USAGE_CONTRACT_VERSION);
+    expect(costUsd).toBe(22);
+    expect(starters.map((entry) => [entry.startedBy?.name, entry.costUsd])).toEqual([
+      ["Person B", 10],
+      ["Person B", 3],
+      ["Nightly", 4],
+      [undefined, 5],
+    ]);
+  });
+
   it("identifies an environment reporting an older contract version", () => {
     const merged = mergeUsage(
       [

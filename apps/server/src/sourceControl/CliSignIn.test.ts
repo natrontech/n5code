@@ -7,6 +7,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { type ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { adoptGitAuthor } from "./adoptGitAuthor.ts";
 import * as CliSignIn from "./CliSignIn.ts";
 
 const GH =
@@ -15,6 +16,23 @@ const GLAB =
   "- Signing into gitlab.com\n\nFirst copy your one-time code: 0A44L90H\nThen open this URL on any device to authorize: https://gitlab.com/oauth/device\n\nWaiting for authorization...\n";
 
 const github = { provider: SourceControlProviderKind.make("github"), host: "github.com" };
+
+/** A process that already ended, having printed `output`. */
+const ended = (output: string) =>
+  ChildProcessSpawner.makeHandle({
+    pid: ChildProcessSpawner.ProcessId(2),
+    exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+    exitStatus: Effect.succeed({ _tag: "Exited", code: ChildProcessSpawner.ExitCode(0) }),
+    isRunning: Effect.succeed(false),
+    kill: () => Effect.void,
+    unref: Effect.succeed(Effect.void),
+    stdin: Sink.drain,
+    stdout: Stream.make(output).pipe(Stream.encodeText),
+    stderr: Stream.empty,
+    all: Stream.empty,
+    getInputFd: () => Sink.drain,
+    getOutputFd: () => Stream.empty,
+  });
 
 /** A CLI that prints `before`, waits for the person, then prints `after` and ends with `code`. */
 const cli = (options: {
@@ -63,6 +81,65 @@ const signIn = Effect.fnUntraced(function* (after: string, code: number) {
     ),
   );
   return { approve: Deferred.succeed(approved, undefined), runs, service };
+});
+
+describe("adoptGitAuthor", () => {
+  it.effect.each([
+    {
+      label: "GitHub's no-reply address",
+      cli: "gh",
+      host: "github.com",
+      current: "",
+      account: '{"id":7,"login":"natron-bot"}',
+      email: "7+natron-bot@users.noreply.github.com",
+    },
+    {
+      label: "GitLab's no-reply address",
+      cli: "glab",
+      host: "gitlab.com",
+      current: "",
+      account: '{"id":7,"username":"natron-bot"}',
+      email: "7-natron-bot@users.noreply.gitlab.com",
+    },
+    {
+      label: "nothing over an author that is set",
+      cli: "gh",
+      host: "github.com",
+      current: "someone@example.com\n",
+      account: '{"id":7,"login":"natron-bot"}',
+      email: null,
+    },
+    {
+      label: "nothing when the host does not answer",
+      cli: "gh",
+      host: "github.com",
+      current: "",
+      account: "",
+      email: null,
+    },
+  ])("writes $label", ({ cli: name, host, current, account, email }) =>
+    Effect.gen(function* () {
+      const written: Array<ReadonlyArray<string>> = [];
+      const spawner = ChildProcessSpawner.make((command) => {
+        const { command: program, args } = command as ChildProcess.StandardCommand;
+        if (program === name) return Effect.succeed(ended(account));
+        if (args.includes("--includes")) return Effect.succeed(ended(current));
+        written.push(args.slice(-2).map(String));
+        return Effect.succeed(ended(""));
+      });
+      yield* adoptGitAuthor(name, { ...github, host }).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      );
+      expect(written).toEqual(
+        email === null
+          ? []
+          : [
+              ["user.name", "natron-bot"],
+              ["user.email", email],
+            ],
+      );
+    }),
+  );
 });
 
 describe("CliSignIn", () => {

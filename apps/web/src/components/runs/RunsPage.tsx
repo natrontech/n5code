@@ -12,6 +12,7 @@ import { runStatusPresentation } from "~/components/runs/runStatus";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { PeopleFilter } from "~/components/team/PeopleFilter";
+import { LastReply } from "~/components/team/LastReply";
 import { PersonMark } from "~/components/team/PersonMark";
 import { ThreadWork } from "~/components/team/ThreadWork";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
@@ -41,6 +42,7 @@ import {
 import { useEnvironments } from "~/state/environments";
 import {
   countThreads,
+  currentStatus,
   NEEDS_PERSON,
   ownerPerson,
   threadKey,
@@ -50,12 +52,14 @@ import {
   useScheduleByThread,
   WORKING,
 } from "~/state/n5";
+import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
 
 type RunsStatus = "working" | "needsPerson" | "failed";
 
 function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
-  const status = resolveThreadListStatus(thread);
-  if (wanted === "failed") return status === "failed";
+  // Every failure is a run to find again, also a settled one.
+  if (wanted === "failed") return resolveThreadListStatus(thread) === "failed";
+  const status = currentStatus(thread);
   return (wanted === "working" ? WORKING : NEEDS_PERSON).has(status);
 }
 
@@ -69,7 +73,7 @@ interface Run {
   readonly atMs: number;
   /** The scheduled task's title when a task started the thread or keeps sending to it. */
   readonly schedule: string | null;
-  /** Who started it; empty when only a device without a name is recorded. */
+  /** Who started it or made its schedule; empty when nobody with a name is recorded. */
   readonly starter: string;
   readonly project: string | null;
   readonly environment: string | null;
@@ -81,6 +85,8 @@ export function RunsPage() {
   const [filter, setFilter] = useState("everyone");
   const [status, setStatus] = useState<RunsStatus | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
+  /** How many settled runs to have loaded; 0 until someone asks for older ones. */
+  const [olderWanted, setOlderWanted] = useState(0);
   const { environments } = useEnvironments();
   const scheduleByThread = useScheduleByThread();
   const isOwnerThread = useOwnerThreads(filter);
@@ -103,12 +109,13 @@ export function RunsPage() {
         return [];
       }
       const at = resolveThreadActivityTimestamp(thread);
+      const schedule = threadSchedule(thread, scheduleByThread);
       return [
         {
           thread,
           at,
           atMs: at === null ? 0 : Date.parse(at),
-          schedule: threadSchedule(thread, scheduleByThread),
+          schedule,
           starter: starterName(thread),
           project: projectTitles.get(threadKey(thread.environmentId, thread.projectId)) ?? null,
           environment: environmentLabels.get(thread.environmentId) ?? null,
@@ -120,6 +127,30 @@ export function RunsPage() {
   const visible =
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
+  // Clients hold only the newest settled threads; older ones load in pages, as in the sidebar.
+  const older = useOlderSettledShelf({
+    scopes: environments.map(({ environmentId }) => ({ environmentId, projectIds: null })),
+    expanded: olderWanted > 0,
+    visibleCount: olderWanted,
+  });
+  const settled = threads.filter(
+    (thread) => thread.settledOverride === "settled" && older.isListed(thread),
+  );
+  const olderFailed = useOlderSettledShelfGrowth(older, settled);
+  const unloaded = older.unloadedCount(threads);
+  // Runs settled before the oldest one loaded are missing from today's count until then.
+  const loadedSinceMs =
+    unloaded === 0
+      ? 0
+      : Math.min(...settled.map((thread) => Date.parse(thread.settledAt ?? thread.createdAt)));
+  const hidden = visible.length - shown.length;
+  const filtered = filter !== "everyone" || status !== null;
+  const showMore = () => {
+    if (older.loading) return;
+    if (hidden === 0 && olderFailed) return older.retry();
+    if (hidden === 0) setOlderWanted(settled.length + PAGE_SIZE);
+    setLimit(limit + PAGE_SIZE);
+  };
   const loading = !bootstrapped && runs.length === 0;
   const showBox = environments.length > 1;
 
@@ -150,7 +181,14 @@ export function RunsPage() {
             <p className="px-3 text-sm text-muted-foreground">
               <T>Every agent run, started by a person or a schedule.</T>
             </p>
-            {loading ? null : <RunStats runs={chosen} status={status} onStatusChange={setStatus} />}
+            {loading ? null : (
+              <RunStats
+                runs={chosen}
+                loadedSinceMs={loadedSinceMs}
+                status={status}
+                onStatusChange={setStatus}
+              />
+            )}
             {loading ? (
               <RunsSkeleton />
             ) : visible.length === 0 ? (
@@ -162,16 +200,17 @@ export function RunsPage() {
                 }}
               />
             ) : (
-              <SettingsGroup className="overflow-hidden">
-                {/* A phone keeps status, thread, the starter's mark and the time. */}
-                <Table className="table-fixed sm:min-w-160" aria-label={gt`Runs`}>
+              <SettingsGroup className="@container overflow-hidden">
+                {/* The page's own width counts, not the window's: rail and threads take their share.
+                    The narrowest keeps status, thread, the owner's mark and the time. */}
+                <Table className="table-fixed" aria-label={gt`Runs`}>
                   <colgroup>
-                    <col className="w-20 sm:w-28" />
+                    <col className="w-20 @2xl:w-28" />
                     <col />
-                    <col className="w-10 sm:w-52" />
-                    {showBox ? <col className="w-36 max-sm:hidden" /> : null}
-                    <col className="w-20 max-sm:hidden" />
-                    <col className="w-16 sm:w-20" />
+                    <col className="w-10 @md:w-40 @2xl:w-52" />
+                    {showBox ? <col className="w-36 @max-2xl:hidden" /> : null}
+                    <col className="w-20 @max-2xl:hidden" />
+                    <col className="w-16 @2xl:w-20" />
                   </colgroup>
                   <TableHeader>
                     <TableRow>
@@ -182,16 +221,16 @@ export function RunsPage() {
                         <T context="runs table column: the thread and its project">Run</T>
                       </TableHead>
                       <TableHead>
-                        <span className="max-sm:sr-only">
-                          <T>Started by</T>
+                        <span className="@max-md:sr-only">
+                          <T context="runs table column: whose run it is">Owner</T>
                         </span>
                       </TableHead>
                       {showBox ? (
-                        <TableHead className="max-sm:hidden">
+                        <TableHead className="@max-2xl:hidden">
                           <T context="runs table column: the machine it runs on">Box</T>
                         </TableHead>
                       ) : null}
-                      <TableHead className="max-sm:hidden">
+                      <TableHead className="@max-2xl:hidden">
                         <T context="runs table column: how long the run took">Took</T>
                       </TableHead>
                       <TableHead>
@@ -213,19 +252,27 @@ export function RunsPage() {
                 </Table>
               </SettingsGroup>
             )}
-            {visible.length > shown.length ? (
+            {!loading && hidden + unloaded > 0 ? (
               <div className="flex items-center gap-3 px-3">
                 <span className="me-auto text-xs text-muted-foreground">
-                  {gt`${{ shown: shown.length }} of ${{ total: visible.length }} runs`}
+                  {hidden === 0 && filtered
+                    ? gt`Older runs not searched yet: ${{ count: unloaded }}`
+                    : gt`${{ shown: shown.length }} of ${{ total: visible.length + (filtered ? 0 : unloaded) }} runs`}
                 </span>
-                <Button size="sm" variant="outline" onClick={() => setLimit(limit + PAGE_SIZE)}>
-                  <T>Show more</T>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-disabled={older.loading}
+                  onClick={showMore}
+                >
+                  {older.loading
+                    ? gt`Loading`
+                    : hidden === 0 && olderFailed
+                      ? gt`Could not load older threads. Retry`
+                      : gt`Show more`}
                 </Button>
               </div>
             ) : null}
-            <p className="px-3 text-xs text-muted-foreground">
-              {gt`Older settled threads are not listed.`}
-            </p>
           </WorkspacePageContainer>
         </div>
       </div>
@@ -239,6 +286,7 @@ const startOfLocalDay = (utcMinute: string) => new Date(`${utcMinute}Z`).setHour
 /** Today's runs, what is working, what waits on a person, and a way to the newest failure. */
 function RunStats(props: {
   readonly runs: ReadonlyArray<Run>;
+  readonly loadedSinceMs: number;
   readonly status: RunsStatus | null;
   readonly onStatusChange: (status: RunsStatus | null) => void;
 }) {
@@ -246,7 +294,8 @@ function RunStats(props: {
   const startOfDay = startOfLocalDay(useNowMinute());
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
-  const newestFailed = props.runs.find((run) => hasRunsStatus(run.thread, "failed"));
+  const failed = props.runs.filter((run) => hasRunsStatus(run.thread, "failed")).length;
+  const newestFailed = props.runs.find((run) => currentStatus(run.thread) === "failed");
   const toggle = (status: RunsStatus) => () =>
     props.onStatusChange(props.status === status ? null : status);
   return (
@@ -272,7 +321,7 @@ function RunStats(props: {
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <RunStat label={gt`Today`} value={today} />
+        <RunStat label={gt`Today`} value={props.loadedSinceMs > startOfDay ? `${today}+` : today} />
         <RunStat
           label={gt`Working`}
           value={counts.working}
@@ -288,7 +337,7 @@ function RunStats(props: {
         />
         <RunStat
           label={gt`Failed`}
-          value={counts.failed}
+          value={failed}
           className={counts.failed > 0 ? "text-destructive" : undefined}
           pressed={props.status === "failed"}
           onPress={toggle("failed")}
@@ -301,7 +350,7 @@ function RunStats(props: {
 /** One number. With `onPress` it also filters the table to those runs. */
 function RunStat(props: {
   readonly label: string;
-  readonly value: number;
+  readonly value: number | string;
   readonly className?: string | undefined;
   readonly pressed?: boolean;
   readonly onPress?: () => void;
@@ -347,7 +396,9 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
     <TableRow className="relative">
       <TableCell>
         {status ? (
-          <span className={cn("text-xs font-medium", status.className)}>{status.label}</span>
+          <span className={cn("block text-xs font-medium whitespace-normal", status.className)}>
+            {status.label}
+          </span>
         ) : null}
       </TableCell>
       <TableCell>
@@ -360,24 +411,25 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
           {thread.title}
         </Link>
         <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-          <span className="truncate">{project}</span>
+          <span className="max-w-1/2 shrink-0 truncate">{project}</span>
           <ThreadWork thread={thread} />
+          <LastReply thread={thread} />
         </span>
       </TableCell>
       <TableCell>
         <span className="flex min-w-0 items-center gap-2">
           {by.mark}
-          <span className={cn("truncate max-sm:sr-only", by.muted && "text-muted-foreground")}>
+          <span className={cn("truncate @max-md:sr-only", by.muted && "text-muted-foreground")}>
             {by.text}
           </span>
         </span>
       </TableCell>
       {props.showBox ? (
-        <TableCell className="max-sm:hidden">
+        <TableCell className="@max-2xl:hidden">
           <span className="block truncate">{environment}</span>
         </TableCell>
       ) : null}
-      <TableCell className="max-sm:hidden">
+      <TableCell className="@max-2xl:hidden">
         <span className="text-muted-foreground tabular-nums">
           {took === null ? null : formatWorkingDurationLabel(took, m)}
         </span>
@@ -399,15 +451,16 @@ function startedBy(gt: Gt, { thread, schedule, starter }: Run) {
           <CalendarClockIcon />
         </IconMark>
       ),
-      text: gt`Schedule: ${{ name: schedule }}`,
-      muted: false,
+      // Its runs carry the schedule's name already, unless it writes to a thread of its own.
+      text: starter || (schedule === thread.title ? gt`Schedule` : schedule),
+      muted: starter === "",
     };
   }
   const client = thread.createdByClient;
   if (client) {
     return {
       mark: <PersonMark label={starter} />,
-      text: starter || client.label || gt`Unnamed client`,
+      text: starter || client.label || gt`Device without a name`,
       muted: false,
     };
   }

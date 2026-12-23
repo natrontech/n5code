@@ -94,7 +94,7 @@ import {
   useEnvironmentScope,
   useEnvironmentScopeDenied,
 } from "../../state/session";
-import { useOtherStarter } from "../../state/n5";
+import { useOtherScheduleMaker, useOtherStarter } from "../../state/n5";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -113,6 +113,8 @@ import {
 } from "../Icons";
 import {
   hasUnseenCompletion,
+  wasScheduledRunStopped,
+  limitResumesAt,
   resolveThreadListRowStatus,
   shouldRecedeThreadListRow,
   type ThreadListStatus,
@@ -176,6 +178,7 @@ import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { resumeTime } from "./resumeTime";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -368,6 +371,7 @@ function SidebarThreadTooltip({
     .map((instanceId) => providerEntryByInstanceId.get(instanceId)?.displayName ?? instanceId);
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const starter = useOtherStarter(thread.environmentId, thread.createdByClient);
+  const scheduleMaker = useOtherScheduleMaker(thread.environmentId, thread.createdByClient);
   const gt = useGT();
   const m = useMessages();
   return (
@@ -419,7 +423,13 @@ function SidebarThreadTooltip({
         ) : null}
         {thread.createdByClient ? (
           <div className="min-w-0 truncate text-muted-foreground" data-thread-started-by="">
-            {starter === null ? gt`Started by you` : gt`Started by ${{ who: starter.label }}`}
+            {starter === null
+              ? gt`Your thread`
+              : scheduledTaskIdOfOrigin(starter) === null
+                ? gt`${{ name: starter.label }}'s thread`
+                : [scheduleMaker, gt`Schedule ${{ name: starter.label }}`]
+                    .filter((part) => part !== null)
+                    .join(" · ")}
           </div>
         ) : null}
         {thread.branch ? (
@@ -750,6 +760,10 @@ export function resolveThreadStatusPresentation(
     readonly goal: boolean;
     readonly woke: boolean;
     readonly unread: boolean;
+    /** Natron: when it continues by itself after the plan's limit. */
+    readonly resumesAt?: string | null;
+    /** Natron: the unread run is a schedule's, and it was stopped. */
+    readonly stopped?: boolean;
   },
 ) {
   return input.status === "preparing" || input.status === "working"
@@ -765,7 +779,9 @@ export function resolveThreadStatusPresentation(
       }
     : input.status === "waiting"
       ? {
-          label: gt({ context: "thread status" })`Waiting`,
+          label: input.resumesAt
+            ? gt`Resumes ${{ time: resumeTime(input.resumesAt) }}`
+            : gt({ context: "thread status" })`Waiting`,
           icon: "waiting" as const,
           className: "text-muted-foreground",
         }
@@ -816,9 +832,13 @@ export function resolveThreadStatusPresentation(
                       }
                     : input.unread
                       ? {
-                          label: gt({ context: "thread status" })`Done`,
-                          icon: "done" as const,
-                          className: "text-success-foreground",
+                          label: input.stopped
+                            ? gt`Stopped`
+                            : gt({ context: "thread status" })`Done`,
+                          icon: input.stopped ? ("failed" as const) : ("done" as const),
+                          className: input.stopped
+                            ? "text-warning-foreground"
+                            : "text-success-foreground",
                         }
                       : null;
 }
@@ -855,6 +875,8 @@ export function resolveSidebarThreadStatus(
           goal: thread.goal?.status === "active",
           woke: isWoke,
           unread: isUnread,
+          stopped: wasScheduledRunStopped(thread),
+          resumesAt: limitResumesAt(thread),
         });
   return { status, topStatus, isWoke, isUnread };
 }
@@ -862,13 +884,13 @@ export function resolveSidebarThreadStatus(
 export function ThreadTopStatusLabel(props: {
   topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
   status: ThreadListStatus;
-  thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
+  thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime" | "limitRecovery">;
 }) {
   const { topStatus, status, thread } = props;
   const durationStart =
     status === "preparing" || status === "working"
       ? resolveWorkingStartedAt(thread)
-      : status === "waiting"
+      : status === "waiting" && limitResumesAt(thread) === null
         ? (thread.latestRun?.completedAt ?? null)
         : null;
   return (
@@ -1065,6 +1087,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Natron: name who started a thread, unless it was this person.
   const startedByLabel =
     useOtherStarter(thread.environmentId, thread.createdByClient)?.label ?? null;
+  const scheduleMaker = useOtherScheduleMaker(thread.environmentId, thread.createdByClient);
   const pendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
@@ -1727,7 +1750,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             <span className="min-w-0 truncate" dir={textDirection(startedByLabel)}>
               {/* A schedule's thread often carries its name already. */}
-              {startedByLabel === thread.title ? gt`Scheduled` : startedByLabel}
+              {scheduleMaker ?? (startedByLabel === thread.title ? gt`Scheduled` : startedByLabel)}
             </span>
           </span>
         );
@@ -2611,6 +2634,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
           {props.searchMatch ? (
             <ThreadSearchMatchExcerpt
               match={{
+                sender: props.searchMatch,
                 source: props.searchMatch.source,
                 snippet: props.searchMatch.snippet,
                 query: props.searchMatchQuery ?? props.searchQuery,

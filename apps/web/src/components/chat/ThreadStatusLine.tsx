@@ -10,12 +10,15 @@ import { InlineButton } from "../ui/button";
 export function ThreadStatusLine(props: {
   readonly icon: ReactNode;
   readonly label: string;
+  /** Natron: who put the thread away, when that wasn't the person behind it. */
+  readonly by?: string | undefined;
   readonly actionLabel: string;
   readonly actionDisabled?: boolean;
   readonly onAction: () => void;
   // Set for clock-dependent labels to trigger updates.
   readonly clockMinute?: string;
 }) {
+  const gt = useGT();
   return (
     <div
       data-chat-thread-status-line="true"
@@ -23,6 +26,12 @@ export function ThreadStatusLine(props: {
     >
       {props.icon}
       <span className="min-w-0 truncate">{props.label}</span>
+      {props.by ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="min-w-0 truncate">{gt`by ${{ name: props.by }}`}</span>
+        </>
+      ) : null}
       <span aria-hidden="true">·</span>
       <InlineButton disabled={props.actionDisabled} onClick={props.onAction}>
         {props.actionLabel}
@@ -33,6 +42,7 @@ export function ThreadStatusLine(props: {
 
 export function SnoozedThreadStatusLine(props: {
   readonly snoozedUntil: string | null;
+  readonly by: string | undefined;
   readonly isUnsnoozing: boolean;
   readonly actionDisabled: boolean;
   readonly onAction: () => void;
@@ -57,6 +67,7 @@ export function SnoozedThreadStatusLine(props: {
           : gt({ context: "thread status" })`Snoozed`
       }
       clockMinute={nowMinute}
+      by={props.by}
       actionLabel={props.isUnsnoozing ? gt`Waking...` : gt`Wake now`}
       actionDisabled={props.actionDisabled}
       onAction={props.onAction}
@@ -66,6 +77,7 @@ export function SnoozedThreadStatusLine(props: {
 
 export function SettledThreadStatusLine(props: {
   readonly settledAt: string | null;
+  readonly by: string | undefined;
   readonly isUnsettling: boolean;
   readonly actionDisabled: boolean;
   readonly onAction: () => void;
@@ -83,6 +95,7 @@ export function SettledThreadStatusLine(props: {
           : gt({ context: "thread status" })`Settled`
       }
       clockMinute={nowMinute}
+      by={props.by}
       actionLabel={props.isUnsettling ? gt`Un-settling...` : gt`Un-settle`}
       actionDisabled={props.actionDisabled}
       onAction={props.onAction}

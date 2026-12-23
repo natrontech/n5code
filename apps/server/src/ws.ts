@@ -197,6 +197,7 @@ import {
   toShellApplicationEvent,
   type ShellApplicationEvent,
 } from "./orchestration-v2/ShellStream.ts";
+import { readLastReplies } from "./orchestration-v2/lastReplies.ts";
 import { shellReplayFromChanges } from "./orchestration-v2/ShellChangeLog.ts";
 import {
   ORCHESTRATION_V2_PROJECTION_SCHEMA_VERSION,
@@ -330,6 +331,7 @@ import * as SourceControlRepositoryService from "./sourceControl/SourceControlRe
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import * as SourceControlBuiltInDrivers from "./sourceControl/builtInDrivers.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
+import { CommitRequester } from "./vcs/commitRequester.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "./vcs/VcsDriverRegistry.ts";
 import * as VcsProjectConfig from "./vcs/VcsProjectConfig.ts";
@@ -2836,6 +2838,10 @@ export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSess
       const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
       const resourceTelemetry = yield* ResourceTelemetry.ResourceTelemetry;
       const rpcClientIds = yield* Ref.make(new Set<RpcClientId>());
+      // Natron: tells the others on this box which threads this connection has on screen.
+      const sessions = yield* SessionStore.SessionStore;
+      const connection = {};
+      yield* Effect.addFinalizer(() => sessions.setViewing(currentSessionId, connection, []));
       yield* Effect.addFinalizer(() =>
         Ref.get(rpcClientIds).pipe(
           Effect.flatMap((clientIds) =>
@@ -2865,6 +2871,17 @@ export const layerServerLifecycleAndTelemetryWsRpc = (currentSessionId: AuthSess
                 currentSessionId,
                 RpcClientId.make(metadata.client.id),
                 input,
+              ),
+            ),
+            Effect.andThen(
+              sessions.setViewing(
+                currentSessionId,
+                connection,
+                input.visible
+                  ? input.scopes.flatMap((scope) =>
+                      scope.type === "thread" ? [scope.threadId] : [],
+                    )
+                  : [],
               ),
             ),
           ),
@@ -3214,7 +3231,16 @@ export const layerOrchestrationDispatchWsRpc = (options: {
               : {}),
           }).pipe(
             Effect.andThen(
-              command.type === "thread.create" || command.type === "message.dispatch"
+              command.type === "thread.create" ||
+                command.type === "message.dispatch" ||
+                command.type === "runtime-request.respond" ||
+                command.type === "run.interrupt" ||
+                command.type === "thread.stop" ||
+                command.type === "thread.visit" ||
+                command.type === "thread.settle" ||
+                command.type === "thread.snooze" ||
+                (command.type === "thread.metadata.update" &&
+                  (command.takeOver === true || command.lookRequest != null))
                 ? clientOrigin
                 : Effect.undefined,
             ),
@@ -3742,16 +3768,16 @@ const layerWsRpc = (
                   }),
               ),
             ),
-          [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
-            threadManagement.getThreadTitles(input.threadIds).pipe(
-              Effect.mapError(
-                (cause) =>
-                  new OrchestrationV2GetShellSnapshotError({
-                    message: "Failed to load thread titles",
-                    cause,
-                  }),
-              ),
-            ),
+          [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) => {
+            const failed = (cause: unknown) =>
+              new OrchestrationV2GetShellSnapshotError({
+                message: "Failed to load thread titles",
+                cause,
+              });
+            return input.lastRepliesAt === undefined
+              ? threadManagement.getThreadTitles(input.threadIds).pipe(Effect.mapError(failed))
+              : readLastReplies(sql, input.threadIds).pipe(Effect.mapError(failed));
+          },
           [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: (input) =>
             loadOlderSettledThreadsPage({
               sql,
@@ -4005,7 +4031,19 @@ const layerWsRpc = (
           [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
           [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
             scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
-          [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),
+          [WS_METHODS.scheduledTasksUpsert]: ({ createdByClient: _claimed, ...input }) =>
+            serverAuth.listClientSessions(currentSession.sessionId).pipe(
+              Effect.map((sessions) => ({
+                createdByClient: {
+                  sessionId: currentSession.sessionId,
+                  label: EnvironmentAuth.clientSessionLabel(
+                    sessions.find((session) => session.current)?.client,
+                  ),
+                },
+              })),
+              Effect.orElseSucceed(() => ({})),
+              Effect.flatMap((creator) => scheduledTasks.upsert({ ...input, ...creator })),
+            ),
           [WS_METHODS.scheduledTasksSetEnabled]: (input) =>
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.setEnabled(input)),
@@ -4904,7 +4942,12 @@ const layerWsRpc = (
               Effect.context<Effect.Services<ReturnType<typeof assertCheckoutIdle>>>().pipe(
                 Effect.map((services) =>
                   runGitStackedActionStream(input, {
-                    gitWorkflow,
+                    gitWorkflow: {
+                      runStackedAction: (...args) =>
+                        gitWorkflow
+                          .runStackedAction(...args)
+                          .pipe(Effect.provideServiceEffect(CommitRequester, ownName)),
+                    },
                     refreshStatus: refreshStatusForCwd,
                     beforeCheckout: assertCheckoutIdle(
                       "GitWorkflowService.runStackedAction",

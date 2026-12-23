@@ -8,7 +8,7 @@ import { Label } from "~/components/ui/label";
 import { Radio, RadioGroup } from "~/components/ui/radio-group";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useEnvironment } from "~/state/environments";
-import { useOwnName } from "~/state/n5";
+import { useIsShared, useOwnName } from "~/state/n5";
 
 /** Natron: whose threads get a connector, and whose account they act as. */
 export type ConnectorAudienceValue = "person" | "own-accounts" | "everyone";
@@ -156,6 +156,27 @@ export function ConnectorAudience(props: {
         : owner === ownName
           ? gt`Only you`
           : gt`Only ${{ person: owner }}`}
+    </span>
+  );
+}
+
+/** Who else loses a connector, in the question about removing it. */
+export function ConnectorLostBy(props: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+}) {
+  const gt = useGT();
+  const ownName = useOwnName(props.environmentId);
+  const shared = useIsShared(props.environmentId);
+  const servers = useEnvironment(props.environmentId)?.serverConfig?.settings.mcpServers;
+  const config = servers?.[props.name];
+  if (config === undefined || shared !== true || (ownName !== null && config.owner === ownName))
+    return null;
+  return (
+    <span className="block">
+      {config.owner === undefined
+        ? gt`Everyone on this box loses it.`
+        : gt`It belongs to ${{ name: config.owner }}, who loses it too.`}
     </span>
   );
 }

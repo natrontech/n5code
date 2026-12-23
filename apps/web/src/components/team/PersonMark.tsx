@@ -1,3 +1,6 @@
+import { isPersonName } from "@t3tools/shared/scheduleOrigin";
+import { MonitorSmartphoneIcon } from "lucide-react";
+
 import { cn } from "~/lib/utils";
 import { usePersonPicture } from "~/state/n5";
 import { initialsOf } from "./teamPeople";
@@ -12,7 +15,8 @@ function colorsOf(name: string) {
 }
 
 /**
- * A person's picture, or their initials in a circle of their colour; a grey dot when unknown.
+ * A person's picture, or their initials in a circle of their colour. A device without a name,
+ * such as "Chrome on macOS", is no person: it gets a grey device.
  * `small` is for a line of text: two letters don't fit there, so it shows the first.
  */
 export function PersonMark(props: {
@@ -20,9 +24,9 @@ export function PersonMark(props: {
   readonly small?: boolean;
   readonly className?: string;
 }) {
-  const name = props.label.trim();
+  const name = isPersonName(props.label) ? props.label.trim() : "";
   const picture = usePersonPicture(name);
-  const initials = initialsOf(name) || "·";
+  const initials = initialsOf(name);
   const size = props.small ? "size-4" : "size-6";
   if (picture !== undefined) {
     return (
@@ -45,7 +49,13 @@ export function PersonMark(props: {
       )}
       style={name === "" ? undefined : colorsOf(name)}
     >
-      {props.small ? initials.charAt(0) : initials}
+      {name === "" ? (
+        <MonitorSmartphoneIcon className={props.small ? "size-2.5" : "size-3.5"} />
+      ) : props.small ? (
+        initials.charAt(0)
+      ) : (
+        initials
+      )}
     </span>
   );
 }

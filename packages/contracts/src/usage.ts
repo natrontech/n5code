@@ -56,6 +56,13 @@ export const UsageCategoryCost = Schema.Struct({
 });
 export type UsageCategoryCost = typeof UsageCategoryCost.Type;
 
+/** Natron: the person or schedule that started the threads behind some usage. */
+export const UsageStarter = Schema.Struct({
+  name: Schema.String,
+  schedule: Schema.Boolean,
+});
+export type UsageStarter = typeof UsageStarter.Type;
+
 export const UsageBucket = Schema.Struct({
   day: UsageDay,
   hourStart: Schema.optional(TrimmedNonEmptyString),
@@ -75,6 +82,8 @@ export const UsageBucket = Schema.Struct({
   /** Absent from older servers; merges then estimate it from the unpriced record share. */
   unpricedTokens: Schema.optional(NonNegativeInt),
   sessions: NonNegativeInt,
+  /** Absent for sessions outside N5, such as a terminal, and from servers that cannot tell. */
+  startedBy: Schema.optional(UsageStarter),
 });
 export type UsageBucket = typeof UsageBucket.Type;
 

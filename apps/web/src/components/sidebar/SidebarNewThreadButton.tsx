@@ -35,7 +35,8 @@ export function SidebarNewThreadButton(props: {
         <Button
           type="button"
           size="sm"
-          className="w-full justify-start pointer-coarse:h-11 [&_svg]:ms-0 [&_svg]:me-0.5"
+          className="h-7 min-w-17 shrink-0 [-webkit-app-region:no-drag] pointer-coarse:h-9 [&_svg]:ms-0 [&_svg]:me-0"
+          aria-label={gt`New thread`}
           disabled={props.disabled}
           onClick={props.onClick}
         />
@@ -43,15 +44,7 @@ export function SidebarNewThreadButton(props: {
       label={tooltip}
     >
       <SquarePenIcon />
-      {gt`New thread`}
-      {props.shortcutLabel ? (
-        <kbd
-          aria-hidden
-          className="ms-auto font-sans text-xs text-primary-foreground/80 max-sm:hidden"
-        >
-          {props.shortcutLabel}
-        </kbd>
-      ) : null}
+      {gt({ context: "button: start a new thread" })`New`}
     </SharedTooltipTrigger>
   );
 }

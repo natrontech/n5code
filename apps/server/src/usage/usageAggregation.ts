@@ -6,6 +6,7 @@ import type {
   UsageModelFilter,
   UsageModelSelector,
   UsageResolution,
+  UsageStarter,
   UsageTokenTotals,
 } from "@t3tools/contracts";
 
@@ -418,6 +419,12 @@ interface Contribution {
   readonly bucket: MutableBucket | null;
 }
 
+/** Natron: a bucket's source is its folder, plus who started the session when that is known. */
+export const usageSourceKey = (sourcePath: string, startedBy: UsageStarter | undefined) =>
+  startedBy === undefined
+    ? sourcePath
+    : `${sourcePath}\u0001${startedBy.schedule ? "schedule" : "person"}\u0001${startedBy.name}`;
+
 /** Deduplicates across the whole scan; Claude copies records into resumed/forked transcripts. */
 export class UsageAggregator {
   readonly #buckets = new Map<string, MutableBucket>();
@@ -619,7 +626,9 @@ export class UsageAggregator {
       const modelStart = day.length + hourStart.length + provider.length + 3;
       const sourceSeparator = key.lastIndexOf("\u0000");
       const model = key.slice(modelStart, sourceSeparator);
-      const sourcePath = key.slice(sourceSeparator + 1);
+      const [sourcePath = "", startedByKind, startedByName = ""] = key
+        .slice(sourceSeparator + 1)
+        .split("\u0001");
       const category = bucket.categoryCostUsd;
       const fastCostUsd = roundUsd(bucket.fastCostUsd);
       const ultrafastCostUsd = roundUsd(bucket.ultrafastCostUsd);
@@ -651,6 +660,9 @@ export class UsageAggregator {
         unpricedRecords: bucket.unpricedRecords,
         unpricedTokens: bucket.unpricedTokens,
         sessions: bucket.sessions.size,
+        ...(startedByKind === undefined
+          ? {}
+          : { startedBy: { name: startedByName, schedule: startedByKind === "schedule" } }),
       });
     }
     buckets.sort(

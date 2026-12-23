@@ -66,8 +66,9 @@ function restartContinuationBlockReason(
     return "provider-turn-ended";
   const waitingRequest = projection.runtimeRequests.some(
     (request) =>
-      request.kind !== "dynamic_tool_call" &&
-      request.kind !== "auth_refresh" &&
+      // Natron: a question stays open for its answer. An approval can't be given any more, so the
+      // run continues and the agent asks for it again.
+      request.kind === "user_input" &&
       request.responseCapability.type !== "message" &&
       (request.status === "pending" ||
         ((request.status === "expired" || request.status === "cancelled") &&

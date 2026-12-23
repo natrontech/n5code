@@ -3,6 +3,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { isLoopbackHostname } from "../environments/primary/target";
+import { sharedAtom } from "./n5";
 import { environmentPresentations } from "./presentation";
 import { hostEnvironmentIdAtom } from "./primaryEnvironment";
 
@@ -11,10 +12,14 @@ export function isClientHostEnvironment(
   hostEnvironmentId: string | null,
   target: ConnectionTarget | null,
   isDesktopRenderer: boolean,
+  /** Natron: others use it too. */
+  shared = false,
 ): boolean {
   if (isDesktopRenderer && environmentId === hostEnvironmentId) return true;
   if (target?._tag !== "PrimaryConnectionTarget") return false;
   if (isDesktopRenderer) return true;
+  // Natron: through an ssh tunnel a shared box answers on localhost too.
+  if (shared) return false;
   try {
     return isLoopbackHostname(new URL(target.httpBaseUrl).hostname);
   } catch {
@@ -30,6 +35,7 @@ export const clientHostEnvironmentAtom = Atom.family((environmentId: Environment
       get(hostEnvironmentIdAtom),
       get(environmentPresentations.presentationAtom(environmentId))?.entry.target ?? null,
       window.desktopBridge !== undefined,
+      get(sharedAtom(environmentId)) === true,
     );
   }),
 );

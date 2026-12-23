@@ -1567,8 +1567,8 @@ function deriveTurnFolds(input: {
     const duration = elapsedMs !== null ? formatDuration(elapsedMs, resolve) : null;
     const label = isStoppedTurn
       ? duration
-        ? resolve(msg`You stopped after ${{ duration }}`)
-        : resolve(msg("You stopped this response"))
+        ? resolve(msg`Stopped after ${{ duration }}`)
+        : resolve(msg("Stopped"))
       : duration
         ? resolve(msg`Worked for ${{ duration }}`)
         : resolve(msg("Worked"));
@@ -1781,7 +1781,8 @@ function workShownAsFinalAnswerOnly(
   const item = work.projectedItem?.item;
   return (
     (item?.type === "approval_request" &&
-      pendingApprovalRequestIds?.has(item.requestId) === true) ||
+      (pendingApprovalRequestIds?.has(item.requestId) === true ||
+        item.response?.decision === "decline")) ||
     work.questionAnswer !== undefined ||
     timelineEntryIsCompaction(entry) ||
     timelineEntryStartsResponse(entry) ||
@@ -1975,11 +1976,13 @@ export function deriveMessagesTimelineRows(
       embeddedResultRunIds.add(entry.runId);
     }
   }
+  // Natron: also a declined one, which stays visible to say who stopped the agent.
   const isPendingApproval = (entry: WorkLogEntry) => {
     const item = entry.projectedItem?.item;
     return (
       item?.type === "approval_request" &&
-      input.pendingApprovalRequestIds?.has(item.requestId) === true
+      (input.pendingApprovalRequestIds?.has(item.requestId) === true ||
+        item.response?.decision === "decline")
     );
   };
   const unsettledRunId = deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null);
@@ -2071,12 +2074,10 @@ export function deriveMessagesTimelineRows(
       }
     }
   }
-  if (input.pendingApprovalRequestIds?.size) {
-    for (const entry of timelineEntries) {
-      if (entry.kind === "work" && isPendingApproval(entry.entry)) {
-        collapsedEntryIds.delete(entry.id);
-        collapsedSupersededEntryIds.delete(entry.id);
-      }
+  for (const entry of timelineEntries) {
+    if (entry.kind === "work" && isPendingApproval(entry.entry)) {
+      collapsedEntryIds.delete(entry.id);
+      collapsedSupersededEntryIds.delete(entry.id);
     }
   }
   const runIdIsActiveResponse = (runId: RunId | null | undefined) =>

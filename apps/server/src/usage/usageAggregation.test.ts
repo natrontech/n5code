@@ -4,6 +4,7 @@ import {
   preAggregateFileRecords,
   resolveModelAliases,
   UsageAggregator,
+  usageSourceKey,
 } from "./usageAggregation.ts";
 import type { RateTable } from "./usagePricing.ts";
 import type { UsageRecord } from "@t3tools/provider-core/server/usage";
@@ -211,4 +212,18 @@ describe("UsageAggregator", () => {
       ["other", 1, ["session-a"]],
     ]);
   });
+});
+
+it("keeps a folder's usage apart by who started it", () => {
+  const aggregator = new UsageAggregator({
+    timeZone: "UTC",
+    sinceDay: "2026-08-01",
+    untilDay: "2026-08-31",
+    rates,
+  });
+  const starters = [{ name: "Person B", schedule: false }, { name: "", schedule: true }, undefined];
+  for (const starter of starters) aggregator.add(record(), usageSourceKey("/claude", starter));
+  expect(
+    aggregator.finish().buckets.map(({ sourcePath, startedBy }) => [sourcePath, startedBy]),
+  ).toEqual(starters.map((starter) => ["/claude", starter]));
 });

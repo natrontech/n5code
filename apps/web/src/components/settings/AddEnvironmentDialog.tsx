@@ -202,14 +202,17 @@ export function AddEnvironmentDialog({
     handleOpenChange(false);
     toastManager.add({
       type: "success",
-      title: routeTarget ? gt`Route added` : gt`Environment connected`,
+      title: routeTarget ? gt`Route added` : box ? gt`Box added` : gt`Environment connected`,
       description: routeTarget
         ? gt`${{ environment: routeTarget.label }} can now be reached over SSH ${{ host: target.alias }}.`
-        : gt`${{ host: target.alias }} is ready over an SSH-managed tunnel.`,
+        : box
+          ? gt`Its projects and threads are in your lists now.`
+          : gt`${{ host: target.alias }} is ready over an SSH-managed tunnel.`,
     });
     setIsAddingSavedBackend(false);
   };
 
+  const addFailedTitle = box ? gt`Could not add the box` : gt`Could not add backend`;
   const handleAddSavedBackend = async () => {
     if (savedBackendMode === "ssh") {
       let target: DesktopSshEnvironmentTarget;
@@ -235,6 +238,11 @@ export function AddEnvironmentDialog({
     onErrorChange(null);
     const session = savedBackendSessionRef.current;
     let remotePairingInput: ReturnType<typeof parseRemotePairingFields>;
+    if (box && parsePairingUrlFields(savedBackendHost) === null) {
+      onErrorChange(gt`Paste the whole pairing link, with the code at its end.`);
+      setIsAddingSavedBackend(false);
+      return;
+    }
     try {
       remotePairingInput = parseRemotePairingFields(
         {
@@ -252,7 +260,7 @@ export function AddEnvironmentDialog({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not add backend`,
+          title: addFailedTitle,
           description: message,
         }),
       );
@@ -276,7 +284,7 @@ export function AddEnvironmentDialog({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Could not add backend`,
+            title: addFailedTitle,
             description: message,
           }),
         );
@@ -299,8 +307,10 @@ export function AddEnvironmentDialog({
           }
         : {
             type: "success",
-            title: gt`Backend added`,
-            description: gt`The environment is saved and will reconnect on app startup.`,
+            title: box ? gt`Box added` : gt`Backend added`,
+            description: box
+              ? gt`Its projects and threads are in your lists now.`
+              : gt`The environment is saved and will reconnect on app startup.`,
           },
     );
     setIsAddingSavedBackend(false);
@@ -436,6 +446,23 @@ export function AddEnvironmentDialog({
 
   const addLabel = box ? gt`Add a box` : gt`Add environment`;
 
+  // Natron: a box hands out one link, so one field takes it as it is.
+  const renderBoxLinkField = () => (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium text-foreground">{gt`Pairing link`}</span>
+      <Input
+        data-broadcast-field
+        value={savedBackendHost}
+        onChange={(event) => setSavedBackendHost(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) void handleAddSavedBackend();
+        }}
+        placeholder="http://…/pair#token=…"
+        disabled={isAddingSavedBackend}
+        spellCheck={false}
+      />
+    </label>
+  );
   const renderRemoteFields = () => (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
@@ -525,7 +552,7 @@ export function AddEnvironmentDialog({
           </Button>
         </div>
       ) : null}
-      {renderRemoteFields()}
+      {box ? renderBoxLinkField() : renderRemoteFields()}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <Button
         variant={box ? "default" : "outline"}
@@ -633,7 +660,7 @@ export function AddEnvironmentDialog({
               value={savedBackendSshUsername}
               onChange={(event) => setSavedBackendSshUsername(event.target.value)}
               onKeyDown={handleSavedBackendSshFieldKeyDown}
-              placeholder="root"
+              placeholder={box ? gt`from your SSH config` : "root"}
               disabled={isAddingSavedBackend}
               spellCheck={false}
             />

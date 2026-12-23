@@ -2816,6 +2816,9 @@ const make = Effect.gen(function* () {
         interactionMode: limits.interactionMode,
         ...(input.sendMode === undefined ? {} : { sendMode: input.sendMode }),
         createdBy: "agent",
+        ...(parent?.thread.createdByClient === undefined
+          ? {}
+          : { createdByClient: parent.thread.createdByClient }),
         creationSource: "mcp",
         ...(commandId === undefined ? {} : { commandId }),
       };

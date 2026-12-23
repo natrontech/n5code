@@ -9,6 +9,7 @@ import {
   AuthWebSocketTicketUse,
   RuntimeMode,
   type ServerAuthSessionMethod,
+  type ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -485,6 +486,12 @@ export class SessionStore extends Context.Service<
     ) => Effect.Effect<number, SessionCredentialInternalError>;
     readonly markConnected: (sessionId: AuthSessionId) => Effect.Effect<void, never>;
     readonly markDisconnected: (sessionId: AuthSessionId) => Effect.Effect<void, never>;
+    /** Natron: replaces the threads one connection of a session has on screen. */
+    readonly setViewing: (
+      sessionId: AuthSessionId,
+      connection: object,
+      threadIds: ReadonlyArray<ThreadId>,
+    ) => Effect.Effect<void>;
   }
 >()("t3/auth/SessionStore") {}
 
@@ -566,6 +573,12 @@ const make = Effect.gen(function* () {
   );
   const connectedSessionsRef = yield* Ref.make(new Map<AuthSessionId, number>());
   const changesPubSub = yield* PubSub.unbounded<SessionCredentialChange>();
+  // Natron: only in memory, because what is on screen ends with the connection.
+  const viewing = new Map<AuthSessionId, Map<object, ReadonlyArray<ThreadId>>>();
+  const viewingOf = (sessionId: AuthSessionId) => {
+    const threadIds = [...new Set([...(viewing.get(sessionId)?.values() ?? [])].flat())];
+    return threadIds.length > 0 ? { viewing: threadIds } : {};
+  };
   // Newest session per DPoP key. A live socket moves to it at expiry, so a
   // client that renews its short-lived token keeps its socket.
   const latestSessionByProofKey = new Map<string, AuthSessionId>();
@@ -642,6 +655,7 @@ const make = Effect.gen(function* () {
         expiresAt: row.value.expiresAt,
         lastConnectedAt: row.value.lastConnectedAt,
         connected,
+        ...viewingOf(row.value.sessionId),
       }),
     );
   });
@@ -705,6 +719,24 @@ const make = Effect.gen(function* () {
       ),
       Effect.withSpan("SessionStore.markDisconnected"),
     );
+
+  const setViewing: SessionStore["Service"]["setViewing"] = Effect.fn("SessionStore.setViewing")(
+    function* (sessionId, connection, threadIds) {
+      const before = viewingOf(sessionId).viewing ?? [];
+      const connections = viewing.get(sessionId) ?? new Map<object, ReadonlyArray<ThreadId>>();
+      if (threadIds.length > 0) connections.set(connection, threadIds);
+      else connections.delete(connection);
+      if (connections.size > 0) viewing.set(sessionId, connections);
+      else viewing.delete(sessionId);
+      const after = viewingOf(sessionId).viewing ?? [];
+      if (after.length === before.length && after.every((id) => before.includes(id))) return;
+      const session = yield* loadActiveSession(sessionId);
+      if (Option.isSome(session)) yield* emitUpsert(session.value);
+    },
+    Effect.catchCause((cause) =>
+      Effect.logError("Failed to publish which threads a client has on screen.", cause),
+    ),
+  );
 
   const encodeClaims = Schema.encodeEffect(Schema.fromJsonString(SessionClaims));
   const signClaims = Effect.fnUntraced(function* (claims: SessionClaims) {
@@ -1172,6 +1204,7 @@ const make = Effect.gen(function* () {
           expiresAt: row.expiresAt,
           lastConnectedAt: row.lastConnectedAt,
           connected: connectedSessions.has(row.sessionId),
+          ...viewingOf(row.sessionId),
         }),
       );
     },
@@ -1355,6 +1388,7 @@ const make = Effect.gen(function* () {
     revokeByProofKey,
     markConnected,
     markDisconnected,
+    setViewing,
   });
 });
 

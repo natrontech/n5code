@@ -19,6 +19,7 @@ import { serverEnvironment } from "../../state/server";
 import { sourceControlEnvironment } from "../../state/sourceControl";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { formatShortTimestamp } from "../../timestampFormat";
+import { confirmForEveryone } from "../team/othersWork";
 import { Button, InlineButton } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
@@ -148,6 +149,8 @@ export function SourceControlAppSignInSettings({
   };
 
   const signOut = async () => {
+    const question = [gt`Sign out of ${{ provider: definition.label }}?`];
+    if (!(await confirmForEveryone(environmentId, question, m))) return;
     setState({ status: "idle" });
     const result = await updateSettings({
       environmentId,

@@ -1041,13 +1041,17 @@ export function isSidebarNestedLinkClick(target: EventTarget | null): boolean {
   return nodeClosest(parent, "a[href]") !== null;
 }
 
-/** An environment filter restricts automatic targets to the visible groups. */
+/**
+ * An environment filter restricts automatic targets to the visible groups.
+ * Natron: several projects are no reason to ask first, the prompt's headline names the project
+ * and changes it.
+ */
 export function shouldCreateNewThreadInCurrentProject(
   hasEnvironmentFilter: boolean,
   openProjectGroupCount: number,
   projectGroupCount: number,
 ): boolean {
-  return !hasEnvironmentFilter && (openProjectGroupCount === 1 || projectGroupCount === 0);
+  return !hasEnvironmentFilter && (openProjectGroupCount > 0 || projectGroupCount === 0);
 }
 
 /**

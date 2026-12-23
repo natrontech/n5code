@@ -72,7 +72,8 @@ import {
   serverEnvironment,
 } from "../../state/server";
 import { useEnvironmentSessionState } from "../../state/session";
-import { useProjects } from "../../state/entities";
+import { requestConfirmDialog } from "../../confirmDialog";
+import { readThreadShells, useProjects } from "../../state/entities";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
 import {
@@ -86,6 +87,7 @@ import {
   type ProviderSettingsUpdateCandidate,
 } from "../ProviderUpdateLaunchNotification.logic";
 import { ProviderUpdatesAction } from "../ProviderUpdatesAction";
+import { stoppedAgentsLines } from "../team/othersWork";
 import { Button } from "../ui/button";
 import {
   Empty,
@@ -873,12 +875,27 @@ export function EnvironmentProviderSettings({
   };
 
   const updateInstance = useStableCallback(
-    (
+    async (
       instanceId: ProviderInstanceId,
       previous: ProviderInstanceConfig,
       next: ProviderInstanceConfig,
     ) => {
       const isDisabling = next.enabled === false && resolveProviderInstanceEnabled(previous);
+      // Natron: the switch asks for itself; any other edit asks when it stops a colleague's agent.
+      const stops = isDisabling
+        ? []
+        : stoppedAgentsLines(
+            readThreadShells(),
+            { environmentId, instanceId },
+            { previous, next },
+            resolveNow,
+          );
+      const question = [
+        gt`Restart ${{ provider: providerInstanceName(previous) }} to apply this?`,
+        ...stops,
+      ].join("\n");
+      if (stops.length > 0 && !(await requestConfirmDialog(question, { variant: "destructive" })))
+        return false;
       const shouldClearTextGen =
         isDisabling &&
         resolveAppModelSelectionState(settings, serverProviders).instanceId === instanceId &&

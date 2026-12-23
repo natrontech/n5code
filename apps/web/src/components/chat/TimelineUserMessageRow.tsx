@@ -23,7 +23,7 @@ import { useQuietThreadShellSelector } from "../../state/entities";
 import { useEnvironment, useEnvironmentMachines } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { useEnvironmentQuery } from "../../state/query";
-import { useEnvironmentSessionId } from "../../state/session";
+import { useOtherStarter } from "../../state/n5";
 import { serverEnvironment } from "../../state/server";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
@@ -684,12 +684,11 @@ function UserTimelineRow({
   );
   const userMessage = resolveUserMessagePresentation(row.message);
   // Several people can share one environment: a message sent from another connection names it.
-  const ownSessionId = useEnvironmentSessionId(ctx.activeThreadEnvironmentId);
-  const sender = row.message.createdByClient;
-  const otherSender =
-    sender !== undefined && ownSessionId !== null && sender.sessionId !== ownSessionId
-      ? sender.label
-      : undefined;
+  // Natron: a person's other devices are still that person.
+  const otherSender = useOtherStarter(
+    ctx.activeThreadEnvironmentId,
+    row.message.createdByClient,
+  )?.label;
   const ownerAuthor =
     use(OwnerMessageAuthorContext) ??
     otherSender ??

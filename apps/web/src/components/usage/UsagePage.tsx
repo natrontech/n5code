@@ -87,6 +87,8 @@ import {
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { UsageLimitsSection } from "./UsageLimits";
+import { UsageStarters, useStarterRows } from "./UsageStarters";
+import { tellsStartersApart } from "./starterRows";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
 import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
@@ -652,7 +654,10 @@ function UsageOverview({
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
-  const [breakdown, setBreakdown] = useState<"model" | "time">("model");
+  const [chosenBreakdown, setBreakdown] = useState<"model" | "person" | "time">("model");
+  const starters = useStarterRows(merged, metric);
+  const hasStarters = tellsStartersApart(starters);
+  const breakdown = chosenBreakdown === "person" && !hasStarters ? "model" : chosenBreakdown;
   const shownHourly = shownWindow.resolution === "hour";
   const loading = usageLoading(showingKept, selectedEnvironments, refreshingUsage, hiddenProviders);
   // Copy the primitive; JSX reads of loading.partial would merge all derivations into one compiler cache
@@ -925,12 +930,22 @@ function UsageOverview({
             value={[breakdown]}
             onValueChange={(next) => {
               const value = next[0];
-              if (value === "model" || value === "time") setBreakdown(value);
+              if (value === "model" || value === "person" || value === "time") setBreakdown(value);
             }}
           >
             {(
               [
                 { value: "model", label: gt`Model` },
+                ...(hasStarters
+                  ? [
+                      {
+                        value: "person",
+                        label: gt({
+                          context: "usage breakdown: by who started the work",
+                        })`Person`,
+                      } as const,
+                    ]
+                  : []),
                 { value: "time", label: shownHourly ? gt`Hour` : gt`Day` },
               ] as const
             ).map((option) => (
@@ -941,7 +956,9 @@ function UsageOverview({
           </ToggleGroup>
         </div>
 
-        {breakdown === "model" ? (
+        {breakdown === "person" ? (
+          <UsageStarters rows={starters} metric={metric} />
+        ) : breakdown === "model" ? (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-right text-xs text-muted-foreground">

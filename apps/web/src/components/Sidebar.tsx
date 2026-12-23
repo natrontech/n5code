@@ -176,7 +176,7 @@ import {
   useEnvironmentScope,
   useEnvironmentsWithScope,
 } from "../state/session";
-import { ownerPerson, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
+import { ownerPerson, useOwnersLoaded, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
@@ -268,13 +268,14 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
-import { SidebarChromeFooter, SidebarChromeHeader, SidebarPageNav } from "./sidebar/SidebarChrome";
+import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarNewThreadButton } from "./sidebar/SidebarNewThreadButton";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { notYoursLines, othersThreadsLines } from "./team/othersWork";
 import { PeopleFilter } from "./team/PeopleFilter";
 import {
   composerDraftHasUserContent,
@@ -531,6 +532,9 @@ function useSidebarThreads(input: {
   readonly connectedEnvironmentIds: readonly EnvironmentId[];
   readonly optimisticDrop: SidebarOptimisticDrop | null;
   readonly threads: readonly EnvironmentThreadShell[];
+  // Natron: everyone's threads while `threads` holds one person's. Nobody can tell yet whose the
+  // older ones that are not loaded are, so they are offered below the shelf but not counted.
+  readonly everyonesThreads: readonly EnvironmentThreadShell[] | null;
   readonly delegatedUnderParent: ReadonlySet<string>;
   readonly routeRowThreadKey: string | null;
   readonly departingThreadKey: string | null;
@@ -628,7 +632,9 @@ function useSidebarThreads(input: {
     parkedRouteThreadKey: shelfRouteThreadKey,
     settledLimit: settledVisibleCount,
     isListedSettled: olderSettledShelf.isListed,
-    unloadedSettledCount: olderSettledShelf.unloadedCount(partition.visibleThreads),
+    unloadedSettledCount: olderSettledShelf.unloadedCount(
+      input.everyonesThreads ?? partition.visibleThreads,
+    ),
   });
   const olderSettledFailed = useOlderSettledShelfGrowth(
     olderSettledShelf,
@@ -701,7 +707,7 @@ function useSidebarThreads(input: {
             ...settledThreads,
           ],
     settledVisibleCount,
-    settledCount,
+    settledCount: input.everyonesThreads === null ? settledCount : settledThreads.length,
     olderSettledShelf,
     olderSettledFailed,
     hiddenSettledCount,
@@ -1241,6 +1247,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const [threadOwner, setThreadOwner] = useSidebarThreadOwner();
   const isOwnerThread = useOwnerThreads(threadOwner);
+  const ownersLoaded = useOwnersLoaded();
   const threads = allThreads.filter(
     (thread) => !excludedEnvironmentIds.has(thread.environmentId) && isOwnerThread(thread),
   );
@@ -1505,6 +1512,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     connectedEnvironmentIds,
     optimisticDrop,
     threads: listedThreads,
+    everyonesThreads: threadOwner === "everyone" ? null : allThreads,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
@@ -2595,6 +2603,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozedShelfExpanded,
     settledShelfExpanded,
     showEmptyState,
+    // Natron: another person's list, or learning whose threads are whose, moves nothing.
+    threadOwner,
+    ownersLoaded,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
@@ -3226,7 +3237,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       if (clicked.value !== "delete") return;
-      if (confirmThreadDelete) {
+      const selected = threadKeys.flatMap((key) => threadByKeyRef.current.get(key) ?? []);
+      const others = othersThreadsLines(selected, messages);
+      if (confirmThreadDelete || others.length > 0) {
         const confirmed = await settlePromise(() =>
           api.dialogs.confirm(
             [
@@ -3237,6 +3250,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   other: part`Delete ${{ count }} threads?`,
                 },
               )}`,
+              ...others,
               gt`This permanently clears conversation history for these threads.`,
             ].join("\n"),
             { variant: "destructive" },
@@ -3589,11 +3603,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           }
           case "delete": {
-            if (confirmThreadDelete) {
+            const notYours = notYoursLines(thread, messages);
+            if (confirmThreadDelete || notYours.length > 0) {
               const confirmed = await settlePromise(() =>
                 api.dialogs.confirm(
                   [
                     gt`Delete thread "${{ title: thread.title }}"?`,
+                    ...notYours,
                     gt`This permanently clears conversation history for this thread.`,
                   ].join("\n"),
                   { variant: "destructive" },
@@ -3747,18 +3763,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
   return (
     <SidebarFolderDrop>
-      <SidebarChromeHeader isElectron={isElectron} />
-      <SidebarGroup className="-mb-2 shrink-0">
-        <SidebarNewThreadButton
-          disabled={projects.length === 0}
-          shortcutLabel={newThreadShortcutLabel}
-          inProjectShortcutLabel={newThreadInProjectShortcutLabel}
-          showInProjectHint={!canReuseCurrentProject}
-          onClick={handleNewThreadClick}
-        />
-      </SidebarGroup>
-      <SidebarPageNav />
-      <div className="shrink-0 border-b border-sidebar-border" />
+      <SidebarChromeHeader
+        isElectron={isElectron}
+        title={
+          <PeopleFilter
+            title
+            label={gt`Whose threads to show`}
+            value={threadOwner}
+            onChange={setThreadOwner}
+          />
+        }
+        newThread={
+          <SidebarNewThreadButton
+            disabled={projects.length === 0}
+            shortcutLabel={newThreadShortcutLabel}
+            inProjectShortcutLabel={newThreadInProjectShortcutLabel}
+            showInProjectHint={!canReuseCurrentProject}
+            onClick={handleNewThreadClick}
+          />
+        }
+      />
       <SidebarContent
         ref={sidebarContentRef}
         className={cn(
@@ -3804,13 +3828,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
-                />
-              }
-              ownerFilter={
-                <PeopleFilter
-                  label={gt`Whose threads to show`}
-                  value={threadOwner}
-                  onChange={setThreadOwner}
                 />
               }
               searchInputRef={threadSearchInputRef}
@@ -4014,7 +4031,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <T>Add project</T>
                   </button>
                 </>
-              ) : scopedProjectGroups.length > 0 ? (
+              ) : scopedProjectGroups.length > 0 && threadOwner === "everyone" ? (
                 <>
                   <span>
                     {settledCount > 0
@@ -4036,7 +4053,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               ) : threadOwner !== "everyone" ? (
                 <>
                   <span>
-                    {threadOwner === "mine" ? (
+                    {scopedProjectGroups.length > 0 ? (
+                      gt`No open threads match these filters`
+                    ) : threadOwner === "mine" ? (
                       <T>You have no open threads</T>
                     ) : threadOwner === "scheduled" ? (
                       gt`No scheduled runs`
@@ -4529,8 +4548,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       >
                         {/* Plus means "add", so revealing more uses a chevron. */}
                         <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
-                        {olderSettledShelf.loading
-                          ? gt`Loading`
+                        {olderSettledShelf.loading ||
+                        (threadOwner !== "everyone" && !olderSettledFailed)
+                          ? olderSettledShelf.loading
+                            ? gt`Loading`
+                            : gt`Show more`
                           : olderSettledFailed
                             ? gt`Could not load older threads. Retry`
                             : gt`${plural(
@@ -4554,8 +4576,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
-      <div className="shrink-0 border-b border-sidebar-border" />
-      <SidebarChromeFooter isElectron={isElectron} />
+      <SidebarChromeFooter />
     </SidebarFolderDrop>
   );
 }

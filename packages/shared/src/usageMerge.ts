@@ -5,6 +5,7 @@ import {
   type UsageProviderKind,
   type UsageSource,
   type UsageSourceFingerprint,
+  type UsageStarter,
   type UsageSummary,
   type UsageTokenTotals,
 } from "@t3tools/contracts";
@@ -46,6 +47,14 @@ export function isModelCostUnknown(model: ModelTotals): boolean {
 export function splitOutputTokens({ outputTokens, reasoningTokens }: UsageTokenTotals) {
   const thinking = Math.min(outputTokens, reasoningTokens);
   return { thinking, otherOutput: outputTokens - thinking };
+}
+
+/** Natron: usage by who started the sessions; `startedBy` is null for sessions outside N5. */
+export interface StarterTotals {
+  readonly environmentId: EnvironmentId;
+  readonly startedBy: UsageStarter | null;
+  readonly costUsd: number;
+  readonly totalTokens: number;
 }
 
 export interface DailyTotals {
@@ -103,6 +112,7 @@ export interface MergedUsage {
   readonly sessions: number;
   readonly providers: readonly ProviderTotals[];
   readonly models: readonly ModelTotals[];
+  readonly starters: readonly StarterTotals[];
   readonly daily: readonly DailyTotals[];
   readonly hourly: readonly HourlyTotals[];
   readonly costQuality: CostQuality;
@@ -223,15 +233,16 @@ function claimSources(
       }
       const supplemental =
         supplementalBucketsByEnvironment.get(environment.environmentId) ?? new Set<UsageBucket>();
-      let added = false;
+      // One cell can hold a bucket per person, so it counts as seen only after all of them.
+      const added = new Set<string>();
       for (const bucket of bucketsForSource(environment.summary, source)) {
         const cell = bucketKey(bucket);
         if (seen.has(cell)) continue;
-        seen.add(cell);
         supplemental.add(bucket);
-        added = true;
+        added.add(cell);
       }
-      if (!added) continue;
+      if (added.size === 0) continue;
+      for (const cell of added) seen.add(cell);
       supplementalBucketsByEnvironment.set(environment.environmentId, supplemental);
       sessionsByFingerprint.set(
         key,
@@ -316,6 +327,7 @@ const EMPTY_MERGED: MergedUsage = {
   sessions: 0,
   providers: [],
   models: [],
+  starters: [],
   daily: [],
   hourly: [],
   costQuality: {
@@ -398,6 +410,7 @@ export function mergeUsage(
       unpricedTokens: number;
     }
   >();
+  const starterAccumulator = new Map<string, StarterTotals>();
   const dailyAccumulator = new Map<
     string,
     {
@@ -509,6 +522,20 @@ export function mergeUsage(
       }
       modelAccumulator.set(modelKey, model);
 
+      const startedBy = bucket.startedBy ?? null;
+      const starterKey = JSON.stringify([
+        environment.environmentId,
+        startedBy?.schedule,
+        startedBy?.name,
+      ]);
+      const starter = starterAccumulator.get(starterKey);
+      starterAccumulator.set(starterKey, {
+        environmentId: environment.environmentId,
+        startedBy,
+        costUsd: (starter?.costUsd ?? 0) + bucket.costUsd,
+        totalTokens: (starter?.totalTokens ?? 0) + tokens,
+      });
+
       const day = dailyAccumulator.get(bucket.day) ?? {
         costUsd: 0,
         totalTokens: 0,
@@ -598,6 +625,7 @@ export function mergeUsage(
     sessions,
     providers,
     models,
+    starters: [...starterAccumulator.values()],
     daily,
     hourly,
     costQuality: {
