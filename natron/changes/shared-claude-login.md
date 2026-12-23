@@ -1,0 +1,2 @@
+- **The shared Claude login explains itself.** On a box that runs Claude on a long-lived token, Settings says that the sign-in there only reads the plan's limits. When the token ends, threads say how to renew it.
+- **Changing a box's account asks first.** The question says that everyone's threads and schedules move to the new account.

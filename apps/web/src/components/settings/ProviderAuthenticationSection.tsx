@@ -23,7 +23,7 @@ import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { everyoneLosesLines } from "../team/othersWork";
+import { confirmNewAccountForEveryone, everyoneLosesLines } from "../team/othersWork";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -68,9 +68,13 @@ export function ProviderAuthenticationSection({
   const interaction = auth?.interaction;
   const active =
     auth?.phase === "starting" || auth?.phase === "waiting" || auth?.phase === "verifying";
-  const signedIn =
-    provider.auth.status === "authenticated" ||
-    (provider.auth.status === "unknown" && auth?.phase === "succeeded");
+  // Natron: on a machine that runs Claude on a token, this sign-in only reads the plan's limits.
+  const limitsOnly = provider.setup?.limitsOnly === true;
+  const signedIn = limitsOnly
+    ? provider.usageLimits?.unavailable?.signIn !== true
+    : provider.auth.status === "authenticated" ||
+      (provider.auth.status === "unknown" && auth?.phase === "succeeded");
+  const providerName = provider.displayName ?? provider.driver;
   const isDiscovering =
     provider.driver === "acpRegistry" &&
     !active &&
@@ -97,15 +101,17 @@ export function ProviderAuthenticationSection({
           : interaction?.type === "credentials"
             ? gt`Enter your credentials below.`
             : gt`Finish signing in in your browser.`
-    : signedIn
-      ? gt`Signed in.`
-      : isDiscovering
-        ? gt`Discovering sign-in methods…`
-        : needsExternalSetup
-          ? gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
-          : usesCredentials
-            ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
-            : gt`Sign in on ${{ environment: environmentLabel }}.`;
+    : limitsOnly
+      ? gt`Only reads the plan's limits. Use the account of this machine's token, which threads run on.`
+      : signedIn
+        ? gt`Signed in.`
+        : isDiscovering
+          ? gt`Discovering sign-in methods…`
+          : needsExternalSetup
+            ? gt`No in-app sign-in advertised. Follow the provider's docs to finish setup.`
+            : usesCredentials
+              ? gt`Connect on ${{ environment: environmentLabel }} to load models.`
+              : gt`Sign in on ${{ environment: environmentLabel }}.`;
   const statusMessage = auth?.phase === "failed" ? auth.message : null;
   const disabled = readOnly || pending || query.error !== null || isDiscovering;
   const draftId = `${auth?.flowId ?? ""}:${interaction?.id ?? ""}`;
@@ -180,9 +186,9 @@ export function ProviderAuthenticationSection({
 
   return (
     <SettingsRow
-      title={gt`Account`}
+      title={limitsOnly ? gt`Sign-in for limits` : gt`Account`}
       description={
-        signedIn && !active && provider.auth.email?.trim() ? (
+        signedIn && !limitsOnly && !active && provider.auth.email?.trim() ? (
           <span>
             <T>
               Signed in as{" "}
@@ -209,7 +215,7 @@ export function ProviderAuthenticationSection({
       }
       control={
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {!active && (auth?.methods?.length ?? 0) > 1 ? (
+          {!active && !limitsOnly && (auth?.methods?.length ?? 0) > 1 ? (
             <Select
               value={auth?.methods?.some((method) => method.id === methodId) ? methodId : ""}
               disabled={disabled}
@@ -310,8 +316,12 @@ export function ProviderAuthenticationSection({
                 size="sm"
                 variant="outline"
                 disabled={disabled || !provider.enabled || !provider.installed || !auth}
-                onClick={() =>
-                  void run(() =>
+                onClick={async () => {
+                  const names = { provider: providerName, box: environmentLabel };
+                  const moves = signedIn && !limitsOnly;
+                  if (moves && !(await confirmNewAccountForEveryone(environmentId, names, m)))
+                    return;
+                  await run(() =>
                     start({
                       environmentId,
                       input: {
@@ -322,8 +332,8 @@ export function ProviderAuthenticationSection({
                           : {}),
                       },
                     }),
-                  )
-                }
+                  );
+                }}
               >
                 {signedIn
                   ? gt`Change account`
@@ -344,10 +354,15 @@ export function ProviderAuthenticationSection({
                 onClick={() => {
                   void ensureLocalApi()
                     .dialogs.confirm(
-                      [
-                        gt`Sign out of ${{ provider: provider.displayName ?? provider.driver }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`,
-                        ...everyoneLosesLines(environmentId, m),
-                      ].join("\n"),
+                      (limitsOnly
+                        ? [
+                            gt`Stop reading the ${{ provider: providerName }} limits on ${{ environment: environmentLabel }}? Nobody there sees them until someone signs in again. Threads keep running.`,
+                          ]
+                        : [
+                            gt`Sign out of ${{ provider: providerName }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`,
+                            ...everyoneLosesLines(environmentId, m),
+                          ]
+                      ).join("\n"),
                     )
                     .then((confirmed) => {
                       if (confirmed) void run(() => logout(target));

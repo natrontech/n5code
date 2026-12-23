@@ -107,6 +107,26 @@ export const everyoneLosesLines = (
   own = scopeOf,
 ): string[] => (own(environmentId).shared ? [m(msg("Everyone on this box loses it."))] : []);
 
+/** Asks before the whole box moves to another account. One's own machine isn't asked. */
+export async function confirmNewAccountForEveryone(
+  environmentId: EnvironmentId,
+  names: { readonly provider: string; readonly box: string },
+  m: MessageResolver,
+): Promise<boolean> {
+  if (!scopeOf(environmentId).shared) return true;
+  const question = [
+    m(
+      msg`Change the ${{ provider: names.provider }} account of everyone on ${{ box: names.box }}?`,
+    ),
+    m(
+      msg(
+        "All threads and schedules there go on with the account you sign in with. Use the box's own account, not yours.",
+      ),
+    ),
+  ];
+  return (await requestConfirmDialog(question.join("\n"))) ?? false;
+}
+
 /** Asks before a click takes something from the whole box. One's own machine isn't asked. */
 export async function confirmForEveryone(
   environmentId: EnvironmentId,

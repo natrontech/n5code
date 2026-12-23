@@ -12,6 +12,12 @@ export function claudeLimitsSignIn(environment: NodeJS.ProcessEnv, configDir: st
   return { directory, environment: limitsEnvironment };
 }
 
+/** What to do once the token ends. Signing in, as Claude's own text says, would not help. */
+export const claudeTokenEndedMessage = (environment: NodeJS.ProcessEnv) =>
+  environment.CLAUDE_CODE_OAUTH_TOKEN?.trim()
+    ? "Claude did not accept this machine's long-lived token. Whoever looks after the machine has to create a new one there with `claude setup-token`, store it as CLAUDE_CODE_OAUTH_TOKEN and restart the server. Signing in under Settings only reads the plan's limits."
+    : undefined;
+
 /** The token's account and models, with the limits the second sign-in could read. */
 export function withClaudeLimits(
   capabilities: ClaudeCapabilitiesProbe,

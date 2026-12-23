@@ -170,11 +170,13 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       accentColor,
       continuationGroupKey,
     });
+    // Natron: with a setup token, the limits come from a sign-in of their own, once there is one.
+    const limitsSignIn = claudeLimitsSignIn(processEnv, configDir);
     // The vendor install script puts `claude` where the default binary path finds it.
     const canInstall = ["", "claude"].includes(config.binaryPath.trim());
     const stampIdentity = (provider: Parameters<typeof stampInstanceIdentity>[0]) => ({
       ...stampInstanceIdentity(provider),
-      setup: { canAuthenticate: true, canInstall },
+      setup: { canAuthenticate: true, canInstall, ...(limitsSignIn && { limitsOnly: true }) },
     });
 
     const scopedLimitNames = yield* makeClaudeScopedLimitNames;
@@ -237,8 +239,6 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         allowed ? ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath) : Effect.undefined,
       ),
     );
-    // Natron: with a setup token, the limits come from a sign-in of their own, once there is one.
-    const limitsSignIn = claudeLimitsSignIn(processEnv, configDir);
     const probeLimits =
       limitsSignIn === undefined
         ? Effect.undefined

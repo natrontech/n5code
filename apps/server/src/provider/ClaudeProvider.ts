@@ -45,6 +45,7 @@ import {
   spawnAndCollect,
   type ServerProviderDraft,
 } from "@t3tools/provider-core/server/snapshotProbe";
+import { claudeTokenEndedMessage } from "./claudeLimitsSignIn.ts";
 import { resolveClaudeSdkExecutablePath } from "./Drivers/ClaudeExecutable.ts";
 import {
   claudeSignedOutMessage,
@@ -950,9 +951,10 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
         status: "error",
         auth: { status: "unauthenticated" },
         message:
-          configDir === undefined
+          claudeTokenEndedMessage(resolvedEnvironment) ??
+          (configDir === undefined
             ? "Claude Code is not signed in. Sign in to Claude Code in this provider's settings, or run `claude auth login`, then try again."
-            : claudeSignedOutMessage({ configDir, cwd: path.resolve(cwd ?? ".") }),
+            : claudeSignedOutMessage({ configDir, cwd: path.resolve(cwd ?? ".") })),
       },
     });
   }

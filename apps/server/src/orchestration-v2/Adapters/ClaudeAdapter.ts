@@ -230,6 +230,7 @@ import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
+import { claudeTokenEndedMessage } from "../../provider/claudeLimitsSignIn.ts";
 import {
   claudeLocalSettingsDirectory,
   claudeSignedOutMessage,
@@ -13015,10 +13016,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 }
               }
               if (message.error === "authentication_failed") {
-                context.authenticationFailureMessage = claudeSignedOutMessage({
-                  configDir: adapterOptions.environment.CLAUDE_CONFIG_DIR,
-                  cwd: path.resolve(context.input.runtimePolicy.cwd ?? "."),
-                });
+                context.authenticationFailureMessage =
+                  claudeTokenEndedMessage(adapterOptions.environment) ??
+                  claudeSignedOutMessage({
+                    configDir: adapterOptions.environment.CLAUDE_CONFIG_DIR,
+                    cwd: path.resolve(context.input.runtimePolicy.cwd ?? "."),
+                  });
               }
             }
           }

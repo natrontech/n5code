@@ -25540,10 +25540,6 @@
   "ea9e8225280d34db": "Everyone on this box shares these limits.",
   "4c914e8ba869afdd": "Context is what the agent still remembers of this thread.",
   "6fa7d4536949e0d3": ["Show the Claude limits of ", ["machine"]],
-  "103f79ed2acf8e95": [
-    ["machine"],
-    " runs Claude on a long-lived token, which cannot read the plan's limits. Sign in once with the Claude account this machine uses, not your own. Threads keep running on the token."
-  ],
   "0a8a5774cab0efbb": ["Weekly, ", ["model"], " only"],
   "c6c24afef2720072": "Starts with the next message",
   "ce7c176d5391e205": ["Who sees this thread, connectors and limits (", ["shortcut"], ")"],
@@ -25664,5 +25660,20 @@
   "0c74d1bfbb308dbd": "Answer",
   "7fa2e9dc1fd052ba": "They find this thread in their inbox. Its agent does not see your message.",
   "0847034fd05aa7f9": ["Asked ", ["name"]],
-  "1930f1f6714a46f8": [["name"], " wrote to you"]
+  "1930f1f6714a46f8": [["name"], " wrote to you"],
+  "604c790ef2383e74": "Only reads the plan's limits. Use the account of this machine's token, which threads run on.",
+  "36e7bf249ed348ac": "Sign-in for limits",
+  "8c6b8b7c307b3ab0": [
+    ["machine"],
+    " runs Claude on a long-lived token, which cannot read the plan's limits. Sign in once with the Claude account this machine uses, not your own."
+  ],
+  "acaf128763202f37": ["Change the ", ["provider"], " account of everyone on ", ["box"], "?"],
+  "ac038890d077deb9": "All threads and schedules there go on with the account you sign in with. Use the box's own account, not yours.",
+  "020388f328d55801": [
+    "Stop reading the ",
+    ["provider"],
+    " limits on ",
+    ["environment"],
+    "? Nobody there sees them until someone signs in again. Threads keep running."
+  ]
 }
