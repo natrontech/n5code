@@ -22,7 +22,12 @@ export const n5Name = (text: string): string =>
   );
 
 type Json =
-  string | number | boolean | null | ReadonlyArray<Json> | { readonly [key: string]: Json };
+  | string
+  | number
+  | boolean
+  | null
+  | ReadonlyArray<Json>
+  | { readonly [key: string]: Json };
 
 const mapStrings = (value: Json, change: (text: string) => string): Json => {
   if (typeof value === "string") return change(value);
