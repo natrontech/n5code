@@ -2,12 +2,16 @@ import type { ThreadId } from "@t3tools/contracts";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
+import type * as SqlError from "effect/sql/SqlError";
 
 /**
  * Natron: how each thread's latest run ended, in the agent's words. Only the start, which is
  * enough for one line in a list. A run without a reply has none, so no older one shows instead.
  */
-export const readLastReplies = (sql: SqlClient.SqlClient, threadIds: ReadonlyArray<ThreadId>) =>
+export const readLastReplies = (
+  sql: SqlClient.SqlClient,
+  threadIds: ReadonlyArray<ThreadId>,
+): Effect.Effect<Record<ThreadId, string>, SqlError.SqlError> =>
   threadIds.length === 0
     ? Effect.succeed({})
     : sql<{ readonly thread_id: ThreadId; readonly text: string | null }>`

@@ -356,12 +356,13 @@ export function useScheduleMaker(): (thread: EnvironmentThreadShell) => string {
   const starterName = useStarterName();
   const makers = new Map<string, string>();
   for (const { environmentId, tasks } of lists) {
-    for (const { id, threadId, createdByClient = null } of tasks ?? []) {
+    for (const task of tasks ?? []) {
+      const createdByClient = task.createdByClient ?? null;
       // A schedule that another schedule's agent made has no person behind it.
       if (scheduledTaskIdOfOrigin(createdByClient) !== null) continue;
       const name = starterName({ environmentId, createdByClient });
-      makers.set(threadKey(environmentId, id), name);
-      if (threadId !== null) makers.set(threadKey(environmentId, threadId), name);
+      makers.set(threadKey(environmentId, task.id), name);
+      if (task.threadId !== null) makers.set(threadKey(environmentId, task.threadId), name);
     }
   }
   return ({ environmentId, id, createdByClient }) =>
