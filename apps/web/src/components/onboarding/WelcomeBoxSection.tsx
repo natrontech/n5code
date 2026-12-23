@@ -9,7 +9,7 @@ import { useState } from "react";
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
-import { welcomeAgentState } from "~/onboarding/welcomePage.logic";
+import { connectedBoxes, welcomeAgentState } from "~/onboarding/welcomePage.logic";
 import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironments } from "~/state/environments";
 import { useOwnLabel } from "~/state/n5";
@@ -28,10 +28,7 @@ const agentReadyListAtom = environmentAtomList("web-welcome-agent-ready-list", a
 /** Natron: a connected box whose agents can start right away, by its name. */
 export function useReadyBox(): string | null {
   const { environments } = useEnvironments();
-  const boxes = environments.filter(
-    ({ entry, connection }) =>
-      entry.target._tag !== "PrimaryConnectionTarget" && connection.phase === "connected",
-  );
+  const boxes = connectedBoxes(environments);
   const ready = useAtomValue(
     agentReadyListAtom(environmentIdsKey(boxes.map((box) => box.environmentId))),
   );
