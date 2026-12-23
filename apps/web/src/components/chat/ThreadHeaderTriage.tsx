@@ -2,8 +2,8 @@ import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/threa
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { CalendarClockIcon, CircleCheckIcon, ClockIcon } from "lucide-react";
-import type { MouseEvent } from "react";
+import { CircleCheckIcon, ClockIcon, RepeatIcon } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -47,7 +47,7 @@ export function ThreadHeaderTriage(props: {
     });
   };
   return (
-    <span className="hidden shrink-0 items-center gap-1 lg:flex">
+    <span className="hidden shrink-0 items-center gap-1 @xs/thread-head:flex">
       <SharedTooltipTrigger
         side="bottom"
         label={gt`Run this again by itself, every day or at any time you set`}
@@ -59,13 +59,13 @@ export function ThreadHeaderTriage(props: {
           />
         }
       >
-        <CalendarClockIcon />
-        {gt({ context: "verb, repeat the thread on a schedule" })`Repeat`}
+        <RepeatIcon />
+        <Label>{gt({ context: "verb, repeat the thread on a schedule" })`Repeat`}</Label>
       </SharedTooltipTrigger>
       {settled ? null : snoozed ? (
         <Button size="xs" variant="ghost" onClick={() => void props.readMenu()?.run("unsnooze")}>
           <ClockIcon />
-          {gt({ context: "verb, wake a snoozed thread" })`Wake`}
+          <Label>{gt({ context: "verb, wake a snoozed thread" })`Wake`}</Label>
         </Button>
       ) : (
         <SharedTooltipTrigger
@@ -82,7 +82,7 @@ export function ThreadHeaderTriage(props: {
           }
         >
           <ClockIcon />
-          {gt({ context: "verb, snooze the thread" })`Snooze`}
+          <Label>{gt({ context: "verb, snooze the thread" })`Snooze`}</Label>
         </SharedTooltipTrigger>
       )}
       <SharedTooltipTrigger
@@ -101,10 +101,17 @@ export function ThreadHeaderTriage(props: {
         }
       >
         <CircleCheckIcon />
-        {settled
-          ? gt({ context: "verb, un-settle the thread" })`Un-settle`
-          : gt({ context: "verb, settle the thread" })`Settle`}
+        <Label>
+          {settled
+            ? gt({ context: "verb, un-settle the thread" })`Un-settle`
+            : gt({ context: "verb, settle the thread" })`Settle`}
+        </Label>
       </SharedTooltipTrigger>
     </span>
   );
 }
+
+/** The words give way to the thread's title first; the icon and its tooltip stay. */
+const Label = ({ children }: { readonly children: ReactNode }) => (
+  <span className="sr-only @2xl/thread-head:not-sr-only">{children}</span>
+);
