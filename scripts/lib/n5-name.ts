@@ -11,8 +11,7 @@ import type { Plugin } from "vite-plus";
  * building, so no upstream file differs and an update brings no conflicts.
  *
  * Kept: upstream's phone app, services, website and star prompt, the names of installed helpers
- * and old profiles, the marker by which the app knows its own `t3` command, and the description of
- * an installed service, which would look outdated with another one.
+ * and old profiles, and texts the app finds its own `t3` command and installed service by.
  */
 const OUR_NAME =
   /(?<!Written by |Enjoying |helps |Description[=>])\b(?:([Aa])(\s+))?T3(?=\s+(?:Code(?!\]\(|\s+(?:\(|·|SnapShots|GNOME|app for iPhone|on your phone|phone\s+app)|\w)|threads?\b|tools?\b))/g;
