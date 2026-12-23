@@ -1,0 +1,1 @@
+- **Project settings from Projects.** Each project on the Projects page has a button to its settings, where you rename it, change its defaults or remove it.

@@ -7,12 +7,14 @@ import { repositoryGroupingDisplayNameOf } from "@t3tools/contracts";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { FolderPlusIcon, HistoryIcon, LaptopIcon, UsersIcon } from "lucide-react";
+import { FolderPlusIcon, HistoryIcon, LaptopIcon, SettingsIcon, UsersIcon } from "lucide-react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { PageEmptyState } from "~/components/PageEmptyState";
 import { ProjectPicture } from "~/components/projects/ProjectPicture";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import type { SettingsScopeSearch } from "~/components/settings/settingsScope";
+import { useSettingsProjectGroups } from "~/components/settings/useSettingsProjectGroups";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { Faces } from "~/components/team/Faces";
 import { ThreadLine } from "~/components/team/ThreadLine";
@@ -26,6 +28,7 @@ import { SidebarInset } from "~/components/ui/sidebar";
 import { isElectron } from "~/env";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
+import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
 import {
@@ -44,6 +47,25 @@ interface ProjectEntry {
   /** Newest activity first. */
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly at: number;
+  /** Where its name, defaults and actions are, and where it is removed. */
+  readonly settings: SettingsScopeSearch | undefined;
+}
+
+/** One repository can have several folders. A row stands for one, so its settings do too. */
+function settingsOf(
+  project: EnvironmentProject,
+  groups: ReadonlyArray<SidebarProjectSnapshot>,
+): SettingsScopeSearch | undefined {
+  if (project.isScratch) return undefined;
+  for (const { projectKey, memberProjects } of groups) {
+    const own = memberProjects.find(
+      (member) => member.environmentId === project.environmentId && member.id === project.id,
+    );
+    if (own === undefined) continue;
+    const checkout = memberProjects.length > 1 ? own.physicalProjectKey : undefined;
+    return { project: projectKey, machine: undefined, checkout };
+  }
+  return undefined;
 }
 
 const isOpen = (thread: EnvironmentThreadShell) => {
@@ -60,6 +82,7 @@ export function ProjectsPage() {
   const { environments } = useEnvironments();
   const projects = useProjects();
   const threads = useQuietThreadShells();
+  const groups = useSettingsProjectGroups();
   const threadsByProject = new Map<string, EnvironmentThreadShell[]>();
   for (const thread of threads) {
     if (thread.deletedAt !== null) continue;
@@ -73,7 +96,12 @@ export function ProjectsPage() {
         threadsByProject.get(threadKey(project.environmentId, project.id)) ?? []
       ).toSorted((left, right) => activityOf(right) - activityOf(left));
       const newest = own[0];
-      return { project, threads: own, at: newest === undefined ? 0 : activityOf(newest) };
+      return {
+        project,
+        threads: own,
+        at: newest === undefined ? 0 : activityOf(newest),
+        settings: settingsOf(project, groups),
+      };
     })
     // "No project" is where loose threads go: worth a row only while one of them is open.
     .filter(({ project, threads: own }) => !project.isScratch || own.some(isOpen))
@@ -181,7 +209,7 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
   const navigate = useNavigate();
   const startThread = useNewThreadHandler();
   const starterName = useStarterName();
-  const { project, threads } = entry;
+  const { project, threads, settings } = entry;
   const title = project.isScratch ? gt`No project` : project.title;
   const isScheduled = (thread: EnvironmentThreadShell) =>
     scheduledTaskIdOfOrigin(thread.createdByClient) !== null;
@@ -228,6 +256,21 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           >
             <HistoryIcon />
           </SharedTooltipTrigger>
+          {settings === undefined ? null : (
+            <SharedTooltipTrigger
+              label={gt`Project settings`}
+              render={
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={gt`Project settings for ${{ project: title }}`}
+                  onClick={() => void navigate({ to: "/settings/projects", search: settings })}
+                />
+              }
+            >
+              <SettingsIcon />
+            </SharedTooltipTrigger>
+          )}
           <Button
             size="xs"
             variant="outline"
