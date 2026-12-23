@@ -50,6 +50,9 @@ it("recognizes the desktop host service and direct browser loopback, excluding r
   expect(isClientHostEnvironment(PRIMARY, null, target("http://localhost:3000"), false)).toBe(true);
   expect(isClientHostEnvironment(PRIMARY, null, target("http://127.0.0.1:3000"), false)).toBe(true);
   expect(isClientHostEnvironment(PRIMARY, null, target("https://remote.example"), true)).toBe(true);
+  const tunnel = target("http://localhost:3000");
+  expect(isClientHostEnvironment(PRIMARY, null, tunnel, false, true)).toBe(false);
+  expect(isClientHostEnvironment(PRIMARY, null, tunnel, true, true)).toBe(true);
   expect(isClientHostEnvironment(REMOTE, null, null, true)).toBe(false);
   for (const target of [
     new SshConnectionTarget({ environmentId: REMOTE, label: "SSH", connectionId: "ssh-1" }),

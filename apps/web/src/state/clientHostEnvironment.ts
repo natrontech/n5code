@@ -12,10 +12,14 @@ export function isClientHostEnvironment(
   hostEnvironmentId: string | null,
   target: ConnectionTarget | null,
   isDesktopRenderer: boolean,
+  /** Natron: others use it too. */
+  shared = false,
 ): boolean {
   if (isDesktopRenderer && environmentId === hostEnvironmentId) return true;
   if (target?._tag !== "PrimaryConnectionTarget") return false;
   if (isDesktopRenderer) return true;
+  // Natron: through an ssh tunnel a shared box answers on localhost too.
+  if (shared) return false;
   try {
     return isLoopbackHostname(new URL(target.httpBaseUrl).hostname);
   } catch {
@@ -26,16 +30,12 @@ export function isClientHostEnvironment(
 export const clientHostEnvironmentAtom = Atom.family((environmentId: EnvironmentId | null) =>
   Atom.make((get) => {
     if (environmentId === null) return false;
-    const desktop = window.desktopBridge !== undefined;
-    return (
-      isClientHostEnvironment(
-        environmentId,
-        get(hostEnvironmentIdAtom),
-        get(environmentPresentations.presentationAtom(environmentId))?.entry.target ?? null,
-        desktop,
-      ) &&
-      // Natron: through an ssh tunnel a shared box answers on localhost too.
-      (desktop || get(sharedAtom(environmentId)) !== true)
+    return isClientHostEnvironment(
+      environmentId,
+      get(hostEnvironmentIdAtom),
+      get(environmentPresentations.presentationAtom(environmentId))?.entry.target ?? null,
+      window.desktopBridge !== undefined,
+      get(sharedAtom(environmentId)) === true,
     );
   }),
 );
