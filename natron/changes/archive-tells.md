@@ -1,0 +1,1 @@
+- **Archiving a colleague's thread no longer happens behind their back.** N5 asks first and names whose thread it is. Whoever has it open reads who archived it and can bring it back with one click, and the archive names both people.

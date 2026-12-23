@@ -133,6 +133,7 @@ export function withCreationProvenance(
         ? command
         : { ...command, reason: `Stopped by ${name}` };
     }
+    case "thread.archive":
     case "thread.settle":
     case "thread.snooze":
     case "thread.visit": {

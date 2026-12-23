@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
+import { ArchivedThreadNotice } from "./team/ArchivedThreadNotice";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
@@ -267,6 +268,8 @@ export function ThreadRouteView({
         routeKind="server"
       />
     );
+  } else if (!background && unlistedThread !== null && unlistedThread.archivedAt !== null) {
+    view = <ArchivedThreadNotice threadRef={target.threadRef} thread={unlistedThread} />;
   }
 
   return (

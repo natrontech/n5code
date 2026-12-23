@@ -704,6 +704,23 @@ it.effect("a thread stays unread for the person who started it when a colleague 
     assert.isNull(asked.settledAt);
     assert.deepEqual(asked.createdByClient, colleague);
     assert.isNull((yield* ask(null)).lookRequest);
+
+    // Whoever archives a colleague's thread is named, until someone brings it back.
+    yield* orchestrator.dispatch({
+      type: "thread.archive",
+      commandId: CommandId.make("archive-owner-unread"),
+      threadId,
+      visitor: starter,
+    });
+    const archived = yield* projections.getThread(threadId);
+    assert.isNotNull(archived.archivedAt);
+    assert.deepEqual(archived.createdByClient, { ...colleague, putAwayBy: "Person B" });
+    yield* orchestrator.dispatch({
+      type: "thread.unarchive",
+      commandId: CommandId.make("unarchive-owner-unread"),
+      threadId,
+    });
+    assert.deepEqual((yield* projections.getThread(threadId)).createdByClient, colleague);
   }).pipe(Effect.provide(layerTest)),
 );
 

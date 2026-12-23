@@ -46,6 +46,13 @@ export function notYoursLines(work: Work, m: MessageResolver): string[] {
   return otherOwners([work]).map((name) => m(msg`It belongs to ${{ name }}, who loses it too.`));
 }
 
+/** What the question about archiving a thread adds. Empty when it is this person's. */
+export function notYoursToArchiveLines(work: Work, m: MessageResolver): string[] {
+  return otherOwners([work]).map((name) =>
+    m(msg`It belongs to ${{ name }} and leaves their list too.`),
+  );
+}
+
 /** What the question about several threads, or a project with its threads, adds. */
 export function othersThreadsLines(threads: readonly Work[], m: MessageResolver): string[] {
   const names = otherOwners(threads).join(", ");

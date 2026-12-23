@@ -24224,5 +24224,18 @@
   "816af9e13454af6a": [["job"], " failed on ", ["box"]],
   "a7b7399266945a20": ["Suggested for ", ["box"]],
   "25756e94cfdbb404": "Suggested for this box",
-  "786a9965a95e7947": ["Set up ", ["title"]]
+  "786a9965a95e7947": ["Set up ", ["title"]],
+  "947c9b37f6a849e2": ["It belongs to ", ["name"], " and leaves their list too."],
+  "01cbd705050548f4": "This thread was archived",
+  "a5c3c17e3259926b": [["name"], " archived this thread"],
+  "77132bfd571c4002": [
+    "Archived",
+    " ",
+    { "i": 1, "v": "v" },
+    " ",
+    "by ",
+    { "i": 2, "v": "v" },
+    " · Created ",
+    { "i": 3, "v": "v" }
+  ]
 }

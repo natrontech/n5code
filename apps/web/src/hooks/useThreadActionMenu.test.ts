@@ -144,7 +144,10 @@ vi.mock("./useSettings", () => ({
       timestampFormat: "12-hour",
     }),
 }));
-vi.mock("../components/team/othersWork", () => ({ notYoursLines: () => [] }));
+vi.mock("../components/team/othersWork", () => ({
+  notYoursLines: () => [],
+  notYoursToArchiveLines: () => [],
+}));
 vi.mock("./useThreadActions", () => ({
   canTurnThreadIntoProject: () => false,
   useThreadActions: () =>
