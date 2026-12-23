@@ -28,6 +28,12 @@ jobs:
             /*
             !/.repos/
           sparse-checkout-cone-mode: false
+      # HEAD is the pull request merged into its base, so HEAD^1 is the base.
+      - name: Changelog entry
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: natron/changelog check HEAD^1
       - uses: ./.github/actions/setup-ci-deps
       - run: node apps/web/node_modules/playwright/cli.js install --only-shell --with-deps chromium
       - name: Check what N5 changes

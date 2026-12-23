@@ -1,0 +1,17 @@
+- **Several people on one box.** Every thread, message, answer and approval shows who it came from. The list starts with your own threads and filters by person.
+- **Inbox.** One place for what needs you: questions, approvals and finished runs. On a shared box you only hear about your own work.
+- **Ask a colleague to look.** A thread's details can ask someone on the box for a second opinion. They find it in their inbox and can answer.
+- **Take over a thread.** Carry on with a colleague's thread as your own, with your connectors.
+- **See who else is there.** A thread shows who has it open, and N5 warns you before two agents work in the same checkout.
+- **Questions before you stop others.** Deleting, signing out or changing a provider names the colleagues who would lose work.
+- **Schedules and Runs.** Scheduled work has pages of its own, with who made it, how each run ended and why one was skipped. The maker hears about the result.
+- **Schedules that stay in bounds.** A schedule never runs twice at once, and a box can refuse new runs or stop one that works for too long.
+- **Team, Projects and Boxes.** Pages for who works on what, the projects on each machine, and the state of every box.
+- **Personal and shared connectors.** A connector is for you alone or for everyone on the box, each with their own account or a shared one. Sign in to them, and to GitHub and GitLab, from the browser.
+- **Pull requests and issues from GitHub and GitLab.** Both have a page, and a thread's details can commit, push and open a pull request.
+- **Plan limits.** Usage shows Claude's limits on a box and who used the shared plan. A stopped thread says when it goes on.
+- **Join a box with one link.** Add a box or a phone with a link that carries your name.
+- **Pages an agent serves.** A localhost link opens the page from the box, also on a phone.
+- **Restarts don't lose work.** After an update of the box's server, agents go on and ask again for open approvals.
+- **A calmer look.** A rail for N5's places, a thread list that doesn't jump, and neutral colours in light and dark.
+- **Product analytics are off.** N5 sends no usage data to T3 Code.

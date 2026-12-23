@@ -2,3 +2,5 @@
 # so a pull request can't change the rules it is checked by.
 /.github/ @janlauber
 /natron/ @janlauber
+# A path without an owner: changelog entries come with every pull request.
+/natron/changes/

@@ -66,6 +66,10 @@ Keep the stack small:
 - One feature per commit, with a message that says what it changes for
   people. A fix that upstream would take also goes upstream as a PR, so the
   stack shrinks.
+- Every pull request that changes the app adds an entry to
+  [`natron/changes/`](../natron/changes/README.md), the changelog. CI checks it.
+  Those entries are also the list of what must still work after an upstream
+  merge.
 - UI strings through T3's i18n (`useGT`, `<T>`); `natron/dev check`
   regenerates the catalogs. A changed source string loses its existing
   translations: carry them over by hand.
