@@ -230,6 +230,7 @@ import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
+import { claudeTokenEndedMessage } from "../../provider/claudeLimitsSignIn.ts";
 import {
   claudeLocalSettingsDirectory,
   claudeSignedOutMessage,
@@ -1550,8 +1551,7 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
   readonly method: "forkSession" | "getSessionMessages" | "getSubagentMessages";
   readonly sessionId: string;
   readonly options?:
-    | ForkSessionOptions
-    | (GetSubagentMessagesOptions & { readonly agentId: string });
+    ForkSessionOptions | (GetSubagentMessagesOptions & { readonly agentId: string });
   readonly environment: NodeJS.ProcessEnv;
 }) {
   const path = yield* Path.Path;
@@ -3989,8 +3989,7 @@ type ClaudeUserToolResultContentBlock = Extract<
   }
 >;
 type ClaudeToolResultContentBlock =
-  | ClaudeAssistantToolResultContentBlock
-  | ClaudeUserToolResultContentBlock;
+  ClaudeAssistantToolResultContentBlock | ClaudeUserToolResultContentBlock;
 type ClaudeTypedToolResultContentBlock = Exclude<
   ClaudeToolResultContentBlock,
   { readonly type: "mcp_tool_result" | "tool_result" }
@@ -13015,10 +13014,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 }
               }
               if (message.error === "authentication_failed") {
-                context.authenticationFailureMessage = claudeSignedOutMessage({
-                  configDir: adapterOptions.environment.CLAUDE_CONFIG_DIR,
-                  cwd: path.resolve(context.input.runtimePolicy.cwd ?? "."),
-                });
+                context.authenticationFailureMessage =
+                  claudeTokenEndedMessage(adapterOptions.environment) ??
+                  claudeSignedOutMessage({
+                    configDir: adapterOptions.environment.CLAUDE_CONFIG_DIR,
+                    cwd: path.resolve(context.input.runtimePolicy.cwd ?? "."),
+                  });
               }
             }
           }

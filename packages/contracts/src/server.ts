@@ -307,6 +307,8 @@ export const ServerProvider = Schema.Struct({
       canAuthenticate: Schema.Boolean,
       canInstall: Schema.Boolean,
       documentationUrl: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(2_048))),
+      /** Natron: threads run on the machine's own token; this sign-in only reads the limits. */
+      limitsOnly: Schema.optionalKey(Schema.Boolean),
     }),
   ),
   nativeSessions: Schema.optional(

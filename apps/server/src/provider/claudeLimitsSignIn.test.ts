@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import type { ClaudeCapabilitiesProbe } from "./ClaudeProvider.ts";
-import { claudeLimitsSignIn, withClaudeLimits } from "./claudeLimitsSignIn.ts";
+import {
+  claudeLimitsSignIn,
+  claudeTokenEndedMessage,
+  withClaudeLimits,
+} from "./claudeLimitsSignIn.ts";
 
 const probe = (available: boolean): ClaudeCapabilitiesProbe => ({
   email: undefined,
@@ -25,6 +29,11 @@ describe("claudeLimitsSignIn", () => {
 
   it("changes nothing for a normal sign-in", () => {
     expect(claudeLimitsSignIn({ PATH: "/bin" }, "/home/me/.claude")).toBeUndefined();
+  });
+
+  it("asks for a new token only where Claude runs on one", () => {
+    expect(claudeTokenEndedMessage({ CLAUDE_CODE_OAUTH_TOKEN: "token" })).toContain("setup-token");
+    expect(claudeTokenEndedMessage({ CLAUDE_CODE_OAUTH_TOKEN: " " })).toBeUndefined();
   });
 
   it("takes only limits that could be read", () => {

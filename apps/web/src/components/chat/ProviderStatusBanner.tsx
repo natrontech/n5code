@@ -113,7 +113,9 @@ export function hasProviderSetup(status: ServerProvider): boolean {
  */
 export function welcomeSetupFor(status: ServerProvider): "install" | "signIn" | null {
   if (!status.installed) return status.setup?.canInstall === true ? "install" : null;
-  return status.auth.status === "unauthenticated" && status.setup?.canAuthenticate === true
+  return status.auth.status === "unauthenticated" &&
+    status.setup?.canAuthenticate === true &&
+    !status.setup.limitsOnly
     ? "signIn"
     : null;
 }

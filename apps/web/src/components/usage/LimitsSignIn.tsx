@@ -92,7 +92,7 @@ export function LimitsSignIn({ environmentId, machine, provider }: SignIn) {
       <div className="flex max-w-xl flex-col gap-1">
         <h2 className="text-sm font-medium">{gt`Show the Claude limits of ${{ machine }}`}</h2>
         <p className="text-sm text-muted-foreground">
-          {gt`${{ machine }} runs Claude on a long-lived token, which cannot read the plan's limits. Sign in once with the Claude account this machine uses, not your own. Threads keep running on the token.`}
+          {gt`${{ machine }} runs Claude on a long-lived token, which cannot read the plan's limits. Sign in once with the Claude account this machine uses, not your own.`}
         </p>
       </div>
       <SettingsGroup>

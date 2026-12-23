@@ -95,6 +95,8 @@ describe("welcomeSetupFor", () => {
     const signedOut = { status: "error", auth: { status: "unauthenticated" } } as const;
     expect(welcomeSetupFor({ ...provider, ...missing, setup: canSetUp })).toBe("install");
     expect(welcomeSetupFor({ ...provider, ...signedOut, setup: canSetUp })).toBe("signIn");
+    const onToken = { ...canSetUp, limitsOnly: true };
+    expect(welcomeSetupFor({ ...provider, ...signedOut, setup: onToken })).toBe(null);
     // An older server keeps the usual banner with its PATH advice.
     expect(welcomeSetupFor({ ...provider, ...missing })).toBe(null);
     expect(welcomeSetupFor({ ...provider, ...signedOut })).toBe(null);
