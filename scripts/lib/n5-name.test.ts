@@ -60,6 +60,12 @@ describe("n5ServerName", () => {
     );
   });
 
+  it("still knows its own note in conversations from before the new name", () => {
+    expect(
+      server("../../../packages/provider-core/src/server/orchestrationInstructions.ts"),
+    ).toContain("you are running in (?:T3|N5) Code/");
+  });
+
   // Other programs know the server by these.
   it.each([
     ["provider/CodexProvider.ts", 'CODEX_CLIENT_NAME = "T3 Code"'],
