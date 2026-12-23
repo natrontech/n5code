@@ -126,6 +126,15 @@ export function AddConnector(props: {
           <ConnectorOffers connectors={offered} onChoose={choose} />
         </SettingsSection>
       )}
+      {known.length === 0 ? null : (
+        <SettingsSection
+          id="connector-catalog"
+          title={team.length === 0 ? gt`Add a connector` : gt`More services`}
+          description={<T>You approve it in your browser. Nobody copies a key.</T>}
+        >
+          <ConnectorOffers connectors={known} onChoose={choose} />
+        </SettingsSection>
+      )}
       {elsewhere.length === 0 ? null : (
         <SettingsSection
           id="connector-elsewhere"
@@ -142,15 +151,6 @@ export function AddConnector(props: {
               <TeamToolElsewhere key={tool.name} tool={tool} />
             ))}
           </ul>
-        </SettingsSection>
-      )}
-      {known.length === 0 ? null : (
-        <SettingsSection
-          id="connector-catalog"
-          title={team.length === 0 ? gt`Add a connector` : gt`More services`}
-          description={<T>You approve it in your browser. Nobody copies a key.</T>}
-        >
-          <ConnectorOffers connectors={known} onChoose={choose} />
         </SettingsSection>
       )}
       <Dialog open={choosing} onOpenChange={setChoosing}>
