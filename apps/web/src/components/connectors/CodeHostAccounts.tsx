@@ -104,14 +104,16 @@ function CodeHostRow(props: {
         signedIn ? (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
-            {account === null ? (
-              <T>Signed in</T>
-            ) : (
-              <T>
-                Signed in as <Var>{account}</Var>
-              </T>
-            )}
-            {host === null ? null : <span>· {host}</span>}
+            <span>
+              {account === null ? (
+                <T>Signed in</T>
+              ) : (
+                <T>
+                  Signed in as <Var>{account}</Var>
+                </T>
+              )}
+              {host === null ? null : `\u00a0· ${host}`}
+            </span>
           </span>
         ) : (
           <T>Not signed in on this box.</T>

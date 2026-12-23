@@ -90,7 +90,7 @@ export function useMcpServerDialog(options: {
 function initialDraft(mode: Mode): McpServerDraft {
   switch (mode.kind) {
     case "add":
-      return draftOf("");
+      return { ...draftOf(""), kind: "http" };
     case "edit":
       return draftOf(mode.name, mode.config.transport);
     case "import":
@@ -214,7 +214,7 @@ function McpServerForm({
       <DialogHeader>
         <DialogTitle>
           {mode.kind === "add"
-            ? gt`Add an MCP server`
+            ? gt`Add your own connector`
             : mode.kind === "edit"
               ? gt`Edit ${{ server: mode.name }}`
               : gt`Add ${{ server: mode.name }} to T3 Code`}
@@ -222,6 +222,8 @@ function McpServerForm({
         <DialogDescription>
           {mode.kind === "import" ? (
             <T>Every agent gets it from T3 Code. The agent's own config stays as it is.</T>
+          ) : mode.kind === "add" ? (
+            <T>Any MCP server works. It gives agents tools from another system.</T>
           ) : person !== null ? (
             <T>It gives agents tools from another system.</T>
           ) : (
@@ -259,11 +261,11 @@ function McpServerForm({
                 if (kind === "stdio" || kind === "http") update({ kind });
               }}
             >
-              <ToggleGroupItem value="stdio">
-                <T>Command</T>
-              </ToggleGroupItem>
               <ToggleGroupItem value="http">
                 <T>URL</T>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="stdio">
+                <T>Command</T>
               </ToggleGroupItem>
             </ToggleGroup>
           ) : null}
@@ -461,7 +463,7 @@ function McpServerForm({
           ) : null}
           {removed ? (
             <p role="alert" className="text-sm text-destructive-foreground">
-              <T>This MCP server no longer exists.</T>
+              <T>This connector no longer exists.</T>
             </p>
           ) : null}
           {failure !== null ? (
@@ -476,7 +478,7 @@ function McpServerForm({
           <T>Cancel</T>
         </Button>
         <Button type="submit" form={formId} disabled={saving || removed} aria-busy={saving}>
-          {mode.kind === "edit" ? <T>Save</T> : <T>Add server</T>}
+          {mode.kind === "edit" ? <T>Save</T> : <T>Add connector</T>}
         </Button>
       </DialogFooter>
     </>
@@ -506,7 +508,7 @@ function ProblemText({ problem }: { readonly problem: McpServerDraftProblem }) {
     switch (problem.field) {
       case "name":
         return problem.reason === "taken" ? (
-          <T>T3 Code already has a server with this name.</T>
+          <T>There is already a connector with this name.</T>
         ) : (
           <T>Use lowercase letters, digits, - and _, starting with a letter.</T>
         );

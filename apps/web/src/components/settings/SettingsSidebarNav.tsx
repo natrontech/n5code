@@ -472,8 +472,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                     const message = gt`${plural(
                       { count },
                       {
-                        one: part`${{ count }} MCP server needs attention`,
-                        other: part`${{ count }} MCP servers need attention`,
+                        one: part`${{ count }} connector needs attention`,
+                        other: part`${{ count }} connectors need attention`,
                       },
                     )}`;
                     return (

@@ -1,0 +1,1 @@
+- **The Connectors page speaks plainly.** It says "Connected" and "Add your own" instead of "MCP servers" and "Add server". A new connector starts with its URL; a command is one click away.

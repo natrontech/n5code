@@ -1309,7 +1309,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "mcp-servers",
-    title: msg("MCP servers"),
+    title: msg("Connectors"),
     to: "/settings/tools",
     scope: "environment",
     mcpGatewayOnly: true,
