@@ -39,7 +39,7 @@ export interface EnvironmentPullRequestStat extends PullRequestDiffStat {
   readonly environmentId: EnvironmentId;
 }
 
-export type PullRequestGroupKey = "reviewRequested" | "authored" | "others";
+export type PullRequestGroupKey = "reviewRequested" | "authored" | "team" | "others";
 
 export interface PullRequestGroup<Entry extends PullRequestListEntry = PullRequestListEntry> {
   readonly key: PullRequestGroupKey;
@@ -67,6 +67,7 @@ const pullRequestViewerKey = (entry: ScopedEntry): string =>
 export const GROUP_LABELS: Record<PullRequestGroupKey, string> = {
   reviewRequested: msg("Review requested"),
   authored: msg("Authored"),
+  team: msg("Team"),
   others: msg("Others"),
 };
 
@@ -362,6 +363,7 @@ export function groupPullRequestsByInvolvement<Entry extends ScopedEntry>(
   const buckets: Record<PullRequestGroupKey, Entry[]> = {
     reviewRequested: [],
     authored: [],
+    team: [],
     others: [],
   };
   for (const entry of entries) {
@@ -790,7 +792,11 @@ export function sortPullRequestGroups<Entry extends PullRequestListEntry>(
   if (sort === "blocked") {
     if (searchText.trim().length > 0) return groups;
     const role = (key: PullRequestGroupKey) =>
-      key === "others" ? involvement : key === "authored" ? "authored" : "reviewing";
+      key === "others" || key === "team"
+        ? involvement
+        : key === "authored"
+          ? "authored"
+          : "reviewing";
     return groups.map((group) => {
       const groupRole = role(group.key);
       if (groupRole === "all") return group;

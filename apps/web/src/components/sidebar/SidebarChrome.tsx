@@ -53,7 +53,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   return (
     <div
       className={cn(
-        "n5-list-head relative flex h-[var(--workspace-topbar-height)] shrink-0 flex-row items-center gap-2 px-(--sidebar-content-inset)",
+        "relative flex h-[var(--workspace-topbar-height)] shrink-0 flex-row items-center gap-2 px-(--sidebar-content-inset)",
         isElectron && "drag-region",
       )}
     >

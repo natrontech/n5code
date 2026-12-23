@@ -1516,9 +1516,10 @@ export const layer = Layer.effect(
           }
         }
         // Run now and webhook deliveries are explicit requests, so only timed runs check first.
-        // Natron: NATRON_SCHEDULE_GATE is the box's own check, such as its plan limit, before each task's.
+        // Natron: NATRON_SCHEDULE_GATE is the box's own check, such as its plan limit. It may cost a
+        // model call, so a task's own check goes first.
         const boxGate = (yield* HostProcess.Environment).NATRON_SCHEDULE_GATE?.trim() || undefined;
-        const gates = trigger === "scheduled" ? [boxGate, active.gateScript] : [];
+        const gates = trigger === "scheduled" ? [active.gateScript, boxGate] : [];
         for (const script of gates) {
           if (script === undefined) continue;
           const gate = yield* checkGate(active, script);

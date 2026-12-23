@@ -144,6 +144,7 @@ import { cn } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { useBoxName, useWorkOwners } from "~/state/n5";
+import { useOthersFold } from "../team/OthersFold";
 import { groupByWorkOwner } from "../team/workOwners";
 import { pullRequestLinkPanelTarget } from "~/lib/openPullRequestLink";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
@@ -848,6 +849,8 @@ export function PullRequestsPage() {
   // Natron: the host sorts by the box's shared account; this sorts by who asked for the work.
   const owners = useWorkOwners();
   const groups = groupByWorkOwner(accountGroups, search.involvement, owners, useBoxName());
+  const pageFold = useOthersFold("pull-requests");
+  const othersFold = partitionsWanted && !menuFiltered ? pageFold : null;
 
   const visibleStatsKeys = useRef({ key: filterKey, values: new Set<string>() });
   const [statsByRow, setStatsByRow] = useState<PullRequestDiffStats>(() => new Map());
@@ -1412,6 +1415,8 @@ export function PullRequestsPage() {
       ) : (
         <PullRequestListGroups
           groups={displayGroups}
+          othersFold={othersFold}
+          moreOthers={listData?.truncated === true}
           owners={owners}
           environmentLabels={capableEnvironments.length > 1 ? environmentLabels : null}
           query={typedParsed.text}
@@ -1447,7 +1452,8 @@ export function PullRequestsPage() {
           </div>
         </div>
       ) : null}
-      {listData?.truncated && entries.length > 0 ? (
+      {/* The person's own load whole; more pages only hold more of the others. */}
+      {listData?.truncated && entries.length > 0 && othersFold?.open !== false ? (
         <div className="flex justify-center py-3 text-xs text-muted-foreground">
           {loadingMore ? (
             <span className="flex items-center gap-2">

@@ -120,9 +120,10 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
-import { useBoxName, useWorkOwners } from "~/state/n5";
+import { useBoxName, useOwnLogins, useWorkOwners } from "~/state/n5";
 import { CodeHostSignInButton, codeHostToSignIn } from "../connectors/CodeHostSignIn";
-import { issueOwner } from "../team/workOwners";
+import { OthersToggle, useOthersFold } from "../team/OthersFold";
+import { concernsLogins, issueOwner } from "../team/workOwners";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { environmentSummaries } from "~/state/presentation";
 import { useDebouncedValue } from "~/state/queries";
@@ -381,6 +382,15 @@ export function IssuesPage() {
         )
       : held;
   const groups = groupIssues(shown, debouncedQuery, projects, search.order ?? "updated");
+  // Natron: until this person's logins are known, nothing can be called someone else's.
+  const ownLogins = useOwnLogins();
+  const othersFold = useOthersFold("issues");
+  const foldsOthers =
+    search.who === "all" &&
+    ownLogins.size > 0 &&
+    !debouncedQuery &&
+    !search.assignee &&
+    !search.label?.length;
   const filterScopes = issueFilterScopes(
     shown,
     projects.filter((project) => !hiddenProjects.has(pullRequestProjectKey(project))),
@@ -699,6 +709,28 @@ export function IssuesPage() {
         const presentation = issueTrackerPresentation(group.tracker.tracker);
         const signIn = signInFor(group.tracker);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
+        const isOthers = (row: (typeof group.rows)[number]) =>
+          foldsOthers && issueOwner(workOwners, row) === null && !concernsLogins(row, ownLogins);
+        const others = group.rows.filter(isOthers);
+        const own = group.rows.filter((row) => !isOthers(row));
+        const renderRows = (rows: typeof group.rows) =>
+          rows.map((row, index) => (
+            <Fragment key={`${row.environmentId}:${issueEntryKey(row)}`}>
+              {index > 0 ? <Separator /> : null}
+              <IssueRow
+                entry={row}
+                owner={issueOwner(workOwners, row)}
+                selected={row === panelListEntry}
+                showScope={showScope}
+                showTracker={showTracker}
+                {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
+                  ? { environmentLabel: environmentLabels.get(row.environmentId) }
+                  : {})}
+                onSelect={selectEntry}
+                onIntent={prefetchEntry}
+              />
+            </Fragment>
+          ));
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
             <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-muted-foreground">
@@ -754,26 +786,18 @@ export function IssuesPage() {
                 )}
               </p>
             ) : null}
-            {group.rows.map((row, index) => {
-              return (
-                <Fragment key={`${row.environmentId}:${issueEntryKey(row)}`}>
-                  {index > 0 ? <Separator /> : null}
-                  <IssueRow
-                    entry={row}
-                    owner={issueOwner(workOwners, row)}
-                    selected={row === panelListEntry}
-                    showScope={showScope}
-                    showTracker={showTracker}
-                    {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
-                      ? { environmentLabel: environmentLabels.get(row.environmentId) }
-                      : {})}
-                    onSelect={selectEntry}
-                    onIntent={prefetchEntry}
-                  />
-                </Fragment>
-              );
-            })}
-            {group.more.map((environmentId) => {
+            {others.length > 0 && own.length === 0 ? (
+              <p className="px-3 text-sm text-muted-foreground">
+                <T>None of these is yours, and no agent works on one.</T>
+              </p>
+            ) : null}
+            {renderRows(own)}
+            {others.length > 0 ? (
+              <OthersToggle fold={othersFold} count={others.length} more={group.more.length > 0} />
+            ) : null}
+            {othersFold.open ? renderRows(others) : null}
+            {/* ponytail: rows come in pages, so an own issue further back shows after "Load more". */}
+            {(others.length > 0 && !othersFold.open ? [] : group.more).map((environmentId) => {
               const page = held.get(environmentId);
               const moreFailure = page ? issueMoreFailureForHost(page, group.tracker.host) : null;
               return (

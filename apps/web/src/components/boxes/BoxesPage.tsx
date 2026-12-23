@@ -184,10 +184,8 @@ function BoxCard(props: {
         />
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
           <span className="truncate text-sm font-medium">{environment.label}</span>
-          {/* The green dot says it already where the name needs the room. */}
-          <span
-            className={cn("truncate text-xs text-muted-foreground", connected && "max-sm:sr-only")}
-          >
+          {/* The green dot says it already, and the name needs the room. */}
+          <span className={cn("truncate text-xs text-muted-foreground", connected && "sr-only")}>
             {connectionStatusTitle(environment.connection, m)}
           </span>
         </span>
