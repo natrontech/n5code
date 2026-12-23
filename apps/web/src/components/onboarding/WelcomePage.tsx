@@ -131,7 +131,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { cn } from "../../lib/utils";
 import { formatRelativeTime } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { WelcomeBoxSection } from "./WelcomeBoxSection";
+import { useReadyBox, WelcomeBoxSection } from "./WelcomeBoxSection";
 
 const AGENT_ONBOARDING_THREAD_ID = ThreadId.make("onboarding-agent-setup");
 const SCAN_LIMIT_MESSAGE = msg(
@@ -164,6 +164,8 @@ export function WelcomePage({
     gt`this computer`;
   const { readyCount } = useWelcomeAgents(environmentId);
   const agentReady = readyCount > 0;
+  // Natron: a box with an agent is enough, so a laptop needs none of its own.
+  const canStart = useReadyBox() !== null || agentReady;
   // Projects and the phone wait for an agent, unless Settings opened the page to import projects.
   const projectsOpen = agentReady || reviewProjects;
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
@@ -370,12 +372,12 @@ export function WelcomePage({
                     <T context="verb, leaves without importing">Back</T>
                   </InlineButton>
                 )}
-                {agentReady ? null : (
+                {canStart ? null : (
                   <InlineButton tone="muted" disabled={isImporting} onClick={start}>
                     <T>Start without an agent</T>
                   </InlineButton>
                 )}
-                <Button disabled={!agentReady || isImporting} onClick={start}>
+                <Button disabled={!canStart || isImporting} onClick={start}>
                   {isImporting
                     ? selected.length > 0
                       ? gt`Importing…`
@@ -415,6 +417,8 @@ function WelcomeHeadline({
   readonly action: ReactNode;
 }) {
   const gt = useGT();
+  const readyBox = useReadyBox();
+  const onlyBox = readyCount === 0 && readyBox !== null;
   const [bright, muted] =
     readyCount > 0
       ? [
@@ -436,7 +440,10 @@ function WelcomeHeadline({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-        {bright} <span className="text-muted-foreground">{muted}</span>
+        {onlyBox ? gt`You're set.` : bright}{" "}
+        <span className="text-muted-foreground">
+          {onlyBox ? gt`Agents run on ${{ box: readyBox }}.` : muted}
+        </span>
       </h1>
       {action}
     </div>

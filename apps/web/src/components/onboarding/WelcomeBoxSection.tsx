@@ -1,12 +1,42 @@
+import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
+import { LaptopIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+import { welcomeAgentState } from "~/onboarding/welcomePage.logic";
+import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomList";
 import { useEnvironments } from "~/state/environments";
 import { useOwnLabel } from "~/state/n5";
+import { environmentProvidersIgnoringCheckedAtAtom, serverEnvironment } from "~/state/server";
+
+const agentReadyAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) => {
+    const settings = get(serverEnvironment.configValueAtom(environmentId))?.settings;
+    return (get(environmentProvidersIgnoringCheckedAtAtom(environmentId)) ?? []).some(
+      (provider) => welcomeAgentState(provider, settings) === "ready",
+    );
+  }).pipe(Atom.withLabel(`web-welcome-agent-ready:${environmentId}`)),
+);
+const agentReadyListAtom = environmentAtomList("web-welcome-agent-ready-list", agentReadyAtom);
+
+/** Natron: a connected box whose agents can start right away, by its name. */
+export function useReadyBox(): string | null {
+  const { environments } = useEnvironments();
+  const boxes = environments.filter(
+    ({ entry, connection }) =>
+      entry.target._tag !== "PrimaryConnectionTarget" && connection.phase === "connected",
+  );
+  const ready = useAtomValue(
+    agentReadyListAtom(environmentIdsKey(boxes.map((box) => box.environmentId))),
+  );
+  return boxes.find((_box, index) => ready[index])?.label ?? null;
+}
 
 /**
  * Natron: the first step on a laptop is a box. Over SSH the box names this client after the
@@ -51,6 +81,19 @@ export function WelcomeBoxSection() {
         {ownLabel === null ? null : (
           <p className="text-sm text-muted-foreground">{gt`You appear as ${{ label: ownLabel }}`}</p>
         )}
+        {/* Who sees what, said once, before the first thread. */}
+        <ul className="flex flex-col gap-1.5 py-1 text-sm text-muted-foreground [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
+          <li className="flex gap-2">
+            <UsersIcon aria-hidden />
+            {gt`On a box, everyone sees every thread and can reply. Agents keep working when you close your laptop.`}
+          </li>
+          {isElectron ? (
+            <li className="flex gap-2">
+              <LaptopIcon aria-hidden />
+              {gt`On this computer, only you see your threads. Keep customer data here.`}
+            </li>
+          ) : null}
+        </ul>
         <div>
           <AddEnvironmentDialog
             open={open}
