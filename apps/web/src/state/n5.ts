@@ -341,6 +341,26 @@ export function threadSchedule(
   );
 }
 
+/** Who made the schedule a thread runs for; empty when nobody with a name is recorded. */
+export function useScheduleMaker(): (thread: EnvironmentThreadShell) => string {
+  const lists = useScheduledTaskLists();
+  const starterName = useStarterName();
+  const makers = new Map<string, string>();
+  for (const { environmentId, tasks } of lists) {
+    for (const { id, threadId, createdByClient = null } of tasks ?? []) {
+      // A schedule that another schedule's agent made has no person behind it.
+      if (scheduledTaskIdOfOrigin(createdByClient) !== null) continue;
+      const name = starterName({ environmentId, createdByClient });
+      makers.set(threadKey(environmentId, id), name);
+      if (threadId !== null) makers.set(threadKey(environmentId, threadId), name);
+    }
+  }
+  return ({ environmentId, id, createdByClient }) =>
+    makers.get(threadKey(environmentId, id)) ??
+    makers.get(threadKey(environmentId, scheduledTaskIdOfOrigin(createdByClient) ?? "")) ??
+    "";
+}
+
 /** Whose pull requests and issues are whose, from the threads behind them. */
 export function useWorkOwners(): WorkOwners {
   const threads = useQuietThreadShells();

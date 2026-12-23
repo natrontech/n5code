@@ -197,6 +197,7 @@ import {
   toShellApplicationEvent,
   type ShellApplicationEvent,
 } from "./orchestration-v2/ShellStream.ts";
+import { readLastReplies } from "./orchestration-v2/lastReplies.ts";
 import { shellReplayFromChanges } from "./orchestration-v2/ShellChangeLog.ts";
 import {
   ORCHESTRATION_V2_PROJECTION_SCHEMA_VERSION,
@@ -3763,7 +3764,10 @@ const layerWsRpc = (
               ),
             ),
           [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
-            threadManagement.getThreadTitles(input.threadIds).pipe(
+            (input.lastRepliesAt === undefined
+              ? threadManagement.getThreadTitles(input.threadIds)
+              : readLastReplies(sql, input.threadIds)
+            ).pipe(
               Effect.mapError(
                 (cause) =>
                   new OrchestrationV2GetShellSnapshotError({

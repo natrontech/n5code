@@ -12,6 +12,7 @@ import { runStatusPresentation } from "~/components/runs/runStatus";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { PeopleFilter } from "~/components/team/PeopleFilter";
+import { LastReply } from "~/components/team/LastReply";
 import { PersonMark } from "~/components/team/PersonMark";
 import { ThreadWork } from "~/components/team/ThreadWork";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
@@ -47,7 +48,9 @@ import {
   threadSchedule,
   useOwnerThreads,
   useStarterName,
+  useOwnPerson,
   useScheduleByThread,
+  useScheduleMaker,
   WORKING,
 } from "~/state/n5";
 
@@ -69,7 +72,7 @@ interface Run {
   readonly atMs: number;
   /** The scheduled task's title when a task started the thread or keeps sending to it. */
   readonly schedule: string | null;
-  /** Who started it; empty when only a device without a name is recorded. */
+  /** Who started it or made its schedule; empty when nobody with a name is recorded. */
   readonly starter: string;
   readonly project: string | null;
   readonly environment: string | null;
@@ -85,6 +88,8 @@ export function RunsPage() {
   const scheduleByThread = useScheduleByThread();
   const isOwnerThread = useOwnerThreads(filter);
   const starterName = useStarterName();
+  const scheduleMaker = useScheduleMaker();
+  const ownPerson = useOwnPerson();
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -103,20 +108,24 @@ export function RunsPage() {
         return [];
       }
       const at = resolveThreadActivityTimestamp(thread);
+      const schedule = threadSchedule(thread, scheduleByThread);
       return [
         {
           thread,
           at,
           atMs: at === null ? 0 : Date.parse(at),
-          schedule: threadSchedule(thread, scheduleByThread),
-          starter: starterName(thread),
+          schedule,
+          starter: schedule === null ? starterName(thread) : scheduleMaker(thread),
           project: projectTitles.get(threadKey(thread.environmentId, thread.projectId)) ?? null,
           environment: environmentLabels.get(thread.environmentId) ?? null,
         },
       ];
     })
     .sort((left, right) => right.atMs - left.atMs);
-  const chosen = runs.filter((run) => isOwnerThread(run.thread));
+  const person = filter === "mine" ? ownPerson : ownerPerson(filter);
+  const chosen = runs.filter(
+    (run) => isOwnerThread(run.thread) || (run.starter !== "" && run.starter === person),
+  );
   const visible =
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
@@ -361,8 +370,9 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
           {thread.title}
         </Link>
         <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-          <span className="truncate">{project}</span>
+          <span className="max-w-1/2 shrink-0 truncate">{project}</span>
           <ThreadWork thread={thread} />
+          <LastReply thread={thread} />
         </span>
       </TableCell>
       <TableCell>
@@ -400,8 +410,9 @@ function startedBy(gt: Gt, { thread, schedule, starter }: Run) {
           <CalendarClockIcon />
         </IconMark>
       ),
-      text: gt`Schedule: ${{ name: schedule }}`,
-      muted: false,
+      // Its runs carry the schedule's name already, unless it writes to a thread of its own.
+      text: starter || (schedule === thread.title ? gt`Schedule` : schedule),
+      muted: starter === "",
     };
   }
   const client = thread.createdByClient;

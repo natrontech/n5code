@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { runStatusPresentation } from "~/components/runs/runStatus";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
+import { LastReply } from "~/components/team/LastReply";
 import { ThreadWork } from "~/components/team/ThreadWork";
 import { cn } from "~/lib/utils";
 
@@ -38,11 +39,12 @@ export function ThreadLine(props: {
         <span className="truncate text-sm">{thread.title}</span>
         <span
           className={cn(
-            "truncate text-xs text-muted-foreground",
+            "flex min-w-0 gap-2 text-xs text-muted-foreground",
             mark === undefined && "max-sm:hidden",
           )}
         >
-          {props.place}
+          <span className="max-w-full shrink-0 truncate">{props.place}</span>
+          {mark === undefined ? null : <LastReply thread={thread} />}
         </span>
       </span>
       <ThreadWork thread={thread} />
