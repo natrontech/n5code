@@ -57,9 +57,10 @@ const makeRealAuthLayer = () => {
 const issueMediaTicket = (
   auth: EnvironmentAuth.EnvironmentAuth["Service"],
   scopes: ReadonlyArray<AuthEnvironmentScope>,
+  label?: string,
 ) =>
   Effect.gen(function* () {
-    const session = yield* auth.issueSession({ scopes });
+    const session = yield* auth.issueSession({ scopes, ...(label ? { label } : {}) });
     const { ticket } = yield* auth.issueWebSocketTicket(session, { use: "media" });
     return { sessionId: session.sessionId, ticket: Redacted.value(ticket) };
   });
@@ -592,7 +593,7 @@ it.effect("pauses, resumes and resizes frame streaming over the wire for read-on
     );
     const server = Context.get(services, HttpServer.HttpServer);
     const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
-    const { ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope]);
+    const { ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope], "Person B");
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
     const receivedFrames: number[] = [];
     const receivedControl: string[] = [];
@@ -636,6 +637,7 @@ it.effect("pauses, resumes and resizes frame streaming over the wire for read-on
         quality: 70,
         canOperate: false,
         paused: true,
+        name: "Person B",
       },
     ]);
 

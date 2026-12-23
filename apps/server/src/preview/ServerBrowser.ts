@@ -349,6 +349,8 @@ export type ServerBrowserViewerOutput =
       readonly _tag: "control";
       readonly canOperate: boolean;
       readonly controller: "agent" | "you" | "another-viewer" | "unclaimed";
+      /** The other viewer, when it is a person with a name. */
+      readonly controllerName?: string;
       readonly generation: number;
       readonly dialog: {
         readonly dialogId: string;
@@ -421,6 +423,8 @@ export class ServerBrowser extends Context.Service<
       readonly quality: number;
       readonly canOperate: boolean;
       readonly paused?: boolean;
+      /** Who is watching, for the others to see when they take control. */
+      readonly name?: string;
     }) => Effect.Effect<
       ServerBrowserViewer,
       ServerBrowserTabNotFoundError | ServerBrowserLaunchError,
@@ -451,6 +455,7 @@ export class ServerBrowser extends Context.Service<
 
 interface ViewerState {
   readonly id: string;
+  readonly name: string | undefined;
   readonly canOperate: boolean;
   readonly pressedKeys: Map<string, { key: string; code: string }>;
   readonly pressedButtons: Map<"left" | "middle" | "right", { x: number; y: number }>;
@@ -922,6 +927,7 @@ const make = Effect.gen(function* () {
 
   const broadcastControl = (tab: ServerTab) => {
     updateFileChooserInterception(tab);
+    const controllerName = [...tab.viewers].find(({ id }) => id === tab.control.controller)?.name;
     for (const viewer of tab.viewers)
       viewer.push({
         _tag: "control",
@@ -934,6 +940,9 @@ const make = Effect.gen(function* () {
               : tab.control.agentId !== null
                 ? "agent"
                 : "unclaimed",
+        ...(controllerName === undefined || tab.control.controller === viewer.id
+          ? {}
+          : { controllerName }),
         generation: tab.control.generation,
         dialog: viewerDialogStatus(tab),
       });
@@ -3943,6 +3952,7 @@ const make = Effect.gen(function* () {
     };
     const viewer: ViewerState = {
       id: NodeCrypto.randomUUID(),
+      name: input.name,
       canOperate: input.canOperate,
       pressedKeys: new Map(),
       pressedButtons: new Map(),
