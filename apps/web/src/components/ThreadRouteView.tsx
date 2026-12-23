@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
-import { ArchivedThreadNotice } from "./team/ArchivedThreadNotice";
+import { ClosedThread } from "./team/ClosedThread";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
@@ -187,12 +187,13 @@ export function ThreadRouteView({
     if (renderState === "missing") {
       const { clearPendingFileDropsForThread } = useSidebarPendingFileDropStore.getState();
       clearPendingFileDropsForThread(target.threadRef);
+      // Otherwise the route says that the thread is gone. While hiding, it must not say so.
       // A navigation under way, such as archive opening the project's draft, is not replaced.
-      if (!background && !navigating) {
+      if (offShellBlocked && !background && !navigating) {
         void navigate({ to: "/", replace: true });
       }
     }
-  }, [background, bootstrapComplete, navigate, navigating, renderState, target]);
+  }, [background, bootstrapComplete, navigate, navigating, offShellBlocked, renderState, target]);
 
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;
@@ -268,8 +269,14 @@ export function ThreadRouteView({
         routeKind="server"
       />
     );
-  } else if (!background && unlistedThread !== null && unlistedThread.archivedAt !== null) {
-    view = <ArchivedThreadNotice threadRef={target.threadRef} thread={unlistedThread} />;
+  } else if (renderState === "missing") {
+    const archived =
+      unlistedThreadDetail.status !== "deleted" &&
+      unlistedThread !== null &&
+      unlistedThread.deletedAt === null;
+    view = (
+      <ClosedThread threadRef={target.threadRef} archived={archived ? unlistedThread : null} />
+    );
   }
 
   return (

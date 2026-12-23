@@ -1,1 +1,2 @@
 - **Archiving a colleague's thread no longer happens behind their back.** N5 asks first and names whose thread it is. Whoever has it open reads who archived it and can bring it back with one click, and the archive names both people.
+- **A thread that is gone says so.** Following a link to an archived or deleted thread, or having one open when it goes, used to end on a new empty thread. Now the page says what happened, and an archived thread comes back with one click.
