@@ -82,8 +82,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Our own Mac while the variable names its label, or else GitHub's.
           - label: macOS arm64
-            runner: macos-26
+            runner: ${{ vars.N5_MAC_RUNNER || 'macos-26' }}
             platform: mac
             target: dmg
             arch: arm64
@@ -178,14 +179,15 @@ jobs:
             release-assets/*.{dmg,zip,AppImage,deb,exe,blockmap,tar.gz} release-assets/latest*.yml \
             release-assets/SHA256SUMS
 
-  # A Mac comes within seconds or not at all: on 2026-12-22 and 23 three of 36 tries got
-  # one, each at once, and the others waited 15 to 30 minutes for nothing. So this gives
-  # up after 3 minutes and asks for the next try, which takes over once this run is gone.
+  # One of GitHub's Macs comes within seconds or not at all: on 2026-12-22 and 23 three of
+  # 36 tries got one, each at once, and the others waited 15 to 30 minutes for nothing. So
+  # this gives up after 3 minutes and asks for the next try, which takes over once this run
+  # is gone. Our own Mac needs none of that: a job waits for it.
   mac_watch:
     name: Watch for the Mac
     needs: [build_bundle]
     # GitHub reruns a run at most 50 times.
-    if: ${{ github.run_attempt < 48 }}
+    if: ${{ !vars.N5_MAC_RUNNER && github.run_attempt < 48 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
