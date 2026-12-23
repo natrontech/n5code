@@ -56,6 +56,7 @@ const make = Effect.gen(function* () {
   const read = call(["list"]).pipe(
     Effect.flatMap((json) =>
       decodeSnapshot(json).pipe(
+        Effect.tapError((cause) => Effect.logWarning("Upkeep list is not readable", { cause })),
         Effect.mapError(
           () => new UpkeepError({ reason: "Could not read this machine's upkeep jobs." }),
         ),
@@ -63,14 +64,16 @@ const make = Effect.gen(function* () {
     ),
   );
 
-  return Upkeep.of({
-    read,
-    log: ({ job }) => call(["log", job]).pipe(Effect.map((text) => ({ text }))),
-    act: (action, by) =>
-      call(action.type === "run" ? ["run", action.job] : [action.type], by).pipe(
-        Effect.andThen(read),
-      ),
+  const log = Effect.fn("Upkeep.log")(function* ({ job }: UpkeepLogInput) {
+    return { text: yield* call(["log", job]) };
   });
+
+  const act = Effect.fn("Upkeep.act")(function* (action: UpkeepAction, by: string | undefined) {
+    yield* call(action.type === "run" ? ["run", action.job] : [action.type], by);
+    return yield* read;
+  });
+
+  return Upkeep.of({ read, log, act });
 });
 
 export const layer = Layer.effect(Upkeep, make);
