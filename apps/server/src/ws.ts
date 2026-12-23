@@ -3763,17 +3763,16 @@ const layerWsRpc = (
                   }),
               ),
             ),
-          [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
-            Effect.mapError(
-              input.lastRepliesAt === undefined
-                ? threadManagement.getThreadTitles(input.threadIds)
-                : readLastReplies(sql, input.threadIds),
-              (cause) =>
-                new OrchestrationV2GetShellSnapshotError({
-                  message: "Failed to load thread titles",
-                  cause,
-                }),
-            ),
+          [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) => {
+            const failed = (cause: unknown) =>
+              new OrchestrationV2GetShellSnapshotError({
+                message: "Failed to load thread titles",
+                cause,
+              });
+            return input.lastRepliesAt === undefined
+              ? threadManagement.getThreadTitles(input.threadIds).pipe(Effect.mapError(failed))
+              : readLastReplies(sql, input.threadIds).pipe(Effect.mapError(failed));
+          },
           [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: (input) =>
             loadOlderSettledThreadsPage({
               sql,
