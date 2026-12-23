@@ -1,0 +1,1 @@
+- **The chat stays readable next to the side panel.** On a small window the panel opens over the chat instead of squeezing it, and a narrow chat uses its full width.
