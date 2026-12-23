@@ -1,5 +1,5 @@
 import { SourceControlProviderKind } from "@t3tools/contracts";
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -171,6 +171,19 @@ describe("CliSignIn", () => {
       yield* approve;
       expect(yield* Fiber.join(waiting)).toEqual({ account: "natron-bot" });
     }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps the login in a file where the box asks for it", () =>
+    Effect.gen(function* () {
+      const laptop = yield* signIn("", 0);
+      yield* laptop.service.start(github);
+      expect(laptop.runs[0]).not.toContain("--insecure-storage");
+
+      vi.stubEnv("NATRON_SIGN_IN_TO_FILE", "1");
+      const box = yield* signIn("", 0);
+      yield* box.service.start(github);
+      expect(box.runs[0]?.slice(-3)).toEqual(["--hostname", "github.com", "--insecure-storage"]);
+    }).pipe(Effect.scoped, Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs()))),
   );
 
   it.effect("says why it failed, and ends when cancelled", () =>
