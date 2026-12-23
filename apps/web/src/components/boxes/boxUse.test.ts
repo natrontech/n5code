@@ -1,11 +1,12 @@
 import { personBehind, scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 
 import { makeThreadFixture } from "../../test-fixtures";
 import { usageThisWeek } from "./boxUse";
 
 it("counts a schedule's runs for whoever made it, and the rest as schedules", () => {
-  const at = new Date().toISOString();
+  vi.setSystemTime("2026-06-20T12:00:00.000Z");
+  const at = "2026-06-19T12:00:00.000Z";
   const thread = (createdByClient: { readonly sessionId: string; readonly label: string }) => ({
     ...makeThreadFixture(),
     createdAt: at,
