@@ -139,6 +139,16 @@ export function personsTurn({ source, snapshot }: ThreadPullRequestLink): Person
 
 const updatedAt = ({ link }: InboxPullRequest) => link.snapshot?.updatedAt ?? link.linkedAt;
 
+const samePullRequests = (
+  left: readonly InboxPullRequest[],
+  right: readonly InboxPullRequest[],
+): boolean =>
+  left.length === right.length &&
+  left.every(({ thread, link }, index) => {
+    const other = right[index];
+    return thread.id === other?.thread.id && link === other.link;
+  });
+
 /** Newest first, each once, for the same people as a question in its thread. */
 const inboxPullRequestsAtom = Atom.make((get): readonly InboxPullRequest[] => {
   const byKey = new Map<string, InboxPullRequest>();
@@ -152,17 +162,7 @@ const inboxPullRequestsAtom = Atom.make((get): readonly InboxPullRequest[] => {
     }
   }
   return [...byKey.values()].sort((left, right) => updatedAt(right).localeCompare(updatedAt(left)));
-}).pipe(
-  Atom.withEquality(
-    (left, right) =>
-      left.length === right.length &&
-      left.every(({ thread, link }, index) => {
-        const other = right[index];
-        return thread.id === other?.thread.id && link === other.link;
-      }),
-  ),
-  Atom.withLabel("web-n5-inbox-pull-requests"),
-);
+}).pipe(Atom.withEquality(samePullRequests), Atom.withLabel("web-n5-inbox-pull-requests"));
 
 const fullLimits = (provider: ServerProvider) =>
   (provider.usageLimits?.windows ?? []).filter(
