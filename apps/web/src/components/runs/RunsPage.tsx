@@ -393,7 +393,9 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
     <TableRow className="relative">
       <TableCell>
         {status ? (
-          <span className={cn("text-xs font-medium", status.className)}>{status.label}</span>
+          <span className={cn("block text-xs font-medium whitespace-normal", status.className)}>
+            {status.label}
+          </span>
         ) : null}
       </TableCell>
       <TableCell>

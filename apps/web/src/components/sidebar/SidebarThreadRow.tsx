@@ -113,6 +113,7 @@ import {
 } from "../Icons";
 import {
   hasUnseenCompletion,
+  limitResumesAt,
   resolveThreadListRowStatus,
   shouldRecedeThreadListRow,
   type ThreadListStatus,
@@ -176,6 +177,7 @@ import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { resumeTime } from "./resumeTime";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -757,6 +759,8 @@ export function resolveThreadStatusPresentation(
     readonly goal: boolean;
     readonly woke: boolean;
     readonly unread: boolean;
+    /** Natron: when it continues by itself after the plan's limit. */
+    readonly resumesAt?: string | null;
   },
 ) {
   return input.status === "preparing" || input.status === "working"
@@ -772,7 +776,9 @@ export function resolveThreadStatusPresentation(
       }
     : input.status === "waiting"
       ? {
-          label: gt({ context: "thread status" })`Waiting`,
+          label: input.resumesAt
+            ? gt`Resumes ${{ time: resumeTime(input.resumesAt) }}`
+            : gt({ context: "thread status" })`Waiting`,
           icon: "waiting" as const,
           className: "text-muted-foreground",
         }
@@ -862,6 +868,7 @@ export function resolveSidebarThreadStatus(
           goal: thread.goal?.status === "active",
           woke: isWoke,
           unread: isUnread,
+          resumesAt: limitResumesAt(thread),
         });
   return { status, topStatus, isWoke, isUnread };
 }
@@ -869,13 +876,13 @@ export function resolveSidebarThreadStatus(
 export function ThreadTopStatusLabel(props: {
   topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
   status: ThreadListStatus;
-  thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
+  thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime" | "limitRecovery">;
 }) {
   const { topStatus, status, thread } = props;
   const durationStart =
     status === "preparing" || status === "working"
       ? resolveWorkingStartedAt(thread)
-      : status === "waiting"
+      : status === "waiting" && limitResumesAt(thread) === null
         ? (thread.latestRun?.completedAt ?? null)
         : null;
   return (

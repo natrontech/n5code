@@ -1,5 +1,8 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import {
+  limitResumesAt,
+  resolveThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import type { useGT } from "gt-react";
 
 import { resolveThreadStatusPresentation } from "~/components/sidebar/SidebarThreadRow";
@@ -21,6 +24,7 @@ export function runStatusPresentation(gt: Gt, thread: EnvironmentThreadShell) {
       goal: thread.goal?.status === "active",
       woke: false,
       unread: latest === "completed",
+      resumesAt: limitResumesAt(thread),
     }) ??
     (latest === "interrupted" || latest === "cancelled"
       ? { label: gt`Stopped`, className: "text-muted-foreground" }

@@ -29,6 +29,7 @@ export type ThreadListStatusInput = Pick<
 > & {
   readonly pendingBackgroundTasks?: EnvironmentThreadShell["pendingBackgroundTasks"] | undefined;
   readonly source?: Pick<EnvironmentThreadShell["source"], "pendingRuntimeRequest"> | undefined;
+  readonly limitRecovery?: EnvironmentThreadShell["limitRecovery"] | undefined;
 };
 
 export type ThreadUnseenCompletionInput = Pick<EnvironmentThreadShell, "latestRun"> & {
@@ -82,6 +83,19 @@ export function resolveThreadRequest(thread: ThreadListStatusInput) {
   return null;
 }
 
+/** Natron: when a thread that ran into the plan's limit continues by itself, or null. */
+export function limitResumesAt(
+  thread: Pick<ThreadListStatusInput, "runtime" | "limitRecovery">,
+): string | null {
+  const { runtime, limitRecovery } = thread;
+  return runtime?.status === "failed" &&
+    runtime.lastErrorClass === "usage_limit" &&
+    limitRecovery?.autoResume === true &&
+    limitRecovery.resetAt === runtime.usageLimitResetAt
+    ? limitRecovery.resetAt
+    : null;
+}
+
 export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadListStatus {
   const request = resolveThreadRequest(thread);
   if (request) return request;
@@ -103,6 +117,7 @@ export function resolveThreadListStatus(thread: ThreadListStatusInput): ThreadLi
     return "waiting";
   }
   if (thread.remoteWorking) return "working";
+  if (limitResumesAt(thread) !== null) return "waiting";
   if (thread.runtime?.status === "failed") {
     return thread.runtime.lastErrorClass === "usage_limit" ? "limited" : "failed";
   }
