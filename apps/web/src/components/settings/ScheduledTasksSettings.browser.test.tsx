@@ -289,6 +289,7 @@ describe("ScheduledTasksSettings", () => {
       );
       if (!editing) {
         await screen.getByRole("button", { name: "New schedule" }).click();
+        await page.getByRole("button", { name: "More options" }).click();
         await page.getByRole("combobox", { name: "Workspace" }).click();
         await page.getByRole("option", { name: "Use the project checkout" }).click();
       }

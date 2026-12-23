@@ -1,13 +1,18 @@
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models";
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
-import { BotIcon, CalendarClockIcon, HistoryIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { T, useGT, useLocale, useMessages } from "gt-react";
+import { BotIcon, CalendarClockIcon, FolderIcon, HistoryIcon, SearchIcon } from "lucide-react";
+import { Fragment, type ReactNode, useState } from "react";
 
 import { PageEmptyState } from "~/components/PageEmptyState";
+import { ProjectFavicon } from "~/components/ProjectFavicon";
+import { daysAgo, groupByDay } from "~/components/runs/historyDays";
 import { runStatusPresentation } from "~/components/runs/runStatus";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
@@ -20,6 +25,14 @@ import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { Skeleton } from "~/components/ui/skeleton";
 import {
@@ -54,6 +67,12 @@ import {
 } from "~/state/n5";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
 
+export interface RunsSearch {
+  /** A project's id. The same project on two boxes has two. */
+  readonly project?: string | undefined;
+  readonly q?: string | undefined;
+}
+
 type RunsStatus = "working" | "needsPerson" | "failed";
 
 function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
@@ -75,13 +94,18 @@ interface Run {
   readonly schedule: string | null;
   /** Who started it or made its schedule; empty when nobody with a name is recorded. */
   readonly starter: string;
-  readonly project: string | null;
+  readonly project: EnvironmentProject | null;
+  readonly projectTitle: string;
   readonly environment: string | null;
 }
 
 /** Every thread an agent ran, on every environment this client knows, newest activity first. */
-export function RunsPage() {
+export function RunsPage(props: {
+  readonly search: RunsSearch;
+  readonly onSearchChange: (search: RunsSearch) => void;
+}) {
   const gt = useGT();
+  const { search, onSearchChange } = props;
   const [filter, setFilter] = useState("everyone");
   const [status, setStatus] = useState<RunsStatus | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -98,9 +122,13 @@ export function RunsPage() {
   const environmentLabels = new Map(
     environments.map((environment) => [environment.environmentId, environment.label]),
   );
-  const projectTitles = new Map(
-    projects.map((project) => [threadKey(project.environmentId, project.id), project.title]),
+  const projectByKey = new Map(
+    projects.map((project) => [threadKey(project.environmentId, project.id), project]),
   );
+  const titleOf = (project: EnvironmentProject | null | undefined) =>
+    project?.isScratch ? gt`No project` : (project?.title ?? "");
+  const chosenProject = projects.find((project) => project.id === search.project);
+  const words = (search.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
 
   const runs: Run[] = threads
     .flatMap((thread) => {
@@ -110,6 +138,7 @@ export function RunsPage() {
       }
       const at = resolveThreadActivityTimestamp(thread);
       const schedule = threadSchedule(thread, scheduleByThread);
+      const project = projectByKey.get(threadKey(thread.environmentId, thread.projectId)) ?? null;
       return [
         {
           thread,
@@ -117,34 +146,52 @@ export function RunsPage() {
           atMs: at === null ? 0 : Date.parse(at),
           schedule,
           starter: starterName(thread),
-          project: projectTitles.get(threadKey(thread.environmentId, thread.projectId)) ?? null,
+          project,
+          projectTitle: titleOf(project),
           environment: environmentLabels.get(thread.environmentId) ?? null,
         },
       ];
     })
     .sort((left, right) => right.atMs - left.atMs);
-  const chosen = runs.filter((run) => isOwnerThread(run.thread));
+  const inProject = (thread: EnvironmentThreadShell) =>
+    search.project === undefined || thread.projectId === search.project;
+  const chosen = runs.filter((run) => {
+    if (!isOwnerThread(run.thread) || !inProject(run.thread)) return false;
+    const text =
+      `${run.thread.title} ${run.projectTitle} ${run.starter} ${run.schedule ?? ""}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
   const visible =
     status === null ? chosen : chosen.filter((run) => hasRunsStatus(run.thread, status));
   const shown = visible.slice(0, limit);
   // Clients hold only the newest settled threads; older ones load in pages, as in the sidebar.
+  // One project is a question about its past, so its older ones load without asking.
+  const wanted = Math.max(olderWanted, chosenProject === undefined ? 0 : PAGE_SIZE);
   const older = useOlderSettledShelf({
-    scopes: environments.map(({ environmentId }) => ({ environmentId, projectIds: null })),
-    expanded: olderWanted > 0,
-    visibleCount: olderWanted,
+    scopes: environments
+      .filter(
+        ({ environmentId }) =>
+          chosenProject === undefined || environmentId === chosenProject.environmentId,
+      )
+      .map(({ environmentId }) => ({
+        environmentId,
+        projectIds: chosenProject === undefined ? null : [chosenProject.id],
+      })),
+    expanded: wanted > 0,
+    visibleCount: wanted,
   });
   const settled = threads.filter(
-    (thread) => thread.settledOverride === "settled" && older.isListed(thread),
+    (thread) => thread.settledOverride === "settled" && inProject(thread) && older.isListed(thread),
   );
   const olderFailed = useOlderSettledShelfGrowth(older, settled);
-  const unloaded = older.unloadedCount(threads);
+  const unloaded = older.unloadedCount(threads.filter(inProject));
   // Runs settled before the oldest one loaded are missing from today's count until then.
   const loadedSinceMs =
     unloaded === 0
       ? 0
       : Math.min(...settled.map((thread) => Date.parse(thread.settledAt ?? thread.createdAt)));
   const hidden = visible.length - shown.length;
-  const filtered = filter !== "everyone" || status !== null;
+  const filtered = filter !== "everyone" || status !== null || words.length > 0;
   const showMore = () => {
     if (older.loading) return;
     if (hidden === 0 && olderFailed) return older.retry();
@@ -152,7 +199,20 @@ export function RunsPage() {
     setLimit(limit + PAGE_SIZE);
   };
   const loading = !bootstrapped && runs.length === 0;
-  const showBox = environments.length > 1;
+  const showBox = environments.length > 1 && chosenProject === undefined;
+  const today = startOfLocalDay(useNowMinute());
+  const locale = useLocale();
+  const dayLabel = (day: number) => {
+    const ago = daysAgo(day, today);
+    if (ago <= 0) return gt`Today`;
+    if (ago === 1) return gt`Yesterday`;
+    return new Date(day).toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      ...(new Date(day).getFullYear() === new Date(today).getFullYear() ? {} : { year: "numeric" }),
+    });
+  };
 
   return (
     <SidebarInset
@@ -161,11 +221,11 @@ export function RunsPage() {
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="relative bg-background">
-          <WorkspaceBreadcrumb ariaLabel={gt`Runs breadcrumb`}>
+          <WorkspaceBreadcrumb ariaLabel={gt`History breadcrumb`}>
             <WorkspaceBreadcrumbItem current className="gap-2">
               <PageMark page="runs" />
               <h1 className="truncate">
-                <T context="page title: every agent run">Runs</T>
+                <T context="page title: every agent run">History</T>
               </h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
@@ -189,21 +249,48 @@ export function RunsPage() {
                 onStatusChange={setStatus}
               />
             )}
+            <div className="flex flex-wrap items-center gap-2">
+              <InputGroup className="min-w-52 flex-1">
+                <InputGroupAddon>
+                  <SearchIcon aria-hidden />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  aria-label={gt`Search the history`}
+                  placeholder={gt`Search by title, project or person`}
+                  value={search.q ?? ""}
+                  onChange={(event) => onSearchChange({ q: event.target.value || undefined })}
+                />
+              </InputGroup>
+              <ProjectFilter
+                projects={projects}
+                chosen={chosenProject}
+                titleOf={titleOf}
+                onChange={(project) => onSearchChange({ project })}
+              />
+            </div>
             {loading ? (
               <RunsSkeleton />
             ) : visible.length === 0 ? (
               <RunsEmpty
-                filter={status === null ? filter : "status"}
+                filter={
+                  status !== null
+                    ? "status"
+                    : words.length > 0 || search.project !== undefined
+                      ? "search"
+                      : filter
+                }
                 onShowAll={() => {
                   setFilter("everyone");
                   setStatus(null);
+                  onSearchChange({ project: undefined, q: undefined });
                 }}
               />
             ) : (
               <SettingsGroup className="@container overflow-hidden">
                 {/* The page's own width counts, not the window's: rail and threads take their share.
                     The narrowest keeps status, thread, the owner's mark and the time. */}
-                <Table className="table-fixed" aria-label={gt`Runs`}>
+                <Table className="table-fixed" aria-label={gt`History`}>
                   <colgroup>
                     <col className="w-20 @2xl:w-28" />
                     <col />
@@ -241,12 +328,23 @@ export function RunsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {shown.map((run) => (
-                      <RunRow
-                        key={threadKey(run.thread.environmentId, run.thread.id)}
-                        run={run}
-                        showBox={showBox}
-                      />
+                    {groupByDay(shown).map(({ day, runs: ofDay }) => (
+                      <Fragment key={day}>
+                        <tr className="border-b border-border/50 bg-muted/40">
+                          <TableCell colSpan={showBox ? 6 : 5}>
+                            <span className="block text-xs font-medium text-muted-foreground">
+                              {dayLabel(day)}
+                            </span>
+                          </TableCell>
+                        </tr>
+                        {ofDay.map((run) => (
+                          <RunRow
+                            key={threadKey(run.thread.environmentId, run.thread.id)}
+                            run={run}
+                            showBox={showBox}
+                          />
+                        ))}
+                      </Fragment>
                     ))}
                   </TableBody>
                 </Table>
@@ -277,6 +375,50 @@ export function RunsPage() {
         </div>
       </div>
     </SidebarInset>
+  );
+}
+
+/** Every project by name, with its picture. */
+function ProjectFilter(props: {
+  readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly chosen: EnvironmentProject | undefined;
+  readonly titleOf: (project: EnvironmentProject) => string;
+  readonly onChange: (project: string | undefined) => void;
+}) {
+  const gt = useGT();
+  const { chosen, titleOf } = props;
+  const line = (project: EnvironmentProject | undefined) => (
+    <span className="flex min-w-0 items-center gap-2">
+      {project === undefined ? (
+        <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      ) : (
+        <ProjectFavicon project={project} className="size-4" />
+      )}
+      <span className="truncate">
+        {project === undefined ? gt`All projects` : titleOf(project)}
+      </span>
+    </span>
+  );
+  return (
+    <Select
+      value={chosen?.id ?? ""}
+      onValueChange={(project) => props.onChange(project || undefined)}
+    >
+      <SelectTrigger className="w-52 max-sm:w-full" aria-label={gt`Project`}>
+        <SelectValue>{line(chosen)}</SelectValue>
+      </SelectTrigger>
+      <SelectPopup alignItemWithTrigger={false}>
+        <SelectItem value="">{line(undefined)}</SelectItem>
+        {props.projects
+          .filter((project) => !project.archivedAt || project === chosen)
+          .toSorted((left, right) => titleOf(left).localeCompare(titleOf(right)))
+          .map((project) => (
+            <SelectItem key={threadKey(project.environmentId, project.id)} value={project.id}>
+              {line(project)}
+            </SelectItem>
+          ))}
+      </SelectPopup>
+    </Select>
   );
 }
 
@@ -387,7 +529,7 @@ function runDurationMs(thread: EnvironmentThreadShell): number | null {
 
 function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
   const gt = useGT();
-  const { thread, at, project, environment } = props.run;
+  const { thread, at, project, projectTitle, environment } = props.run;
   const m = useMessages();
   const status = runStatusPresentation(gt, thread);
   const took = runDurationMs(thread);
@@ -411,7 +553,12 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
           {thread.title}
         </Link>
         <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-          <span className="max-w-1/2 shrink-0 truncate">{project}</span>
+          {project === null ? null : (
+            <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5">
+              <ProjectFavicon project={project} className="size-3.5" />
+              <span className="truncate">{projectTitle}</span>
+            </span>
+          )}
           <ThreadWork thread={thread} />
           <LastReply thread={thread} />
         </span>
@@ -508,7 +655,7 @@ function RunsSkeleton() {
 }
 
 function RunsEmpty(props: {
-  /** The chosen owner, or "status" when a status hides the rest. */
+  /** The chosen owner, or "status" or "search" when one of them hides the rest. */
   readonly filter: string;
   readonly onShowAll: () => void;
 }) {
@@ -530,7 +677,9 @@ function RunsEmpty(props: {
               description:
                 props.filter === "status"
                   ? gt`No run has this status right now.`
-                  : gt`${{ person: ownerPerson(props.filter) ?? "" }} has not run anything lately.`,
+                  : props.filter === "search"
+                    ? gt`Try another word or project.`
+                    : gt`${{ person: ownerPerson(props.filter) ?? "" }} has not run anything lately.`,
             }
           : {
               title: gt`No runs yet`,

@@ -1,3 +1,4 @@
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { safeDecodeURIComponent } from "@t3tools/shared/markdownLinks";
 import { routineSpan } from "@t3tools/shared/observability";
 import { characterEntities } from "character-entities";
@@ -17,12 +18,15 @@ import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import * as ProcessRunner from "../processRunner.ts";
+import { findNestedIcon, readGitLabAvatar } from "./repositoryIcon.ts";
 import * as T3ProjectFileLoader from "./T3ProjectFileLoader.ts";
 
 const FAVICON_CACHE_CAPACITY = 512;
 const ICON_SOURCE_SCAN_BYTES = 128 * 1024;
 const FAVICON_POSITIVE_CACHE_TTL = Duration.minutes(10);
 const FAVICON_NEGATIVE_CACHE_TTL = Duration.minutes(1);
+const GITLAB_AVATAR_CACHE_TTL = Duration.hours(6);
 
 function faviconCacheKey(cwd: string, faviconPath?: string): string {
   return `${faviconPath ?? ""}\0${cwd}`;
@@ -433,6 +437,20 @@ const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
   const projectFileLoader = yield* T3ProjectFileLoader.T3ProjectFileLoader;
+  const runner = Option.getOrNull(yield* Effect.serviceOption(ProcessRunner.ProcessRunner));
+  const environment = yield* HostProcess.Environment;
+  // Natron: also remembers that a project has none, so GitLab is asked a few times a day at most.
+  const gitLabAvatars = yield* Cache.make({
+    capacity: FAVICON_CACHE_CAPACITY,
+    timeToLive: GITLAB_AVATAR_CACHE_TTL,
+    lookup: (root: string) =>
+      runner === null
+        ? Effect.succeed(null)
+        : readGitLabAvatar(runner, environment, root).pipe(
+            Effect.provideService(FileSystem.FileSystem, fileSystem),
+            Effect.provideService(Path.Path, path),
+          ),
+  });
 
   const resolveIconHref = (href: string, sourceFile: string): ReadonlyArray<string> => {
     // `data:`, `https:` and `//host` icons name no project file, and a long data URL fails `stat`.
@@ -625,7 +643,18 @@ const make = Effect.gen(function* () {
       return sourceDeclared;
     }
 
-    return yield* findExistingFile(projectCwd, FALLBACK_FAVICON_CANDIDATES, "workspace");
+    const fallback = yield* findExistingFile(projectCwd, FALLBACK_FAVICON_CANDIDATES, "workspace");
+    if (fallback) {
+      return fallback;
+    }
+
+    return (
+      (yield* Cache.get(gitLabAvatars, projectCwd)) ??
+      (yield* findNestedIcon(projectCwd).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      ))
+    );
   });
 
   const faviconCache = yield* Cache.makeWith<string, string | null, ProjectFaviconResolutionError>(

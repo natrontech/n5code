@@ -3,16 +3,17 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { repositoryGroupingDisplayNameOf } from "@t3tools/contracts";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { FolderPlusIcon, LaptopIcon, UsersIcon } from "lucide-react";
+import { FolderPlusIcon, HistoryIcon, LaptopIcon, UsersIcon } from "lucide-react";
 
 import { openCommandPalette } from "~/commandPaletteBus";
 import { PageEmptyState } from "~/components/PageEmptyState";
-import { ProjectFavicon } from "~/components/ProjectFavicon";
+import { ProjectPicture } from "~/components/projects/ProjectPicture";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { Faces } from "~/components/team/Faces";
 import { ThreadLine } from "~/components/team/ThreadLine";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
@@ -20,15 +21,23 @@ import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { Button } from "~/components/ui/button";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { SidebarInset } from "~/components/ui/sidebar";
 import { isElectron } from "~/env";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { threadKey, useIsShared, useStarterName, WORKING } from "~/state/n5";
+import {
+  currentStatus,
+  NEEDS_PERSON,
+  threadKey,
+  useIsShared,
+  useStarterName,
+  WORKING,
+} from "~/state/n5";
 
-const SHOWN_THREADS = 3;
+const SHOWN_THREADS = 5;
 
 interface ProjectEntry {
   readonly project: EnvironmentProject;
@@ -37,10 +46,15 @@ interface ProjectEntry {
   readonly at: number;
 }
 
+const isOpen = (thread: EnvironmentThreadShell) => {
+  const status = currentStatus(thread);
+  return WORKING.has(status) || NEEDS_PERSON.has(status);
+};
+
 const activityOf = (thread: EnvironmentThreadShell) =>
   Date.parse(resolveThreadActivityTimestamp(thread) ?? "") || 0;
 
-/** Natron: every project by the machine it lives on, who shares it and what was done there. */
+/** Natron: every project by the machine it lives on, who shares it and what is going on there. */
 export function ProjectsPage() {
   const gt = useGT();
   const { environments } = useEnvironments();
@@ -61,8 +75,8 @@ export function ProjectsPage() {
       const newest = own[0];
       return { project, threads: own, at: newest === undefined ? 0 : activityOf(newest) };
     })
-    // "No project" is where loose threads go: worth a row only once there are some.
-    .filter(({ project, threads: own }) => !project.isScratch || own.length > 0)
+    // "No project" is where loose threads go: worth a row only while one of them is open.
+    .filter(({ project, threads: own }) => !project.isScratch || own.some(isOpen))
     .toSorted(
       (left, right) =>
         Number(left.project.isScratch ?? false) - Number(right.project.isScratch ?? false) ||
@@ -161,50 +175,72 @@ function MachineProjects(props: {
   );
 }
 
-/** A project, who works in it and its latest threads. */
+/** A project with the threads that work or wait right now. Finished ones are in the history. */
 function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
   const gt = useGT();
+  const navigate = useNavigate();
   const startThread = useNewThreadHandler();
   const starterName = useStarterName();
   const { project, threads } = entry;
   const title = project.isScratch ? gt`No project` : project.title;
   const isScheduled = (thread: EnvironmentThreadShell) =>
     scheduledTaskIdOfOrigin(thread.createdByClient) !== null;
-  const people = [...new Set(threads.map(starterName))].filter((person) => person !== "");
-  const working = threads.filter((thread) => WORKING.has(resolveThreadListStatus(thread))).length;
+  const open = threads.filter(isOpen);
+  const people = [...new Set(open.map(starterName))].filter((person) => person !== "");
+  const newest = threads[0];
   const repository = project.repositoryIdentity
     ? repositoryGroupingDisplayNameOf(project.repositoryIdentity)
     : undefined;
+  const more = open.length - SHOWN_THREADS;
+  const showHistory = () => void navigate({ to: "/runs", search: { project: project.id } });
   return (
     <div className="py-1">
       <div className="flex items-center gap-3 px-3 py-1.5">
-        <ProjectFavicon project={project} className="size-6" />
-        <span className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="max-w-full shrink-0 truncate text-sm font-medium">{title}</span>
-          <span className="truncate text-xs text-muted-foreground max-sm:hidden">
+        {/* The threads below start under the name. */}
+        <span className="-me-1 flex shrink-0">
+          <ProjectPicture project={project} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">{title}</span>
+          <span className="truncate text-xs text-muted-foreground">
             {project.isScratch
               ? gt`Threads without a repository`
               : (repository ?? project.workspaceRoot)}
           </span>
         </span>
-        {working > 0 ? (
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">
-            {gt`${{ count: working }} working`}
-          </span>
-        ) : null}
         <Faces names={people} className="max-sm:hidden" />
-        <Button
-          size="xs"
-          variant="outline"
-          aria-label={gt`New thread in ${{ project: title }}`}
-          onClick={() =>
-            void startThread({ environmentId: project.environmentId, projectId: project.id })
-          }
-        >
-          <T>New thread</T>
-        </Button>
+        {newest === undefined ? null : (
+          <span className="w-10 shrink-0 text-end text-xs text-muted-foreground tabular-nums max-sm:hidden">
+            <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(newest)} />
+          </span>
+        )}
+        <span className="flex shrink-0 items-center gap-1">
+          <SharedTooltipTrigger
+            label={gt`History`}
+            render={
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt`History of ${{ project: title }}`}
+                onClick={showHistory}
+              />
+            }
+          >
+            <HistoryIcon />
+          </SharedTooltipTrigger>
+          <Button
+            size="xs"
+            variant="outline"
+            aria-label={gt`New thread in ${{ project: title }}`}
+            onClick={() =>
+              void startThread({ environmentId: project.environmentId, projectId: project.id })
+            }
+          >
+            <T>New thread</T>
+          </Button>
+        </span>
       </div>
-      {threads.slice(0, SHOWN_THREADS).map((thread) => (
+      {open.slice(0, SHOWN_THREADS).map((thread) => (
         <ThreadLine
           key={thread.id}
           thread={thread}
@@ -215,6 +251,15 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           }
         />
       ))}
+      {more > 0 ? (
+        <button
+          type="button"
+          onClick={showHistory}
+          className="ms-13 cursor-pointer rounded-sm py-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          {gt`${{ count: more }} more open`}
+        </button>
+      ) : null}
     </div>
   );
 }
