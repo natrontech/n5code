@@ -164,6 +164,23 @@ it("names who answered a question from the connection, never from the client's c
   );
 });
 
+it("says who stopped an agent when the connection has a person's name", () => {
+  const stop = {
+    type: "thread.stop",
+    commandId: CommandId.make("command:thread-management:stop"),
+    threadId: ThreadId.make("thread:thread-management:stop"),
+  } as const satisfies OrchestrationV2Command;
+  const by = (label: string, command: OrchestrationV2Command = stop) =>
+    ThreadManagementService.withCreationProvenance(command, {
+      createdBy: "user",
+      creationSource: "web",
+      createdByClient: { sessionId: "real", label },
+    });
+  expect(by("Person C")).toEqual({ ...stop, reason: "Stopped by Person C" });
+  expect(by("Chrome on macOS")).toEqual(stop);
+  expect(by("Person C", { ...stop, reason: "Time limit" })).toHaveProperty("reason", "Time limit");
+});
+
 it("gives a thread only to the connection that takes it over", () => {
   const update = {
     type: "thread.metadata.update",

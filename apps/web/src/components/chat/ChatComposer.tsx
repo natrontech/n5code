@@ -254,6 +254,7 @@ import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachmen
 import { useThreadContextDrop, threadContextDropTargetProps } from "./threadContextDrag";
 import { droppedThreadContextRecord } from "./threadContextDrop.logic";
 import { readThreadShell } from "~/state/entities";
+import { useIsOthersThread } from "~/state/n5";
 import { useLinkedEnvironments } from "~/state/peerLinks";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
 import type {
@@ -4821,7 +4822,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       },
     },
   );
-  const stopShortcutLabel = backgroundThread
+  const noStopKey =
+    useIsOthersThread(environmentId, activeThread?.createdByClient) || backgroundThread;
+  const stopShortcutLabel = noStopKey
     ? null
     : shortcutLabelForCommand(keybindings, "thread.stop", {
         context: { composerEmpty: true, turnRunning: true },

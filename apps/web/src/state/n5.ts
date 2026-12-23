@@ -325,6 +325,15 @@ export function useOtherStarter(
   return isOwnOrigin(origin, { sessionId, name, alone: shared === false }) ? null : origin;
 }
 
+/**
+ * Whether someone else is behind a thread. Escape often means "close this", so the shortcut
+ * leaves their agent alone; the Stop button still stops it.
+ */
+export const useIsOthersThread = (
+  environmentId: EnvironmentId,
+  origin: EnvironmentThreadShell["createdByClient"],
+) => useOtherStarter(environmentId, personBehind(origin) ?? null) !== null;
+
 /** Who made the schedule that started a thread, by name. Null for this person's own schedules. */
 export function useOtherScheduleMaker(
   environmentId: EnvironmentId,

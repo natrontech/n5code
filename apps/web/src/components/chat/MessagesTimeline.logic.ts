@@ -1567,8 +1567,8 @@ function deriveTurnFolds(input: {
     const duration = elapsedMs !== null ? formatDuration(elapsedMs, resolve) : null;
     const label = isStoppedTurn
       ? duration
-        ? resolve(msg`You stopped after ${{ duration }}`)
-        : resolve(msg("You stopped this response"))
+        ? resolve(msg`Stopped after ${{ duration }}`)
+        : resolve(msg("Stopped"))
       : duration
         ? resolve(msg`Worked for ${{ duration }}`)
         : resolve(msg("Worked"));

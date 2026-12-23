@@ -22499,5 +22499,6 @@
   "89257a5d2d21ec89": "Schedules",
   "b2e6f8abc3d1be1f": ["Turn off ", ["provider"], "?"],
   "584403ff063936aa": "Agents that are working with it stop.",
-  "3883dffcd96ba515": ["Sign out of ", ["provider"], "?"]
+  "3883dffcd96ba515": ["Sign out of ", ["provider"], "?"],
+  "4968291c0fffc6a3": ["Stopped after ", ["duration"]]
 }

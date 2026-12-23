@@ -91,6 +91,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import { ThreadWorktreeRestore } from "../workspace/restoreMissingWorktree.ts";
 import { checkOutput, outputRequestProblem } from "./runOutput.ts";
 import { routineSpan } from "@t3tools/shared/observability";
+import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 
 export type ThreadManagementSendMode = "auto" | "queue" | "steer" | "restart";
 
@@ -123,6 +124,14 @@ export function withCreationProvenance(
     case "runtime-request.respond": {
       const { createdByClient: _createdByClient, ...rest } = command;
       return { ...rest, ...provenance };
+    }
+    case "run.interrupt":
+    case "thread.stop": {
+      // Natron: a box is shared, so the thread says who stopped its agent.
+      const name = provenance.createdByClient?.label;
+      return command.reason !== undefined || !isPersonName(name)
+        ? command
+        : { ...command, reason: `Stopped by ${name}` };
     }
     case "thread.visit": {
       const { visitor: _visitor, ...rest } = command;
