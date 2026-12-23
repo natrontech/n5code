@@ -42,6 +42,7 @@ import {
 import { useEnvironments } from "~/state/environments";
 import {
   countThreads,
+  currentStatus,
   NEEDS_PERSON,
   ownerPerson,
   threadKey,
@@ -56,8 +57,9 @@ import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderS
 type RunsStatus = "working" | "needsPerson" | "failed";
 
 function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
-  const status = resolveThreadListStatus(thread);
-  if (wanted === "failed") return status === "failed";
+  // Every failure is a run to find again, also a settled one.
+  if (wanted === "failed") return resolveThreadListStatus(thread) === "failed";
+  const status = currentStatus(thread);
   return (wanted === "working" ? WORKING : NEEDS_PERSON).has(status);
 }
 
@@ -292,7 +294,8 @@ function RunStats(props: {
   const startOfDay = startOfLocalDay(useNowMinute());
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
-  const newestFailed = props.runs.find((run) => hasRunsStatus(run.thread, "failed"));
+  const failed = props.runs.filter((run) => hasRunsStatus(run.thread, "failed")).length;
+  const newestFailed = props.runs.find((run) => currentStatus(run.thread) === "failed");
   const toggle = (status: RunsStatus) => () =>
     props.onStatusChange(props.status === status ? null : status);
   return (
@@ -334,7 +337,7 @@ function RunStats(props: {
         />
         <RunStat
           label={gt`Failed`}
-          value={counts.failed}
+          value={failed}
           className={counts.failed > 0 ? "text-destructive" : undefined}
           pressed={props.status === "failed"}
           onPress={toggle("failed")}

@@ -40,7 +40,7 @@ export function ThreadLine(props: {
         <span
           className={cn(
             "flex min-w-0 gap-2 text-xs text-muted-foreground",
-            mark === undefined && "max-sm:hidden",
+            mark === undefined && "max-w-1/2 shrink-0 max-sm:hidden",
           )}
         >
           <span className="max-w-full shrink-0 truncate">{props.place}</span>

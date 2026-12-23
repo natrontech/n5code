@@ -13,7 +13,7 @@ import { openCommandPalette } from "~/commandPaletteBus";
 import { PageEmptyState } from "~/components/PageEmptyState";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
-import { PersonMark } from "~/components/team/PersonMark";
+import { Faces } from "~/components/team/Faces";
 import { ThreadLine } from "~/components/team/ThreadLine";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
@@ -180,7 +180,7 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
       <div className="flex items-center gap-3 px-3 py-1.5">
         <ProjectFavicon project={project} className="size-6" />
         <span className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="truncate text-sm font-medium">{title}</span>
+          <span className="max-w-full shrink-0 truncate text-sm font-medium">{title}</span>
           <span className="truncate text-xs text-muted-foreground max-sm:hidden">
             {project.isScratch
               ? gt`Threads without a repository`
@@ -188,15 +188,11 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           </span>
         </span>
         {working > 0 ? (
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">
             {gt`${{ count: working }} working`}
           </span>
         ) : null}
-        <span aria-hidden className="flex shrink-0 -space-x-0.5">
-          {people.slice(0, 5).map((person) => (
-            <PersonMark key={person} label={person} className="ring-2 ring-card" />
-          ))}
-        </span>
+        <Faces names={people} className="max-sm:hidden" />
         <Button
           size="xs"
           variant="outline"

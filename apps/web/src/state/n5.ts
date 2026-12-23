@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
-  resolveThreadListStatus,
+  resolveThreadListRowStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
@@ -53,6 +53,12 @@ export const NEEDS_PERSON: ReadonlySet<ThreadListStatus> = new Set([
   "failed",
   "limited",
 ]);
+
+/** What a thread needs now. Nobody has to act on a settled one, or on a failure its owner has seen. */
+export function currentStatus(thread: EnvironmentThreadShell): ThreadListStatus {
+  const status = resolveThreadListRowStatus(thread);
+  return thread.settledAt !== null && NEEDS_PERSON.has(status) ? "ready" : status;
+}
 
 export const threadKey = (environmentId: string, id: string) => `${environmentId}\n${id}`;
 
@@ -422,7 +428,7 @@ export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): Th
   let failed = 0;
   for (const thread of threads) {
     if (thread.deletedAt !== null) continue;
-    const status = resolveThreadListStatus(thread);
+    const status = currentStatus(thread);
     if (status === "failed") failed += 1;
     if (NEEDS_PERSON.has(status)) needsPerson += 1;
     else if (WORKING.has(status)) working += 1;

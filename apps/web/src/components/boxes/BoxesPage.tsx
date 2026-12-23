@@ -15,6 +15,7 @@ import { usageThisWeek } from "~/components/boxes/boxUse";
 import { PageEmptyState } from "~/components/PageEmptyState";
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import { Faces } from "~/components/team/Faces";
 import { PersonMark } from "~/components/team/PersonMark";
 import { useTeamPeople } from "~/components/team/useTeamPeople";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
@@ -231,11 +232,7 @@ function BoxCard(props: {
       ) : null}
       {connected ? (
         <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
-          <span className="flex shrink-0 -space-x-0.5">
-            {people.slice(0, 6).map((person) => (
-              <PersonMark key={person.name} label={person.name} className="ring-2 ring-card" />
-            ))}
-          </span>
+          <Faces names={people.map((person) => person.name)} />
           <span className="min-w-0 flex-1 truncate">
             {counts.working + counts.needsPerson === 0
               ? gt`No agent is working`

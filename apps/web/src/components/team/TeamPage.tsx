@@ -1,8 +1,5 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import {
-  resolveThreadListStatus,
-  type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
+import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages } from "gt-react";
 import { ServerIcon } from "lucide-react";
@@ -11,6 +8,7 @@ import type { ReactNode } from "react";
 import { boxTroubleText, useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
+import { FoldedLines } from "~/components/team/FoldedLines";
 import { OwnPicture } from "~/components/team/OwnPicture";
 import { PersonMark } from "~/components/team/PersonMark";
 import { AttentionLine, ScheduleMark, ThreadLine } from "~/components/team/ThreadLine";
@@ -28,6 +26,7 @@ import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import {
+  currentStatus,
   NEEDS_PERSON,
   threadKey,
   threadSchedule,
@@ -40,7 +39,6 @@ import {
 
 interface ActiveThread {
   readonly thread: EnvironmentThreadShell;
-  readonly status: ThreadListStatus;
   /** Who started it: a person's label, or a scheduled task's title. */
   readonly by: string;
 }
@@ -55,6 +53,7 @@ export function TeamPage() {
   const threads = useQuietThreadShells();
   const scheduleByThread = useScheduleByThread();
   const starterName = useStarterName();
+  const own = useOwnPerson();
   const placeOf = usePlaceOf();
   const labelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label]),
@@ -64,12 +63,16 @@ export function TeamPage() {
   const schedules: ActiveThread[] = [];
   for (const thread of threads) {
     if (thread.deletedAt !== null) continue;
-    const status = resolveThreadListStatus(thread);
+    const status = currentStatus(thread);
     const schedule = threadSchedule(thread, scheduleByThread);
-    const entry = { thread, status, by: schedule ?? starterName(thread) };
+    const entry = { thread, by: schedule ?? starterName(thread) };
     if (NEEDS_PERSON.has(status)) needsPerson.push(entry);
     if (schedule !== null && WORKING.has(status)) schedules.push(entry);
   }
+  // Your own first, then the newest.
+  const rank = ({ thread }: ActiveThread) =>
+    `${starterName(thread) === own ? 1 : 0}${resolveThreadActivityTimestamp(thread) ?? ""}`;
+  needsPerson.sort((left, right) => rank(right).localeCompare(rank(left)));
   const people = useTeamPeople();
 
   return (
@@ -96,14 +99,17 @@ export function TeamPage() {
             {needsPerson.length + boxTrouble.length > 0 ? (
               <TeamSection title={gt`Needs a person`}>
                 <SettingsGroup>
-                  {needsPerson.map((entry) => (
-                    <ThreadLine
-                      key={threadKey(entry.thread.environmentId, entry.thread.id)}
-                      thread={entry.thread}
-                      place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
-                      mark={<PersonMark label={entry.by} />}
-                    />
-                  ))}
+                  <FoldedLines
+                    first={5}
+                    lines={needsPerson.map((entry) => (
+                      <ThreadLine
+                        key={threadKey(entry.thread.environmentId, entry.thread.id)}
+                        thread={entry.thread}
+                        place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
+                        mark={<PersonMark label={entry.by} />}
+                      />
+                    ))}
+                  />
                   {boxTrouble.map((trouble) => (
                     <AttentionLine
                       key={trouble.environment.environmentId}
@@ -233,13 +239,17 @@ function PersonRow(props: {
           ) : null}
         </span>
       </div>
-      {threads.map((thread) => (
-        <ThreadLine
-          key={threadKey(thread.environmentId, thread.id)}
-          thread={thread}
-          place={props.placeOf(thread)}
-        />
-      ))}
+      <FoldedLines
+        indented
+        first={3}
+        lines={threads.map((thread) => (
+          <ThreadLine
+            key={threadKey(thread.environmentId, thread.id)}
+            thread={thread}
+            place={props.placeOf(thread)}
+          />
+        ))}
+      />
     </div>
   );
 }

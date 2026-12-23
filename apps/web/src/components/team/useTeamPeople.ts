@@ -1,6 +1,5 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import type { AuthClientSession } from "@t3tools/contracts";
 import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 import * as DateTime from "effect/DateTime";
@@ -10,6 +9,7 @@ import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import {
   clientName,
+  currentStatus,
   NEEDS_PERSON,
   threadSchedule,
   useAccessSnapshots,
@@ -65,7 +65,7 @@ export function useTeamPeople(): Person<EnvironmentThreadShell>[] {
     ),
     threads.flatMap((thread) => {
       if (thread.deletedAt !== null || threadSchedule(thread, scheduleByThread) !== null) return [];
-      const status = resolveThreadListStatus(thread);
+      const status = currentStatus(thread);
       const at = resolveThreadActivityTimestamp(thread);
       return [
         {
