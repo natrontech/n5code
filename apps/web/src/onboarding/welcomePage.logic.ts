@@ -44,6 +44,20 @@ export function welcomeAgentState(
   return state === "checking" && provider.driver === ACP_REGISTRY_DRIVER ? "attention" : state;
 }
 
+/** Natron: the machines an agent could start on right now, apart from this computer. */
+export const connectedBoxes = <
+  Machine extends {
+    readonly entry: { readonly target: { readonly _tag: string } };
+    readonly connection: { readonly phase: string };
+  },
+>(
+  machines: ReadonlyArray<Machine>,
+): Machine[] =>
+  machines.filter(
+    ({ entry, connection }) =>
+      entry.target._tag !== "PrimaryConnectionTarget" && connection.phase === "connected",
+  );
+
 /** Claude Code, Codex, and Antigravity head the Welcome page in this order, whatever their state. */
 const FIRST_CLASS_AGENT_DRIVERS = ["claudeAgent", "codex", "antigravity"] as const;
 export type FirstClassAgentDriver = (typeof FIRST_CLASS_AGENT_DRIVERS)[number];

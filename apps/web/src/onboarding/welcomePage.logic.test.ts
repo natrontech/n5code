@@ -1,7 +1,7 @@
 import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { groupWelcomeAgents } from "./welcomePage.logic";
+import { connectedBoxes, groupWelcomeAgents } from "./welcomePage.logic";
 
 function provider(name: string, overrides: Partial<ServerProvider> = {}): ServerProvider {
   return {
@@ -76,4 +76,19 @@ describe("groupWelcomeAgents", () => {
     expect(names(groups.found)).toEqual(["Codex_Work", "Pi"]);
     expect(groups.readyCount).toBe(3);
   });
+});
+
+it("counts a connected box, never this computer or a box that is away", () => {
+  const machine = (tag: string, phase: string) => ({
+    entry: { target: { _tag: tag } },
+    connection: { phase },
+  });
+  const box = machine("SshConnectionTarget", "connected");
+  expect(
+    connectedBoxes([
+      machine("PrimaryConnectionTarget", "connected"),
+      machine("SshConnectionTarget", "offline"),
+      box,
+    ]),
+  ).toEqual([box]);
 });
