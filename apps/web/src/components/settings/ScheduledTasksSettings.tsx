@@ -135,6 +135,8 @@ import { ScheduleInterval, ScheduleMoreOptions } from "~/components/schedules/Sc
 import { hasMoreOptions } from "~/components/schedules/scheduleForm.logic";
 import { ScheduleReach } from "~/components/schedules/ScheduleReach";
 import { SchedulesPause } from "~/components/upkeep/SchedulesPause";
+import { SuggestedSchedules } from "~/components/upkeep/SuggestedSchedules";
+import type { UseTemplate } from "~/components/upkeep/suggestedSchedules.logic";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
@@ -549,8 +551,12 @@ export function ScheduledTasksSettings(target: {
       (entry) => entry.environmentId === defaultEnvironment?.environmentId,
     ) ?? permittedEnvironments[0];
   const openCreationTemplate = creationEnvironment
-    ? (template: Partial<DraftState>) =>
-        setEditor({ environmentId: creationEnvironment.environmentId, task: null, template })
+    ? (template: Partial<DraftState>, environmentId?: EnvironmentId) =>
+        setEditor({
+          environmentId: environmentId ?? creationEnvironment.environmentId,
+          task: null,
+          template,
+        })
     : undefined;
   return (
     <>
@@ -656,7 +662,7 @@ function ScheduledTaskEnvironmentList({
   readonly environmentId: EnvironmentId | undefined;
   readonly taskId: ScheduledTaskId | undefined;
   readonly onEdit: (environmentId: EnvironmentId, task: ScheduledTask) => void;
-  readonly onUseTemplate: ((template: Partial<DraftState>) => void) | undefined;
+  readonly onUseTemplate: UseTemplate | undefined;
 }) {
   const messages = useMessages();
   const gt = useGT();
@@ -791,6 +797,9 @@ function ScheduledTaskEnvironmentList({
           );
         })}
       </SettingsGroup>
+      {connectedIds.map((id) => (
+        <SuggestedSchedules key={id} environmentId={id} named onUse={onUseTemplate} />
+      ))}
       {empty && !hiddenBySelection && onUseTemplate ? (
         <ScheduledTaskTemplates onUseTemplate={onUseTemplate} />
       ) : null}
@@ -826,7 +835,7 @@ function ScheduledTaskEnvironmentSection({
   readonly environment: EnvironmentPresentation;
   readonly taskId?: ScheduledTaskId | undefined;
   readonly onEdit: (environmentId: EnvironmentId, task: ScheduledTask) => void;
-  readonly onUseTemplate: ((template: Partial<DraftState>) => void) | undefined;
+  readonly onUseTemplate: UseTemplate | undefined;
 }) {
   const gt = useGT();
   const { scope } = useSettingsScope();
@@ -906,6 +915,7 @@ function ScheduledTaskEnvironmentSection({
           </>
         )}
       </SettingsSection>
+      <SuggestedSchedules environmentId={environment.environmentId} onUse={onUseTemplate} />
       {connected && !tasksQuery.error && tasks?.length === 0 && !hasAnyTask && onUseTemplate ? (
         <ScheduledTaskTemplates onUseTemplate={onUseTemplate} />
       ) : null}

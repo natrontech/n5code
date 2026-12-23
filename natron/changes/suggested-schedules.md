@@ -1,0 +1,1 @@
+- **Suggested schedules.** A box offers the schedules it should have on the Schedules page. "Set up" opens the form with the prompt, project, interval and gate script filled in, and adds the project when it is missing.

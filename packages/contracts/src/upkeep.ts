@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, PositiveInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /**
  * Natron: the jobs a machine runs by itself, such as nightly updates. NATRON_UPKEEP names a command
@@ -25,6 +25,18 @@ export const UpkeepJob = Schema.Struct({
 });
 export type UpkeepJob = typeof UpkeepJob.Type;
 
+/** A schedule this machine should have. It is only offered: a person checks and creates it. */
+export const UpkeepSchedule = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  detail: Schema.String,
+  prompt: TrimmedNonEmptyString,
+  everyMinutes: PositiveInt,
+  gateScript: Schema.optionalKey(TrimmedNonEmptyString),
+  /** The checkout it works on. */
+  folder: TrimmedNonEmptyString,
+});
+export type UpkeepSchedule = typeof UpkeepSchedule.Type;
+
 export const UpkeepSnapshot = Schema.Struct({
   jobs: Schema.Array(UpkeepJob),
   /** Set while no schedule may start here. */
@@ -33,6 +45,7 @@ export const UpkeepSnapshot = Schema.Struct({
   ),
   /** The checkout where an agent fixes these jobs. */
   folder: Schema.optionalKey(Schema.String),
+  schedules: Schema.optionalKey(Schema.Array(UpkeepSchedule)),
 });
 export type UpkeepSnapshot = typeof UpkeepSnapshot.Type;
 
