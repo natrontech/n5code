@@ -11,11 +11,21 @@
 
 N5 Code is [Natron](https://natron.io)'s fork of
 [T3 Code](https://github.com/pingdotgg/t3code) (MIT) for teams that share
-devboxes. It adds a small patch stack on top of upstream releases:
+devboxes: several people work on one machine, each from the app on their own
+laptop, next to agents that run on a schedule. On top of upstream it adds:
 
-- every thread and message shows which person's client started or sent it;
-- scheduled tasks and the team get pages of their own;
-- the sidebar filters threads by person.
+- **People.** Every thread, message, answer and approval shows who it came
+  from. You can ask a colleague to look at a thread or take one over, and N5
+  asks before a click stops a colleague's agent.
+- **An inbox.** The questions, approvals and finished runs that are yours.
+- **Schedules and Runs.** Who made a schedule, how each run ended, and limits
+  that a box can set for all of them.
+- **Pages** for the team, projects, boxes, connectors, and the pull requests
+  and issues from GitHub and GitLab.
+- **A shared plan.** Claude's limits on a box, and who used them.
+
+Each [release](https://github.com/natrontech/n5code/releases) says what is new.
+[`natron/changes/`](../natron/changes) holds the whole list.
 
 Upstream's `TRADEMARK.md` asks forks to use their own name and icons, so the
 app is **N5 Code** (app id `io.natron.n5`, laptop data in `~/.n5`). The name
@@ -28,19 +38,20 @@ connect an upstream T3 Code to the same remote host: both would use its
 
 ## Install
 
-Every push to `main` publishes unsigned desktop apps for macOS (Apple
-silicon), Windows and Linux, and the `t3` server archives, as
-`v<upstream tag>-natron.<n>` under
-[Releases](https://github.com/natrontech/n5code/releases). Unsigned on
-purpose: on macOS, if the app won't open, run
-`xattr -dr com.apple.quarantine "/Applications/N5 Code.app"`; on Windows,
-SmartScreen, More info, Run anyway. To update, install the newer release (the
-app's own updater needs a signed build).
+Download the app for macOS (Apple silicon), Windows or Linux from
+[Releases](https://github.com/natrontech/n5code/releases/latest). It carries no
+Apple or Microsoft certificate, so the first start needs a hand:
 
-The app's sidebar holds the laptop itself and every devbox as an ssh
-environment, as in upstream T3. Over ssh the app starts the server of its own
-version on the box and downloads it from this repository's releases when the
-box doesn't have it yet.
+- macOS: `xattr -dr com.apple.quarantine "/Applications/N5 Code.app"`
+- Windows: in SmartScreen, "More info", then "Run anyway"
+
+After that the app offers new releases itself and says what changed. If an
+update doesn't install, download the app again.
+
+Your laptop is there from the start. Add a devbox under Boxes, over ssh or with
+a link from someone who is on it. Over ssh the app uses the server that already
+runs on the box. If none runs, it starts one of its own version, downloaded
+from this repository's releases.
 
 ## Branches and checks
 
@@ -51,7 +62,9 @@ patches.
 
 Upstream's workflows are disabled here. `n5-ci.yml` runs T3's own checks
 (format, knip, i18n, lint, types, tests) on every pull request for what N5
-changes; `n5-release.yml` builds and publishes every push to `main`.
+changes, and looks for the changelog entry. `n5-release.yml` publishes every
+push to `main` as `v<upstream tag>-natron.<n>`: the desktop apps, the `t3`
+server archives, and the new changelog entries as notes.
 
 ## Rules for patches
 
@@ -83,15 +96,15 @@ installs, runs and checks.
 ```bash
 export NATRON_BOX=<ssh host alias of the box>
 natron/dev init      # once: your own checkout on the box, installed
-natron/dev up        # your dev server on the box, tunnelled here; pair once with the printed link
-natron/dev sync      # after an edit; the box reloads in about a second
+natron/dev up        # your dev server on the box, open in your browser; every save shows there until Ctrl-C
 natron/dev check     # format, i18n, lint, types, tests; generated files come back
 ```
 
 Each person gets their own checkout (`~/work/<name>/t3`), data folder
 (`~/.t3-dev/<name>`) and ports on the box; never the box's `~/.t3`.
-`natron/dev down` stops your server. Then push a branch and open a pull
-request against `main`.
+`natron/dev down` stops your server. Then push a branch with a
+[changelog entry](../natron/changes/README.md) and open a pull request against
+`main`.
 
 Agents on a box work the same way in their own worktree: `pnpm dev` with
 `T3CODE_HOME` and `T3CODE_PORT_OFFSET` of their own.
