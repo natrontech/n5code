@@ -1,0 +1,56 @@
+// oxlint-disable effecttsgo/node-builtin-import -- Reads the real catalogs the build renames.
+
+import * as NodeFS from "node:fs";
+
+import { describe, expect, it } from "vite-plus/test";
+
+import { n5Catalog, n5Name } from "./n5-name.ts";
+
+const catalog = (app: string, locale: string): Parameters<typeof n5Catalog>[0] =>
+  JSON.parse(
+    NodeFS.readFileSync(
+      new URL(`../../apps/${app}/src/i18n/translations/${locale}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+
+describe("n5Name", () => {
+  it("renames the app, its threads and its tools", () => {
+    expect(n5Name("Restart T3 Code. T3\n  Code's log. Started a T3 thread, T3 tools")).toBe(
+      "Restart N5 Code. N5\n  Code's log. Started an N5 thread, N5 tools",
+    );
+  });
+
+  it.each([
+    "T3 Connect",
+    "link a paid T3 Chat account",
+    "T3 Code (Alpha)",
+    "T3 Code SnapShots",
+    "T3 Code app for iPhone and Android",
+    "Written by T3 Code: runs the desktop app's bundled t3 CLI.",
+    "T3CODE_HOME",
+  ])("keeps %s", (text) => {
+    expect(n5Name(text)).toBe(text);
+  });
+});
+
+describe("n5Catalog", () => {
+  // A changed key format in GT would silently turn these texts English.
+  it.each(["web", "desktop"])("finds the new key of every renamed text (%s)", (app) => {
+    const english = catalog(app, "en");
+    const changed = Object.values(english).filter(
+      (source) => n5Name(JSON.stringify(source)) !== JSON.stringify(source),
+    );
+    const added = Object.entries(n5Catalog(english, english)).filter(([key]) => !(key in english));
+    expect(added.length).toBe(changed.length);
+    expect(added.length).toBeGreaterThan(20);
+  });
+
+  it("keeps German German", () => {
+    const english = catalog("web", "en");
+    const german = catalog("web", "de");
+    const added = Object.entries(n5Catalog(english, german)).filter(([key]) => !(key in german));
+    expect(added.map(([, text]) => text)).toContain("N5-Threads erstellen");
+    expect(JSON.stringify(added)).not.toMatch(/\bT3 Code\b/);
+  });
+});

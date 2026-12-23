@@ -1,0 +1,1 @@
+- **It says N5 everywhere.** Settings, messages, menus and agents' steps called the app "T3 Code" and its threads "T3 threads", in every language. They now say N5. Services that belong to T3 Code itself, such as T3 Connect, keep their name.
