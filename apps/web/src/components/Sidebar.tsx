@@ -275,7 +275,7 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarNewThreadButton } from "./sidebar/SidebarNewThreadButton";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
-import { notYoursLines, othersThreadsLines } from "./team/othersWork";
+import { notYoursLines, notYoursToArchiveLines, othersThreadsLines } from "./team/othersWork";
 import { PeopleFilter } from "./team/PeopleFilter";
 import {
   composerDraftHasUserContent,
@@ -3575,9 +3575,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             copyThreadIdToClipboard(thread.id, { threadId: thread.id });
             return;
           case "archive": {
-            if (confirmThreadArchive) {
+            const notYours = notYoursToArchiveLines(thread, messages);
+            if (confirmThreadArchive || notYours.length > 0) {
               const confirmed = await settlePromise(() =>
-                api.dialogs.confirm(gt`Archive thread "${{ title: thread.title }}"?`),
+                api.dialogs.confirm(
+                  [gt`Archive thread "${{ title: thread.title }}"?`, ...notYours].join("\n"),
+                ),
               );
               if (confirmed._tag === "Failure" || !confirmed.value) return;
             }

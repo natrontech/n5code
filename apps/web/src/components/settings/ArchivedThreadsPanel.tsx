@@ -21,6 +21,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useThreadActions } from "../../hooks/useThreadActions";
+import { useOwnPerson, useStarterName } from "../../state/n5";
 import { readLocalApi } from "../../localApi";
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
 import { RelativeTime } from "../RelativeTime";
@@ -329,8 +330,13 @@ export function ArchivedThreadsPanel() {
     reportFailure(result, gt`Archived thread action failed`);
   };
 
+  const own = useOwnPerson();
+  const starterName = useStarterName();
   const renderRow = (thread: ArchivedThread) => {
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+    // Natron: everyone on a box shares its archive, so colleagues' threads carry their name.
+    const starter = starterName(thread);
+    const archivedBy = thread.createdByClient?.putAwayBy;
     return (
       <SettingsRow
         key={`${thread.environmentId}:${thread.id}`}
@@ -347,16 +353,31 @@ export function ArchivedThreadsPanel() {
         description={
           <span className={hasMultipleEnvironments ? "block truncate" : undefined}>
             {hasMultipleEnvironments ? `${thread.environmentLabel} · ` : null}
-            <T>
-              Archived{" "}
-              <Var>
-                <RelativeTime timestamp={thread.archivedAt ?? thread.createdAt} />
-              </Var>
-              {" \u00b7 Created "}
-              <Var>
-                <RelativeTime timestamp={thread.createdAt} />
-              </Var>
-            </T>
+            {starter === "" || starter === own ? null : `${starter} · `}
+            {archivedBy === undefined ? (
+              <T>
+                Archived{" "}
+                <Var>
+                  <RelativeTime timestamp={thread.archivedAt ?? thread.createdAt} />
+                </Var>
+                {" \u00b7 Created "}
+                <Var>
+                  <RelativeTime timestamp={thread.createdAt} />
+                </Var>
+              </T>
+            ) : (
+              <T>
+                Archived{" "}
+                <Var>
+                  <RelativeTime timestamp={thread.archivedAt ?? thread.createdAt} />
+                </Var>{" "}
+                by <Var>{archivedBy}</Var>
+                {" \u00b7 Created "}
+                <Var>
+                  <RelativeTime timestamp={thread.createdAt} />
+                </Var>
+              </T>
+            )}
           </span>
         }
         control={

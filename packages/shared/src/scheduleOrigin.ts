@@ -116,8 +116,8 @@ export const marksRead = (
 };
 
 /**
- * A thread's origin once someone settled or snoozed it. When that wasn't the person behind it, it
- * says who did, so a result they haven't seen stays in their inbox.
+ * A thread's origin once someone settled, snoozed or archived it. When that wasn't the person
+ * behind it, it says who did, so a result they haven't seen stays in their inbox.
  */
 export const putAway = (
   origin: Origin | null | undefined,
