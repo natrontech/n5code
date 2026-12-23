@@ -1,0 +1,19 @@
+# T3 Code updates these dependencies, and each of its releases brings them here. A second updater
+# would only cause merge conflicts, so version updates are off (limit 0). Security updates have
+# their own limit and still open pull requests.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
