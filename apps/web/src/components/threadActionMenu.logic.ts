@@ -27,6 +27,7 @@ export type ThreadActionMenuId =
   | "organize"
   | "hand-off"
   | "share-guest"
+  | "ask-colleague"
   | "move-workspace"
   | "continue-elsewhere"
   | "copy"
@@ -136,6 +137,8 @@ export interface ThreadActionMenuState {
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
   /** Guest links need their own grant, so the caller checks it instead of `canOperate`. */
   readonly canShareWithGuest?: boolean;
+  /** Natron: whom the thread asks for a look, null for nobody. Absent without a colleague. */
+  readonly askedColleague?: string | null | undefined;
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
   readonly canContinueElsewhere?: boolean;
   readonly canMoveWorkspace?: boolean;
@@ -341,6 +344,25 @@ function submenuOrSingle(
   return [{ ...item, children }];
 }
 
+/** Natron: asks a colleague to look at the thread, or says who was asked. */
+function askColleagueItems(
+  asked: string | null | undefined,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (asked === undefined) return [];
+  return [
+    {
+      id: "ask-colleague",
+      label:
+        asked === null
+          ? resolve(msg("Ask a colleague to look…"))
+          : resolve(msg`Asked ${{ name: asked }}`),
+      icon: "user-plus",
+      disabled: asked !== null,
+    },
+  ];
+}
+
 /** Without the operate scope, disable what needs it. A submenu is disabled when all its entries are. */
 function lockForReadOnly(
   items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>>,
@@ -503,6 +525,7 @@ export function buildSidebarThreadMenuItems(
             },
           ]
         : []),
+      ...askColleagueItems(state.askedColleague, resolve).map(({ icon: _icon, ...item }) => item),
       ...submenuOrSingle(
         {
           id: "hand-off",
@@ -628,6 +651,7 @@ export function buildThreadActionMenuItems(
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
       : []),
+    ...askColleagueItems(state.askedColleague, resolve),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
       : []),

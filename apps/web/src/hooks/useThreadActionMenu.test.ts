@@ -184,6 +184,7 @@ const createMenu = (options: { readonly onFind?: (threadRef: typeof target) => v
     onStartRename: () => recordEffect("rename"),
     onFind: options.onFind,
     canShareWithGuest: false,
+    hasColleague: false,
   });
 
 beforeEach(() => {

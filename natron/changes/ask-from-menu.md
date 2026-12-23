@@ -1,0 +1,1 @@
+- **Ask a colleague from the thread list.** Right-click a thread and choose "Ask a colleague to look…". The menu of an open thread and the command palette have it too. Before, it was only in a thread's details. While a request is open, the menu says who was asked.
