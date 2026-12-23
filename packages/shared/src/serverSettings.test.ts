@@ -572,22 +572,24 @@ describe("serverSettings helpers", () => {
   });
 });
 
-describe("peoplePictures", () => {
-  it("changes one person's picture and leaves the others", () => {
-    const patch = (peoplePictures: Record<string, string | null>) =>
-      decodeServerSettingsPatch({ peoplePictures });
+describe("peopleMarks", () => {
+  it("changes one person's mark and leaves the others", () => {
+    const mark = { color: "#a5d3f7", initials: "PB", icon: "", at: 1 };
+    const patch = (peopleMarks: Record<string, typeof mark>) =>
+      decodeServerSettingsPatch({ peopleMarks });
     const both = applyServerSettingsPatch(
-      applyServerSettingsPatch(
-        DEFAULT_SERVER_SETTINGS,
-        patch({ "Person B": "data:image/webp;base64,AAAA" }),
-      ),
-      patch({ "Person C": "data:image/webp;base64,BBBB" }),
+      applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, patch({ "Person B": mark })),
+      patch({ "Person C": { ...mark, icon: "rocket" } }),
     );
-    expect(Object.keys(both.peoplePictures)).toEqual(["Person B", "Person C"]);
-    expect(applyServerSettingsPatch(both, patch({ "Person B": null })).peoplePictures).toEqual({
-      "Person C": "data:image/webp;base64,BBBB",
+    const next = applyServerSettingsPatch(
+      both,
+      patch({ "Person B": { ...mark, color: "", at: 2 } }),
+    );
+    expect(next.peopleMarks).toEqual({
+      "Person B": { ...mark, color: "", at: 2 },
+      "Person C": { ...mark, icon: "rocket" },
     });
-    expect(() => patch({ "Person B": "https://example.com/me.png" })).toThrow();
+    expect(() => patch({ "Person B": { ...mark, color: "url(https://example.com)" } })).toThrow();
   });
 });
 

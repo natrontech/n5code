@@ -25,6 +25,7 @@ import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import { useGT } from "gt-react";
 import { useEffect } from "react";
 
+import { type MissingMark, missingMarks, newestMarks } from "../components/team/markStyle";
 import { collectWorkOwners, type WorkOwners } from "../components/team/workOwners";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { authEnvironment } from "./auth";
@@ -33,6 +34,7 @@ import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
 import { environmentSession, useEnvironmentSessionId, useOwnSessionIds } from "./session";
+import { useAtomCommand } from "./use-atom-command";
 
 // Natron: what the team pages and the sidebar counts read, shared so each stream opens once.
 
@@ -190,18 +192,39 @@ export function useSharedEnvironments<A extends { readonly environmentId: Enviro
 export const useOwnName = (environmentId: EnvironmentId) =>
   useAtomValue(ownNameAtom(environmentId));
 
-const picturesAtom = Atom.make(
-  (get) =>
-    new Map(
-      [...get(environmentServerConfigsAtom).values()].flatMap(({ settings }) =>
-        Object.entries(settings.peoplePictures),
-      ),
-    ),
-).pipe(Atom.withLabel("web-n5-people-pictures"));
+const marksAtom = Atom.make((get) =>
+  newestMarks(
+    [...get(environmentServerConfigsAtom).values()].map(({ settings }) => settings.peopleMarks),
+  ),
+).pipe(Atom.withLabel("web-n5-people-marks"));
 
-/** The picture a person chose on any connected box. */
-export const usePersonPicture = (name: string) =>
-  useAtomValue(picturesAtom, (pictures) => pictures.get(name));
+/** How a person styled their mark, on whichever connected box they did it last. */
+export const useMarkStyle = (name: string) => useAtomValue(marksAtom, (marks) => marks.get(name));
+
+/** This person's marks to carry to other boxes, as one string: it changes only when they do. */
+const missingOwnMarksAtom = Atom.make((get) =>
+  JSON.stringify(
+    missingMarks(
+      [...get(environmentServerConfigsAtom)].map(([environmentId, { settings }]) => ({
+        environmentId,
+        name: get(ownNameAtom(environmentId)),
+        marks: settings.peopleMarks,
+      })),
+    ),
+  ),
+).pipe(Atom.withLabel("web-n5-missing-own-marks"));
+
+/** Brings this person's mark to a box added later, or one that was away when they changed it. */
+export function useOwnMarkEverywhere() {
+  const missing = useAtomValue(missingOwnMarksAtom);
+  const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
+  // Boxes don't know each other, so whoever is connected to both carries it over.
+  useEffect(() => {
+    for (const { environmentId, name, mark } of JSON.parse(missing) as MissingMark[]) {
+      void save({ environmentId, input: { patch: { peopleMarks: { [name]: mark } } } });
+    }
+  }, [missing, save]);
+}
 
 /** Where this person has a name, with it: every place that shows them to others. */
 export function useOwnNames(): { environmentId: EnvironmentId; name: string }[] {

@@ -9,7 +9,7 @@ import { boxTroubleText, useBoxTrouble } from "~/components/boxes/boxTrouble";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { FoldedLines } from "~/components/team/FoldedLines";
-import { OwnPicture } from "~/components/team/OwnPicture";
+import { OwnMark } from "~/components/team/OwnMark";
 import { PersonMark } from "~/components/team/PersonMark";
 import { AttentionLine, ScheduleMark, ThreadLine } from "~/components/team/ThreadLine";
 import type { Person } from "~/components/team/teamPeople";
@@ -224,7 +224,7 @@ function PersonRow(props: {
             {where.join(" · ")}
           </span>
         </span>
-        {person.you ? <OwnPicture name={person.name} /> : null}
+        {person.you ? <OwnMark name={person.name} /> : null}
         <span
           className={cn(
             "shrink-0 text-xs text-muted-foreground tabular-nums",
