@@ -1,0 +1,1 @@
+- **What's new, in plain words.** Every release now says what changed for you, also in the desktop app's update window.

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# natron/changelog: N5's changelog is one file per pull request in
+# natron/changes/ (the README there has the format), so parallel pull requests
+# never conflict. n5-release.yml publishes them as release notes, which the
+# desktop app shows with an update.
+#
+#   natron/changelog notes <from> [<to>]   the entries added after <from>
+#   natron/changelog check <base> [<to>]   fails when an entry is missing or malformed;
+#                                          TITLE is the pull request's title
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+cmd=${1:-} from=${2:?usage: natron/changelog notes|check <from> [<to>]} to=${3:-HEAD}
+# A missing tag must fail here: inside the pipes below it would read as "no entries".
+for r in "$from" "$to"; do
+  git rev-parse -q --verify "$r^{commit}" >/dev/null || { echo "natron/changelog: no commit $r here" >&2; exit 1; }
+done
+
+added() { git diff --no-renames --diff-filter=A --name-only "$from" "$to" -- 'natron/changes/*.md' ':!natron/changes/README.md'; }
+upstream() { git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' "$1"; }
+missing() { echo "natron/changes: $1. See natron/changes/README.md." >&2; exit 1; }
+
+case $cmd in
+notes)
+  # N5's own entries first, then what came with a T3 Code release.
+  { added | grep -v '/upstream-' || true; added | grep '/upstream-' || true; } |
+    while read -r f; do git show "$to:$f"; echo; done
+  ;;
+check)
+  for f in $(added); do
+    # The desktop app hides the list when there is any other text.
+    bad=$(git show "$to:$f" | grep -vE '^(- \*\*[^*]+\.\*\* .+|### .+|)$' || true)
+    [ -z "$bad" ] && git show "$to:$f" | grep -q '^- ' ||
+      missing "$f needs lines like '- **Title.** What people can do now.' and nothing else"
+  done
+  tag=$(upstream "$to")
+  if [ "$tag" != "$(upstream "$from")" ]; then
+    git cat-file -e "$to:natron/changes/upstream-$tag.md" 2>/dev/null || missing "this brings in T3 Code $tag, so upstream-$tag.md is missing"
+  fi
+  case ${TITLE:-} in chore* | refactor* | test* | docs* | ci* | build*) exit 0 ;; esac
+  if [ -z "$(added)" ] && ! git diff --quiet "$from" "$to" -- apps packages native ':!*.test.*'; then
+    missing "the app changes, but no entry says how"
+  fi
+  ;;
+*) echo "usage: natron/changelog notes|check <from> [<to>]" >&2; exit 2 ;;
+esac
