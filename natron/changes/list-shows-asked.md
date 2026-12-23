@@ -1,0 +1,1 @@
+- **The thread list shows whom you asked to look.** Your thread says "Asked Anna" until the request is done.

@@ -94,7 +94,7 @@ import {
   useEnvironmentScope,
   useEnvironmentScopeDenied,
 } from "../../state/session";
-import { useOtherScheduleMaker, useOtherStarter } from "../../state/n5";
+import { useOtherScheduleMaker, useOtherStarter, useOwnName } from "../../state/n5";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -1094,6 +1094,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const startedByLabel =
     useOtherStarter(thread.environmentId, thread.createdByClient)?.label ?? null;
   const scheduleMaker = useOtherScheduleMaker(thread.environmentId, thread.createdByClient);
+  const ownName = useOwnName(thread.environmentId);
+  // On their own thread that place is free, so it says whom they are waiting for.
+  const askedName =
+    startedByLabel === null && ownName && thread.lookRequest?.by === ownName
+      ? thread.lookRequest.to
+      : null;
+  const shownPerson = askedName ?? startedByLabel;
   const pendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
@@ -1742,21 +1749,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "subagents":
         return subagentsBadge;
       case "startedBy":
-        return startedByLabel === null ? null : (
+        return shownPerson === null ? null : (
           <span
             className={cn(
               "flex min-w-0 items-center gap-1.5 text-secondary-label text-xs",
               sidebarRowItemFlexClassName(token, titleStretches),
             )}
           >
-            {scheduledTaskIdOfOrigin(thread.createdByClient) === null ? (
-              <PersonMark label={startedByLabel} small />
+            {askedName !== null || scheduledTaskIdOfOrigin(thread.createdByClient) === null ? (
+              <PersonMark label={shownPerson} small />
             ) : (
               <CalendarClockIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
             )}
-            <span className="min-w-0 truncate" dir={textDirection(startedByLabel)}>
+            <span className="min-w-0 truncate" dir={textDirection(shownPerson)}>
               {/* A schedule's thread often carries its name already. */}
-              {scheduleMaker ?? (startedByLabel === thread.title ? gt`Scheduled` : startedByLabel)}
+              {askedName !== null
+                ? gt`Asked ${{ name: askedName }}`
+                : (scheduleMaker ??
+                  (startedByLabel === thread.title ? gt`Scheduled` : startedByLabel))}
             </span>
           </span>
         );
