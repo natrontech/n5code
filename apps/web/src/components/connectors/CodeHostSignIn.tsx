@@ -6,9 +6,11 @@ import {
   type SourceControlSignInPrompt,
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
-import { CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { CopyIcon, ExternalLinkIcon, LogInIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
+import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
+import { THREAD_DETAILS_PANEL_ICON_CLASS } from "~/components/chat/threadDetailsPanelStyles";
 import { sourceControlHostIcon } from "~/components/CommandPaletteAddProject";
 import { DeviceCode } from "~/components/settings/SourceControlAppSignInSettings";
 import { Button } from "~/components/ui/button";
@@ -48,11 +50,8 @@ export function CodeHostSignInButton(props: {
   readonly onSignedIn?: () => void;
   /** In a row that already names the host. */
   readonly inRow?: boolean;
-  /** Another control that starts it. */
-  readonly trigger?: (props: {
-    readonly disabled: boolean;
-    readonly onClick: () => void;
-  }) => ReactNode;
+  /** As a row of the thread's details. */
+  readonly inThreadDetails?: boolean;
 }) {
   const { environmentId, kind } = props;
   const gt = useGT();
@@ -101,8 +100,11 @@ export function CodeHostSignInButton(props: {
 
   return (
     <>
-      {props.trigger ? (
-        props.trigger({ disabled: !allowed, onClick: () => void begin() })
+      {props.inThreadDetails ? (
+        <ThreadDetailsControl disabled={!allowed} onClick={() => void begin()}>
+          <LogInIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+          <span className="truncate">{gt`Sign in to ${{ host: label }} to push`}</span>
+        </ThreadDetailsControl>
       ) : props.inRow ? (
         <Button
           size="sm"
