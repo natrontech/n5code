@@ -213,26 +213,40 @@ export function useOwnNames(): { environmentId: EnvironmentId; name: string }[] 
   });
 }
 
-/** Others who have a thread on screen right now, by name. Someone without a name is left out. */
-export function useOtherViewers(environmentId: EnvironmentId, threadId: ThreadId): string[] {
+/** Others with a name on a box, once each. Someone without a name is left out. */
+function useOtherNames(
+  environmentId: EnvironmentId,
+  include: (session: AuthClientSession) => boolean,
+): string[] {
   const own = useOwnName(environmentId);
-  // One string, so only a change of viewers renders again.
+  // One string, so only a change of names renders again.
   const names = useAtomValue(
     authEnvironment.accessChanges({ environmentId, input: null }),
     (result) => {
       const event = AsyncResult.getOrElse(result, () => null);
       if (event?.type !== "snapshot") return "";
-      const viewers = event.payload.clientSessions.flatMap((session) => {
+      const others = event.payload.clientSessions.flatMap((session) => {
         // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
         const { label } = session.client;
-        const here = session.connected && session.viewing?.includes(threadId);
-        return here && !session.current && label !== own && isPersonName(label) ? [label] : [];
+        const other = !session.current && label !== own && isPersonName(label);
+        return other && include(session) ? [label] : [];
       });
-      return [...new Set(viewers)].toSorted().join("\n");
+      return [...new Set(others)].toSorted().join("\n");
     },
   );
   return names === "" ? [] : names.split("\n");
 }
+
+/** Others who have a thread on screen right now, by name. */
+export const useOtherViewers = (environmentId: EnvironmentId, threadId: ThreadId) =>
+  useOtherNames(
+    environmentId,
+    (session) => session.connected && session.viewing?.includes(threadId) === true,
+  );
+
+/** Everyone else who works on a box, by name, connected or not. */
+export const useColleagues = (environmentId: EnvironmentId) =>
+  useOtherNames(environmentId, () => true);
 
 /** The name this person paired with on a box, or null where every signed-in account is theirs. */
 export function useBoxName(): string | null {
@@ -311,6 +325,12 @@ export const isNewsForMe = (
     registry.get(alertScopeAtom(thread.environmentId)),
     finished,
   );
+
+/** Who a thread asks to look at it, when that is this person. For alerts and the inbox. */
+export const lookRequestForMe = (
+  thread: Pick<EnvironmentThreadShell, "lookRequest">,
+  own: { readonly name: string | null },
+) => (thread.lookRequest && thread.lookRequest.to === own.name ? thread.lookRequest : null);
 
 /** Who started a thread: another person or a schedule. Null for this person's own threads. */
 export function useOtherStarter(

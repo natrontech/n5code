@@ -167,6 +167,7 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
           stack: null,
         },
       ],
+      lookRequest: { to: "Person B", by: "Person C" },
       historyOrigin: "v1_import",
       linkOrigin,
       tags: ["private"],
@@ -188,6 +189,7 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
     assert.isUndefined(result.targetThread.pullRequests?.[0]?.reviewTarget);
     assert.isUndefined(result.targetThread.delegatedFrom);
     assert.isUndefined(result.targetThread.handoff);
+    assert.isUndefined(result.targetThread.lookRequest);
     assert.equal(result.targetThread.historyOrigin, "v1_import");
     assert.deepEqual(result.targetThread.linkOrigin, linkOrigin);
     assert.deepEqual(result.targetThread.tags, ["private"]);

@@ -18,6 +18,7 @@ import {
   useOwnPerson,
 } from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
+import { AskToLook, LookRequestRow } from "./LookRequest";
 import { TakeOverThread } from "./TakeOverThread";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -94,6 +95,16 @@ export function ThreadDetailsSharing(props: {
             <UsersIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
             <span className="truncate">{gt`Everyone on this box sees it`}</span>
           </div>
+        )}
+        {!shared || threadId === null || !thread ? null : !thread.lookRequest ? (
+          <AskToLook environmentId={environmentId} threadId={threadId} />
+        ) : (
+          <LookRequestRow
+            className={ROW_CLASS}
+            environmentId={environmentId}
+            threadId={threadId}
+            request={thread.lookRequest}
+          />
         )}
         <ThreadDetailsControl
           render={<Link to="/connectors" search={{ machine: environmentId }} />}

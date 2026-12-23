@@ -108,6 +108,8 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
         delegatedFrom: _delegatedFrom,
         workflowRun: _workflowRun,
         handoff: _handoff,
+        // Natron: a colleague was asked to look at the source, not at its forks.
+        lookRequest: _lookRequest,
         // A side chat or a hidden fork joins no group, and no fork does while Thread groups is off.
         group: _group,
         ...inherited

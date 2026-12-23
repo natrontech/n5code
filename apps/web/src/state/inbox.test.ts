@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../test-fixtures";
 import { asOwnerLeftIt, inboxState, newestScheduleRuns } from "./inbox";
+import { lookRequestForMe } from "./n5";
 
 const now = "2026-06-20T12:00:00.000Z";
 const later = "2026-06-20T18:00:00.000Z";
@@ -50,6 +51,15 @@ describe("inboxState", () => {
       "finished",
     );
   });
+});
+
+it("asks only the colleague who was named to look at a thread", () => {
+  const lookRequest = { to: "Person B", by: "Person C" };
+  expect(lookRequestForMe({ lookRequest }, { name: "Person B" })).toBe(lookRequest);
+  expect(lookRequestForMe({ lookRequest }, { name: "Person C" })).toBeNull();
+  expect(lookRequestForMe({ lookRequest }, { name: null })).toBeNull();
+  expect(lookRequestForMe({ lookRequest: null }, { name: "Person B" })).toBeNull();
+  expect(lookRequestForMe({}, { name: null })).toBeNull();
 });
 
 it("keeps only the last finished run of each schedule", () => {

@@ -144,9 +144,14 @@ export function withCreationProvenance(
     case "thread.metadata.update": {
       // Its owner's connectors reach the thread, so people take one over only for themselves.
       const { createdByClient: _createdByClient, ...rest } = command;
-      return rest.takeOver === undefined || provenance.createdByClient === undefined
-        ? rest
-        : { ...rest, createdByClient: provenance.createdByClient };
+      const person = provenance.createdByClient;
+      return {
+        ...rest,
+        ...(rest.takeOver === undefined || person === undefined ? {} : { createdByClient: person }),
+        ...(rest.lookRequest
+          ? { lookRequest: { ...rest.lookRequest, by: person?.label ?? "" } }
+          : {}),
+      };
     }
     case "thread.fork":
     case "thread.merge_back":

@@ -3239,7 +3239,8 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 command.type === "thread.visit" ||
                 command.type === "thread.settle" ||
                 command.type === "thread.snooze" ||
-                (command.type === "thread.metadata.update" && command.takeOver === true)
+                (command.type === "thread.metadata.update" &&
+                  (command.takeOver === true || command.lookRequest != null))
                 ? clientOrigin
                 : Effect.undefined,
             ),

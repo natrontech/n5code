@@ -6050,6 +6050,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             ...(command.createdByClient === undefined
               ? {}
               : { createdByClient: command.createdByClient }),
+            ...(command.lookRequest === undefined ? {} : { lookRequest: command.lookRequest }),
+            // Natron: like a message, a request brings a settled thread back. Clients load only
+            // the newest settled ones, so the colleague might never see it.
+            ...(command.lookRequest && thread.settledOverride === "settled"
+              ? { settledOverride: null, settledAt: null, unsettledAt: now }
+              : {}),
             ...(command.limitRecovery === undefined ? {} : { limitRecovery }),
             ...(command.limitRecovery !== undefined &&
             limitRecovery?.snooze === true &&

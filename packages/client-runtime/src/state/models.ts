@@ -210,6 +210,8 @@ export interface EnvironmentThreadShell {
   readonly linkOrigin: OrchestrationV2ThreadShell["linkOrigin"] | null;
   /** The connection that started it, when the server recorded one. */
   readonly createdByClient: OrchestrationV2ThreadShell["createdByClient"] | null;
+  /** Natron: a colleague was asked to look at it. */
+  readonly lookRequest?: OrchestrationV2ThreadShell["lookRequest"];
   /** The thread in a linked environment that delegated this one, if one did. */
   readonly delegatedFrom: OrchestrationV2ThreadShell["delegatedFrom"] | null;
   /** A move to a linked environment: waiting, under way, done, or failed. */
@@ -396,6 +398,7 @@ export function presentThreadShell(
     forkedFrom: thread.forkedFrom,
     linkOrigin: thread.linkOrigin ?? null,
     createdByClient: thread.createdByClient ?? null,
+    ...(thread.lookRequest ? { lookRequest: thread.lookRequest } : {}),
     delegatedFrom: thread.delegatedFrom ?? null,
     handoff: thread.handoff ?? null,
     workflowRun: thread.workflowRun ?? null,

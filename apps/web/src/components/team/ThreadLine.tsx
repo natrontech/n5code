@@ -19,6 +19,8 @@ export function ThreadLine(props: {
   readonly thread: EnvironmentThreadShell;
   readonly place: string;
   readonly mark?: ReactNode;
+  /** What a colleague wants of this person. It counts more here than what the agent does. */
+  readonly message?: string | undefined;
 }) {
   const gt = useGT();
   const { thread, mark } = props;
@@ -41,19 +43,29 @@ export function ThreadLine(props: {
           className={cn(
             "flex min-w-0 gap-2 text-xs text-muted-foreground",
             mark === undefined && "max-w-1/2 shrink-0 max-sm:hidden",
+            props.message !== undefined && "hidden",
           )}
         >
           <span className="max-w-full shrink-0 truncate">{props.place}</span>
           {mark === undefined ? null : <LastReply thread={thread} />}
         </span>
+        {props.message === undefined ? null : (
+          <span className="line-clamp-2 text-xs text-muted-foreground">{props.message}</span>
+        )}
       </span>
-      <ThreadWork thread={thread} />
-      {status ? (
-        <span className={cn("shrink-0 text-xs font-medium", status.className)}>{status.label}</span>
-      ) : null}
-      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-        <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
-      </span>
+      {props.message !== undefined ? null : (
+        <>
+          <ThreadWork thread={thread} />
+          {status ? (
+            <span className={cn("shrink-0 text-xs font-medium", status.className)}>
+              {status.label}
+            </span>
+          ) : null}
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+          </span>
+        </>
+      )}
     </Link>
   );
 }

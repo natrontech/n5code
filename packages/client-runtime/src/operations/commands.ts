@@ -29,6 +29,7 @@ import {
   type RuntimeRequestId,
   type ThreadGroup,
   type ThreadId,
+  type ThreadLookRequest,
   type ThreadToolOverrides,
   type ThreadEnvMode,
   type UploadChatAttachment,
@@ -166,6 +167,7 @@ export interface UpdateThreadMetadataInput extends ThreadCommandInput {
   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
   readonly expectedEmpty?: boolean;
   readonly takeOver?: true;
+  readonly lookRequest?: ThreadLookRequest | null;
 }
 
 export interface SetThreadRuntimeModeInput extends ThreadCommandInput {
@@ -801,7 +803,8 @@ export const updateThreadMetadata = Effect.fn("EnvironmentCommands.updateThreadM
       input.regenerateTitle !== undefined ||
       input.linkedPullRequest !== undefined ||
       input.limitRecovery !== undefined ||
-      input.takeOver !== undefined
+      input.takeOver !== undefined ||
+      input.lookRequest !== undefined
     ) {
       result = yield* dispatch({
         type: "thread.metadata.update",
@@ -817,6 +820,7 @@ export const updateThreadMetadata = Effect.fn("EnvironmentCommands.updateThreadM
           ? {}
           : { linkedPullRequest: input.linkedPullRequest }),
         ...(input.takeOver === undefined ? {} : { takeOver: input.takeOver }),
+        ...(input.lookRequest === undefined ? {} : { lookRequest: input.lookRequest }),
       });
     }
     if (input.modelSelection !== undefined) {

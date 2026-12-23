@@ -680,6 +680,30 @@ it.effect("a thread stays unread for the person who started it when a colleague 
     const takenOver = yield* projections.getThread(threadId);
     assert.deepEqual(takenOver.createdByClient, colleague);
     assert.equal(takenOver.title, "Person B's thread");
+
+    // A request to look brings a settled thread back, and stays until someone ends it.
+    yield* orchestrator.dispatch({
+      type: "thread.settle",
+      commandId: CommandId.make("settle-owner-unread"),
+      threadId,
+    });
+    assert.equal((yield* projections.getThread(threadId)).settledOverride, "settled");
+    const lookRequest = { to: "Person B", by: "Person C", note: "Is this right?" };
+    const ask = (request: typeof lookRequest | null) =>
+      orchestrator
+        .dispatch({
+          type: "thread.metadata.update",
+          commandId: CommandId.make(`ask-${request === null ? "done" : "look"}`),
+          threadId,
+          lookRequest: request,
+        })
+        .pipe(Effect.andThen(projections.getThread(threadId)));
+    const asked = yield* ask(lookRequest);
+    assert.deepEqual(asked.lookRequest, lookRequest);
+    assert.isNull(asked.settledOverride);
+    assert.isNull(asked.settledAt);
+    assert.deepEqual(asked.createdByClient, colleague);
+    assert.isNull((yield* ask(null)).lookRequest);
   }).pipe(Effect.provide(layerTest)),
 );
 

@@ -198,6 +198,30 @@ it("gives a thread only to the connection that takes it over", () => {
   );
 });
 
+it("names who asks a colleague to look from the connection, and leaves the owner alone", () => {
+  const command = {
+    type: "thread.metadata.update",
+    commandId: CommandId.make("command:thread-management:look"),
+    threadId: ThreadId.make("thread:thread-management:look"),
+    lookRequest: { to: "Person C", by: "Person D", note: "Is this right?" },
+  } as const satisfies OrchestrationV2Command;
+  const ask = (
+    update: OrchestrationV2Command,
+    createdByClient?: { sessionId: string; label: string },
+  ) =>
+    ThreadManagementService.withCreationProvenance(update, {
+      createdBy: "user",
+      creationSource: "web",
+      ...(createdByClient === undefined ? {} : { createdByClient }),
+    });
+  expect(ask(command, { sessionId: "real", label: "Person B" })).toEqual({
+    ...command,
+    lookRequest: { ...command.lookRequest, by: "Person B" },
+  });
+  expect(ask(command)).toHaveProperty("lookRequest.by", "");
+  expect(ask({ ...command, lookRequest: null })).toHaveProperty("lookRequest", null);
+});
+
 it("names who opened a thread from the connection, never from the client's claim", () => {
   const visit: OrchestrationV2Command = {
     type: "thread.visit",

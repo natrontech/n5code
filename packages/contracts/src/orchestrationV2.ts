@@ -132,6 +132,15 @@ export const OrchestrationV2ClientOrigin = Schema.Struct({
 });
 export type OrchestrationV2ClientOrigin = typeof OrchestrationV2ClientOrigin.Type;
 
+/** Natron: someone asked a colleague, by name, to look at a thread. It stays until that is done. */
+export const ThreadLookRequest = Schema.Struct({
+  to: TrimmedNonEmptyString,
+  // Who asks. The server fills it in, whatever a client claims.
+  by: Schema.String,
+  note: Schema.optional(TrimmedNonEmptyString.check(Schema.isMaxLength(500))),
+});
+export type ThreadLookRequest = typeof ThreadLookRequest.Type;
+
 /** Copies a record's client origin onto another one, when it has one. */
 export const clientOriginFields = (source: {
   readonly createdByClient?: OrchestrationV2ClientOrigin | undefined;
@@ -637,6 +646,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
   historyOrigin: Schema.optional(OrchestrationV2ThreadHistoryOrigin),
   linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
+  lookRequest: Schema.optional(Schema.NullOr(ThreadLookRequest)),
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
   handoff: Schema.optional(OrchestrationV2ThreadHandoff),
@@ -2764,6 +2774,7 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
   historyOrigin: Schema.optional(OrchestrationV2ThreadHistoryOrigin),
   linkOrigin: Schema.optional(OrchestrationV2LinkOrigin),
+  lookRequest: Schema.optional(Schema.NullOr(ThreadLookRequest)),
   delegatedFrom: Schema.optional(OrchestrationV2DelegatedFrom),
   workflowRun: Schema.optional(OrchestrationV2WorkflowOrigin),
   handoff: Schema.optional(OrchestrationV2ThreadHandoff),
@@ -2864,6 +2875,7 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   ),
   historyOrigin: OrchestrationV2ThreadShell.fields.historyOrigin,
   linkOrigin: OrchestrationV2ThreadShell.fields.linkOrigin,
+  lookRequest: OrchestrationV2ThreadShell.fields.lookRequest,
   createdByClient: OrchestrationV2ThreadShell.fields.createdByClient,
   delegatedFrom: OrchestrationV2ThreadShell.fields.delegatedFrom,
   workflowRun: OrchestrationV2ThreadShell.fields.workflowRun,
@@ -3794,6 +3806,8 @@ export const OrchestrationV2Command = Schema.Union([
     // Natron: makes the thread the sender's, whose connection the server fills in.
     takeOver: Schema.optional(Schema.Literal(true)),
     createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
+    // Natron: asks a colleague to look; null ends it.
+    lookRequest: Schema.optional(Schema.NullOr(ThreadLookRequest)),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request.link"),

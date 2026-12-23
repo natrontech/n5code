@@ -13,7 +13,7 @@ import { Atom } from "effect/reactivity";
 
 import { useBoxTrouble } from "../components/boxes/boxTrouble";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { alertScopeAtom, NEEDS_PERSON, threadKey, WORKING } from "./n5";
+import { alertScopeAtom, lookRequestForMe, NEEDS_PERSON, threadKey, WORKING } from "./n5";
 import { mcpFailuresByEnvironmentAtom } from "./presentation";
 import { providersByEnvironmentIgnoringCheckedAtAtom } from "./server";
 import { environmentThreadShells } from "./threads";
@@ -27,6 +27,8 @@ export interface InboxThread {
   readonly thread: EnvironmentThreadShell;
   /** False when it only finished and nobody has looked yet. */
   readonly waiting: boolean;
+  /** The colleague who asked this person to look, and what at. */
+  readonly asked: { readonly by: string; readonly note?: string | undefined } | null;
 }
 
 export const isScheduled = (thread: EnvironmentThreadShell) =>
@@ -39,6 +41,8 @@ const sameThreads = (left: readonly InboxThread[], right: readonly InboxThread[]
   left.every(
     (entry, index) =>
       entry.waiting === right[index]?.waiting &&
+      entry.asked?.by === right[index]?.asked?.by &&
+      entry.asked?.note === right[index]?.asked?.note &&
       THREAD_FIELDS.every((field) => entry.thread[field] === right[index]?.thread[field]),
   );
 
@@ -88,6 +92,9 @@ const inboxThreadsAtom = Atom.family((now: string) =>
     const newestRuns = newestScheduleRuns(threads);
     const inbox = threads.flatMap((thread): InboxThread[] => {
       const scope = get(alertScopeAtom(thread.environmentId));
+      // Whatever state the thread is in, a colleague waits for this person.
+      const asked = lookRequestForMe(thread, scope);
+      if (asked !== null && thread.deletedAt === null) return [{ thread, waiting: true, asked }];
       const own = concernsPerson(thread.createdByClient, scope, true);
       const state = inboxState(own ? asOwnerLeftIt(thread) : thread, now);
       if (state === null) return [];
@@ -98,7 +105,7 @@ const inboxThreadsAtom = Atom.family((now: string) =>
       const concerned =
         concernsPerson(thread.createdByClient, scope, finished) &&
         (!finished || !isScheduled(thread) || newestRuns.has(thread));
-      return concerned ? [{ thread, waiting: !finished }] : [];
+      return concerned ? [{ thread, waiting: !finished, asked: null }] : [];
     });
     return inbox.sort((left, right) => activityOf(right).localeCompare(activityOf(left)));
   }).pipe(Atom.withEquality(sameThreads), Atom.withLabel("web-n5-inbox-threads")),

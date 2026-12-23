@@ -6,6 +6,7 @@ import { useMarkThreadVisited } from "~/hooks/useThreadActions";
 import { type InboxThread, isScheduled, type useInbox } from "~/state/inbox";
 import { threadKey, threadSchedule, useScheduleByThread, useStarterName } from "~/state/n5";
 import { boxTroubleText } from "../boxes/boxTrouble";
+import { askedLine } from "../chat/lookRequestText";
 import { PersonMark } from "../team/PersonMark";
 import { AttentionLine, ScheduleMark, ThreadLine } from "../team/ThreadLine";
 import { usePlaceOf } from "../team/usePlaceOf";
@@ -116,7 +117,7 @@ function Threads({ entries }: { readonly entries: readonly InboxThread[] }) {
   const placeOf = usePlaceOf();
   const scheduleByThread = useScheduleByThread();
   const starterName = useStarterName();
-  return entries.map(({ thread }) => {
+  return entries.map(({ thread, asked }) => {
     const schedule = threadSchedule(thread, scheduleByThread);
     // Only its owner still sees a thread that someone else put away.
     const name = thread.createdByClient?.putAwayBy;
@@ -130,7 +131,16 @@ function Threads({ entries }: { readonly entries: readonly InboxThread[] }) {
         place={[schedule === thread.title ? null : schedule, placeOf(thread), settled ?? snoozed]
           .filter((part) => part)
           .join(" · ")}
-        mark={isScheduled(thread) ? <ScheduleMark /> : <PersonMark label={starterName(thread)} />}
+        message={asked === null ? undefined : askedLine(gt, asked)}
+        mark={
+          asked !== null ? (
+            <PersonMark label={asked.by} />
+          ) : isScheduled(thread) ? (
+            <ScheduleMark />
+          ) : (
+            <PersonMark label={starterName(thread)} />
+          )
+        }
       />
     );
   });

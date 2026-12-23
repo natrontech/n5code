@@ -23054,5 +23054,22 @@
   "a300376e105c5c4e": ["Snoozed by ", ["name"]],
   "7173fccdf9c4af73": ["by ", ["name"]],
   "0ffe608c6b49e1b1": ["Restart ", ["provider"], " to apply this?"],
-  "71dc3d8edf5c6510": ["This stops the agents of ", ["names"], "."]
+  "71dc3d8edf5c6510": ["This stops the agents of ", ["names"], "."],
+  "f4672030707bd02a": "You were asked to look",
+  "1beff738f8b034dc": [["name"], " asks you to look"],
+  "f4c5485fa2d63730": "Could not save the request",
+  "766208e1c7a6768a": [["name"], " has it in the inbox now"],
+  "6734ccf9d12360f2": "Ask a colleague to look",
+  "dea2502f06f15321": ["Answer ", ["name"]],
+  "9248ca9743c9e7c9": "Colleague to ask",
+  "239e02315a53e240": "Message",
+  "86b19df391c2651e": "What should they look at?",
+  "2809aeaf6482b9b8": "Your answer",
+  "921c094ee0d07899": "Ask",
+  "3c1b66a2c683daa3": "Send",
+  "de4977dbf0ee93d5": "Withdraw",
+  "0c74d1bfbb308dbd": "Answer",
+  "7fa2e9dc1fd052ba": "They find this thread in their inbox. Its agent does not see your message.",
+  "0847034fd05aa7f9": ["Asked ", ["name"]],
+  "1930f1f6714a46f8": [["name"], " wrote to you"]
 }
