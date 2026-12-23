@@ -723,6 +723,21 @@ jobs:
 
           vp run dist:desktop:artifact "${args[@]}"
 
+      # Natron: while it is packed, the disk image is mounted and open to every user of the
+      # Mac, and ours has others. Check what came out: our app, the link, nothing else.
+      - name: Check the app in the disk image
+        if: inputs.platform == 'mac' && env.N5_MAC_SIGN_IDENTITY != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/n5-dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" release/*.dmg >/dev/null
+          trap 'hdiutil detach "$mount" -force >/dev/null || true' EXIT
+          codesign --verify --deep --strict -R="certificate leaf = H\"$N5_MAC_SIGN_IDENTITY\"" "$mount"/*.app
+          if [[ "$(ls "$mount" | wc -l)" -ne 2 || "$(readlink "$mount/Applications")" != /Applications ]]; then
+            echo "::error::The disk image holds more than the app:"; ls -l "$mount"; exit 1
+          fi
+
       # The CLI was submitted without waiting so Apple reviews it while the
       # desktop builds. Notarization does not change the archive bytes, but
       # nothing uploads them, so nothing publishes them, until Apple accepts.
