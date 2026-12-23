@@ -4733,7 +4733,6 @@
   "4d4fa2e9cff279f9": [["label"], " On"],
   "c3ebf54d06929c29": [["label"], " Off"],
   "22e0e3e507d81726": "Team",
-  "913511e1049b7645": "Runs",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Usage",
   "a4656c0da1840e7b": [
@@ -14312,5 +14311,6 @@
   "1200e62a6d540c14": [["hop"], " · Not checked"],
   "35191466396e93e0": ["+", ["percent"], "% now"],
   "eb1790e015a8b351": ["+", ["percent"], "% Resets momentarily"],
-  "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]]
+  "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]],
+  "49213a17364aac9b": "History"
 }
