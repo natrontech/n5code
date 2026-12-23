@@ -46,7 +46,7 @@ import {
   useEnvironments,
   usePrimaryEnvironmentId,
 } from "~/state/environments";
-import { countThreads, useScheduleMaker, useSidebarThreadOwner, useStarterName } from "~/state/n5";
+import { countThreads, useSidebarThreadOwner, useStarterName } from "~/state/n5";
 import { environmentHostPressureAtom } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
 import { useUiStateStore } from "~/uiStateStore";
@@ -325,7 +325,7 @@ function UseByPerson(props: {
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
 }) {
   const gt = useGT();
-  const people = usageThisWeek(props.threads, useStarterName(), useScheduleMaker());
+  const people = usageThisWeek(props.threads, useStarterName());
   if (people.length === 0) return null;
   const labels = new Map<string, string>(
     props.environments.map((environment) => [environment.environmentId, environment.label]),

@@ -16,6 +16,7 @@ import {
   concernsPerson,
   isOwnOrigin,
   isPersonName,
+  personBehind,
   scheduledTaskIdOfOrigin,
 } from "@t3tools/shared/scheduleOrigin";
 import * as Cause from "effect/Cause";
@@ -37,15 +38,6 @@ import { environmentSession, useEnvironmentSessionId, useOwnSessionIds } from ".
 
 const scheduledTasksAtom = environmentAtomList("web-n5-scheduled-tasks", (environmentId) =>
   serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
-);
-
-/** The client that made each schedule on a machine, by task id. Alerts live outside React. */
-export const scheduleMakersAtom = Atom.family((environmentId: EnvironmentId) =>
-  Atom.make((get) => {
-    const live = get(serverEnvironment.scheduledTasksLive({ environmentId, input: {} }));
-    const tasks = AsyncResult.getOrElse(live, () => null)?.tasks ?? [];
-    return new Map(tasks.map((task) => [String(task.id), task.createdByClient]));
-  }).pipe(Atom.withLabel(`web-n5-schedule-makers:${environmentId}`)),
 );
 
 const accessAtom = environmentAtomList("web-n5-access", (environmentId) =>
@@ -275,15 +267,19 @@ export function useOwnership() {
   };
 }
 
-/** The person who started a thread; empty when only a device without a name is recorded. */
+/**
+ * The person behind a thread: who started it, or made the schedule that did. Empty when nobody
+ * with a name is recorded.
+ */
 export function useStarterName(): (
   thread: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">,
 ) => string {
   const { ownsThread } = useOwnership();
   const own = useOwnPerson();
-  return (thread) => {
-    const label = thread.createdByClient?.label;
-    return ownsThread(thread) ? own : isPersonName(label) ? label : "";
+  return ({ environmentId, createdByClient }) => {
+    const person = personBehind(createdByClient) ?? null;
+    if (ownsThread({ environmentId, createdByClient: person })) return own;
+    return isPersonName(person?.label) ? person.label : "";
   };
 }
 
@@ -328,14 +324,8 @@ export function useOtherScheduleMaker(
   environmentId: EnvironmentId,
   origin: EnvironmentThreadShell["createdByClient"],
 ): string | null {
-  const taskId = scheduledTaskIdOfOrigin(origin);
-  const maker = useAtomValue(scheduleMakersAtom(environmentId), (makers) =>
-    taskId === null ? undefined : makers.get(taskId),
-  );
-  const other = useOtherStarter(environmentId, maker ?? null);
-  // A schedule that another schedule's agent made has no person behind it.
-  if (other === null || scheduledTaskIdOfOrigin(other) !== null) return null;
-  return isPersonName(other.label) ? other.label : null;
+  const label = useOtherStarter(environmentId, origin?.maker ?? null)?.label;
+  return isPersonName(label) ? label : null;
 }
 
 /**
@@ -364,27 +354,6 @@ export function threadSchedule(
       ? null
       : (thread.createdByClient?.label ?? null))
   );
-}
-
-/** Who made the schedule a thread runs for; empty when nobody with a name is recorded. */
-export function useScheduleMaker(): (thread: EnvironmentThreadShell) => string {
-  const lists = useScheduledTaskLists();
-  const starterName = useStarterName();
-  const makers = new Map<string, string>();
-  for (const { environmentId, tasks } of lists) {
-    for (const task of tasks ?? []) {
-      const createdByClient = task.createdByClient ?? null;
-      // A schedule that another schedule's agent made has no person behind it.
-      if (scheduledTaskIdOfOrigin(createdByClient) !== null) continue;
-      const name = starterName({ environmentId, createdByClient });
-      makers.set(threadKey(environmentId, task.id), name);
-      if (task.threadId !== null) makers.set(threadKey(environmentId, task.threadId), name);
-    }
-  }
-  return ({ environmentId, id, createdByClient }) =>
-    makers.get(threadKey(environmentId, id)) ??
-    makers.get(threadKey(environmentId, scheduledTaskIdOfOrigin(createdByClient) ?? "")) ??
-    "";
 }
 
 /** Whose pull requests and issues are whose, from the threads behind them. */
@@ -432,22 +401,18 @@ export const ownerPerson = (owner: string) =>
 export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell) => boolean {
   const own = useOwnPerson();
   const starterName = useStarterName();
-  const scheduleMaker = useScheduleMaker();
   const byThread = useScheduleByThread();
   const person = owner === "mine" ? own : ownerPerson(owner);
   return (thread) => {
     if (owner === "scheduled") return threadSchedule(thread, byThread) !== null;
-    return person === null || starterName(thread) === person || scheduleMaker(thread) === person;
+    return person === null || starterName(thread) === person;
   };
 }
 
-/** Grows as boxes answer who is on them and who made their schedules, which `useOwnerThreads` needs. */
+/** Grows as boxes answer who is on them, which `useOwnerThreads` needs. */
 export function useOwnersLoaded(): number {
   const shared = useAtomValue(sharedListAtom(environmentIdsKey(useConnectedEnvironmentIds())));
-  const lists = useScheduledTaskLists();
-  return (
-    shared.filter((it) => it !== null).length + lists.filter(({ tasks }) => tasks !== null).length
-  );
+  return shared.filter((it) => it !== null).length;
 }
 
 /** Live threads by what they need, for the sidebar's page counts. */

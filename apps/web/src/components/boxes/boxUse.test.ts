@@ -1,4 +1,4 @@
-import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
+import { personBehind, scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import { expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../../test-fixtures";
@@ -12,15 +12,15 @@ it("counts a schedule's runs for whoever made it, and the rest as schedules", ()
     updatedAt: at,
     createdByClient,
   });
+  const personB = { sessionId: "laptop", label: "Person B" };
   const use = usageThisWeek(
     [
-      thread({ sessionId: "laptop", label: "Person B" }),
-      thread(scheduleClientOrigin("nightly", "Nightly")),
-      thread(scheduleClientOrigin("nightly", "Nightly")),
+      thread(personB),
+      thread(scheduleClientOrigin("nightly", "Nightly", personB)),
+      thread(scheduleClientOrigin("nightly", "Nightly", personB)),
       thread(scheduleClientOrigin("old", "Old")),
     ],
-    ({ createdByClient }) => createdByClient?.label ?? "",
-    ({ createdByClient }) => (createdByClient?.label === "Nightly" ? "Person B" : ""),
+    ({ createdByClient }) => personBehind(createdByClient)?.label ?? "",
   );
   expect(
     use.map(({ name, schedules, total, scheduled }) => [name, schedules, total, scheduled]),

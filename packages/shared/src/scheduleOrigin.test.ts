@@ -44,6 +44,14 @@ describe("concernsPerson", () => {
     expect(concernsPerson(schedule, own, false)).toBe(true);
   });
 
+  it("tells whoever made a schedule that a run finished", () => {
+    const madeBy = (label: string) =>
+      scheduleClientOrigin("task", "Nightly check", { sessionId: "gone", label });
+    expect(concernsPerson(madeBy("jan"), own, true)).toBe(true);
+    expect(concernsPerson(madeBy("Person B"), own, true)).toBe(false);
+    expect(concernsPerson(madeBy("Person B"), own, false)).toBe(true);
+  });
+
   it("tells everything on a machine of one's own, and while it is unclear who this is", () => {
     expect(concernsPerson(other, { ...own, shared: false }, true)).toBe(true);
     expect(concernsPerson(schedule, { ...own, shared: false }, true)).toBe(true);
@@ -79,6 +87,14 @@ describe("marksRead", () => {
     expect(marksRead(laptop, { sessionId: "tablet", label: "Safari on iOS" })).toBe(false);
     expect(marksRead(laptop, laptop)).toBe(true);
     expect(marksRead(laptop, { sessionId: "phone", label: "Person B" })).toBe(true);
+  });
+
+  it("keeps a schedule's result new until whoever made it has seen it", () => {
+    const run = scheduleClientOrigin("task", "Nightly check", laptop);
+    expect(marksRead(run, colleague)).toBe(false);
+    expect(marksRead(run, { sessionId: "phone", label: "Person B" })).toBe(true);
+    // A schedule that a scheduled agent made belongs to the same person.
+    expect(scheduleClientOrigin("next", "Follow up", run).maker).toEqual(laptop);
   });
 
   it("lets anyone read what has no person to come back for it", () => {

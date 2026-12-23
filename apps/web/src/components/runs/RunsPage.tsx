@@ -49,7 +49,6 @@ import {
   useOwnerThreads,
   useStarterName,
   useScheduleByThread,
-  useScheduleMaker,
   WORKING,
 } from "~/state/n5";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
@@ -90,7 +89,6 @@ export function RunsPage() {
   const scheduleByThread = useScheduleByThread();
   const isOwnerThread = useOwnerThreads(filter);
   const starterName = useStarterName();
-  const scheduleMaker = useScheduleMaker();
   const projects = useProjects();
   const threads = useQuietThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
@@ -116,7 +114,7 @@ export function RunsPage() {
           at,
           atMs: at === null ? 0 : Date.parse(at),
           schedule,
-          starter: schedule === null ? starterName(thread) : scheduleMaker(thread),
+          starter: starterName(thread),
           project: projectTitles.get(threadKey(thread.environmentId, thread.projectId)) ?? null,
           environment: environmentLabels.get(thread.environmentId) ?? null,
         },

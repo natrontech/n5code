@@ -1640,7 +1640,11 @@ export const layer = Layer.effect(
                       },
                       createdBy: active.createdBy,
                       creationSource: active.creationSource,
-                      createdByClient: scheduleClientOrigin(active.id, active.title),
+                      createdByClient: scheduleClientOrigin(
+                        active.id,
+                        active.title,
+                        active.createdByClient,
+                      ),
                     }),
                   ),
                   Effect.map((launched) => launched.threadId),

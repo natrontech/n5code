@@ -18,7 +18,6 @@ interface PersonUse {
 export function usageThisWeek(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   starterName: (thread: EnvironmentThreadShell) => string,
-  scheduleMaker: (thread: EnvironmentThreadShell) => string,
 ): PersonUse[] {
   const since = Date.now() - WEEK_MS;
   const byPerson = new Map<string, PersonUse>();
@@ -28,7 +27,7 @@ export function usageThisWeek(
     const origin = thread.createdByClient;
     if (!origin) continue;
     const scheduled = scheduledTaskIdOfOrigin(origin) !== null;
-    const name = scheduled ? scheduleMaker(thread) : starterName(thread);
+    const name = starterName(thread);
     const schedules = scheduled && name === "";
     const key = schedules ? "schedules" : `person:${name}`;
     const use = byPerson.get(key);

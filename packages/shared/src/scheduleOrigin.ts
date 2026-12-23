@@ -4,10 +4,23 @@
  */
 const PREFIX = "schedule:";
 
-export const scheduleClientOrigin = (taskId: string, title: string) => ({
-  sessionId: `${PREFIX}${taskId}`,
-  label: title,
-});
+interface Client {
+  readonly sessionId: string;
+  readonly label: string;
+}
+
+interface Origin extends Client {
+  readonly maker?: Client | undefined;
+}
+
+export const scheduleClientOrigin = (taskId: string, title: string, creator?: Origin) => {
+  const maker = personBehind(creator);
+  return {
+    sessionId: `${PREFIX}${taskId}`,
+    label: title,
+    ...(maker ? { maker: { sessionId: maker.sessionId, label: maker.label } } : {}),
+  };
+};
 
 /** Starts a schedule's last error when a check skipped the run: a note, not a failure. */
 export const SCHEDULE_SKIPPED = "Skipped: ";
@@ -19,6 +32,10 @@ export const scheduledTaskIdOfOrigin = (
   origin != null && origin.sessionId.startsWith(PREFIX)
     ? origin.sessionId.slice(PREFIX.length)
     : null;
+
+/** The client a person used: to start it, or to make the schedule that did. */
+export const personBehind = (origin: Origin | null | undefined): Client | null | undefined =>
+  scheduledTaskIdOfOrigin(origin) === null ? origin : origin?.maker;
 
 /** How tools and commits name who asked: the person's label, or "schedule: <task title>". */
 export const requesterLabel = (origin: { readonly sessionId: string; readonly label: string }) =>
@@ -45,10 +62,10 @@ export const isOwnOrigin = (
 
 /**
  * Whether a thread's news is for this client's person. On a box with others that is their own
- * threads, and a schedule only while it needs someone: everyone would hear of each finished run.
+ * threads and the runs of schedules they made. A run that needs someone is for everyone.
  */
 export const concernsPerson = (
-  origin: { readonly sessionId: string; readonly label: string } | null | undefined,
+  origin: Origin | null | undefined,
   own: {
     readonly sessionId: string | null;
     readonly name: string | null;
@@ -58,7 +75,10 @@ export const concernsPerson = (
 ): boolean => {
   // Nobody recorded, or not known yet who this is: better one alert too many.
   if (!own.shared || own.sessionId === null || origin == null) return true;
-  return scheduledTaskIdOfOrigin(origin) === null ? isOwnOrigin(origin, own) : !finished;
+  return (
+    isOwnOrigin(personBehind(origin), own) ||
+    (scheduledTaskIdOfOrigin(origin) !== null && !finished)
+  );
 };
 
 /** What devices without a name are called, before and since N5: the app, or a browser and system. */
@@ -70,15 +90,17 @@ export const isPersonName = (label: string | undefined): label is string =>
 
 /**
  * Whether opening a thread marks it read. The mark is one per thread, so a result a named person
- * asked for stays new until they have seen it, whoever looks first. Anything else has no owner
- * who could come back for it.
+ * asked for, or their schedule, stays new until they have seen it, whoever looks first. Anything
+ * else has no owner who could come back for it.
  */
 export const marksRead = (
-  origin: { readonly sessionId: string; readonly label: string } | null | undefined,
-  visitor: { readonly sessionId: string; readonly label: string } | undefined,
-): boolean =>
-  visitor === undefined ||
-  origin == null ||
-  scheduledTaskIdOfOrigin(origin) !== null ||
-  !isPersonName(origin.label) ||
-  isOwnOrigin(origin, { sessionId: visitor.sessionId, name: visitor.label });
+  origin: Origin | null | undefined,
+  visitor: Client | undefined,
+): boolean => {
+  const person = personBehind(origin);
+  return (
+    visitor === undefined ||
+    !isPersonName(person?.label) ||
+    isOwnOrigin(person, { sessionId: visitor.sessionId, name: visitor.label })
+  );
+};

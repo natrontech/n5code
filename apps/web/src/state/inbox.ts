@@ -6,17 +6,14 @@ import {
   resolveThreadListRowStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { ServerProvider } from "@t3tools/contracts";
-import {
-  concernsPerson,
-  isOwnOrigin,
-  scheduledTaskIdOfOrigin,
-} from "@t3tools/shared/scheduleOrigin";
+import { concernsPerson, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Atom } from "effect/reactivity";
 
 import { useBoxTrouble } from "../components/boxes/boxTrouble";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { alertScopeAtom, NEEDS_PERSON, scheduleMakersAtom, threadKey, WORKING } from "./n5";
+import { alertScopeAtom, NEEDS_PERSON, threadKey, WORKING } from "./n5";
 import { mcpFailuresByEnvironmentAtom } from "./presentation";
 import { providersByEnvironmentIgnoringCheckedAtAtom } from "./server";
 import { environmentThreadShells } from "./threads";
@@ -75,12 +72,15 @@ export function newestScheduleRuns(
   return new Set(Array.from(newest.values(), ({ thread }) => thread));
 }
 
+const activityOf = ({ thread }: InboxThread) => resolveThreadActivityTimestamp(thread) ?? "";
+
+/** Newest first. */
 const inboxThreadsAtom = Atom.family((now: string) =>
   Atom.make((get): readonly InboxThread[] => {
     const underParent = get(environmentThreadShells.delegatedUnderParentAtom);
     const threads = get(environmentThreadShells.visibleThreadShellsAtom);
     const newestRuns = newestScheduleRuns(threads);
-    return threads.flatMap((thread) => {
+    const inbox = threads.flatMap((thread): InboxThread[] => {
       const state = inboxState(thread, now);
       if (state === null) return [];
       const finished = state === "finished";
@@ -88,16 +88,12 @@ const inboxThreadsAtom = Atom.family((now: string) =>
       // The parent thread tells the person about its helpers.
       if (isShownUnderParent(ref, thread.lineage, underParent)) return [];
       const scope = get(alertScopeAtom(thread.environmentId));
-      const taskId = scheduledTaskIdOfOrigin(thread.createdByClient);
-      // A finished run is news for whoever made its schedule, not for everyone on the box.
       const concerned =
-        finished && taskId !== null
-          ? newestRuns.has(thread) &&
-            (!scope.shared ||
-              isOwnOrigin(get(scheduleMakersAtom(thread.environmentId)).get(taskId), scope))
-          : concernsPerson(thread.createdByClient, scope, finished);
+        concernsPerson(thread.createdByClient, scope, finished) &&
+        (!finished || !isScheduled(thread) || newestRuns.has(thread));
       return concerned ? [{ thread, waiting: !finished }] : [];
     });
+    return inbox.sort((left, right) => activityOf(right).localeCompare(activityOf(left)));
   }).pipe(Atom.withEquality(sameThreads), Atom.withLabel("web-n5-inbox-threads")),
 );
 

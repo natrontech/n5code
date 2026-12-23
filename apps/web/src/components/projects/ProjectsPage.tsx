@@ -26,7 +26,7 @@ import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { threadKey, useIsShared, useScheduleMaker, useStarterName, WORKING } from "~/state/n5";
+import { threadKey, useIsShared, useStarterName, WORKING } from "~/state/n5";
 
 const SHOWN_THREADS = 3;
 
@@ -166,14 +166,11 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
   const gt = useGT();
   const startThread = useNewThreadHandler();
   const starterName = useStarterName();
-  const scheduleMaker = useScheduleMaker();
   const { project, threads } = entry;
   const title = project.isScratch ? gt`No project` : project.title;
   const isScheduled = (thread: EnvironmentThreadShell) =>
     scheduledTaskIdOfOrigin(thread.createdByClient) !== null;
-  const personOf = (thread: EnvironmentThreadShell) =>
-    isScheduled(thread) ? scheduleMaker(thread) : starterName(thread);
-  const people = [...new Set(threads.map(personOf))].filter((person) => person !== "");
+  const people = [...new Set(threads.map(starterName))].filter((person) => person !== "");
   const working = threads.filter((thread) => WORKING.has(resolveThreadListStatus(thread))).length;
   const repository = project.repositoryIdentity
     ? repositoryGroupingDisplayNameOf(project.repositoryIdentity)
@@ -217,8 +214,8 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           thread={thread}
           place={
             isScheduled(thread)
-              ? [personOf(thread), gt`Schedule`].filter((part) => part !== "").join(" · ")
-              : personOf(thread) || (thread.createdByClient?.label ?? "")
+              ? [starterName(thread), gt`Schedule`].filter((part) => part !== "").join(" · ")
+              : starterName(thread) || (thread.createdByClient?.label ?? "")
           }
         />
       ))}
