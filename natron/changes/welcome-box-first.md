@@ -1,0 +1,1 @@
+- **The first start leads to the box.** On a new laptop "Add a box" is the main button of the welcome page, and once a box is connected you can go right on. Next to your name, "Customize" picks the colour and the initials or icon others see.

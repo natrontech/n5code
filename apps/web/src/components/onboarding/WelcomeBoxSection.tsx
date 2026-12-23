@@ -3,10 +3,12 @@ import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
-import { LaptopIcon, UsersIcon } from "lucide-react";
+import { LaptopIcon, ServerIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
+import { OwnMark } from "~/components/team/OwnMark";
+import { PersonMark } from "~/components/team/PersonMark";
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
 import { connectedBoxes, welcomeAgentState } from "~/onboarding/welcomePage.logic";
@@ -14,6 +16,7 @@ import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomL
 import { useEnvironments } from "~/state/environments";
 import { useOwnLabel } from "~/state/n5";
 import { environmentProvidersIgnoringCheckedAtAtom, serverEnvironment } from "~/state/server";
+import { RowIcon } from "./WelcomeAgentSetup";
 
 const agentReadyAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => {
@@ -53,51 +56,69 @@ export function WelcomeBoxSection() {
   return (
     <section className="grid gap-x-10 border-b border-border/60 py-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
       <h2 className="text-sm leading-10 text-muted-foreground">{gt`Box`}</h2>
-      <div className="flex min-w-0 flex-col gap-2 py-2">
-        {boxes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {gt`Agents run on a box. Add one over SSH; it knows you by your key.`}
-          </p>
-        ) : (
-          boxes.map((box) => (
-            <div key={box.environmentId} className="flex min-w-0 items-center gap-2 text-sm">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2 shrink-0 rounded-full",
-                  box.connection.phase === "connected" ? "bg-success" : "bg-muted-foreground",
-                )}
-              />
-              <span className="min-w-0 truncate font-medium">{box.label}</span>
-              <span className="truncate text-xs text-muted-foreground">
-                {connectionStatusTitle(box.connection, m)}
-              </span>
+      <div className="flex min-w-0 items-start gap-3 py-2 max-sm:flex-col">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+          {boxes.length === 0 ? (
+            <div className="flex gap-3 text-sm text-muted-foreground">
+              <RowIcon>
+                <ServerIcon aria-hidden className="size-4" />
+              </RowIcon>
+              {gt`Agents run on a box. Add one over SSH; it knows you by your key.`}
             </div>
-          ))
-        )}
-        {ownLabel === null ? null : (
-          <p className="text-sm text-muted-foreground">{gt`You appear as ${{ label: ownLabel }}`}</p>
-        )}
-        {/* Who sees what, said once, before the first thread. */}
-        <ul className="flex flex-col gap-1.5 py-1 text-sm text-muted-foreground [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
-          <li className="flex gap-2">
-            <UsersIcon aria-hidden />
-            {gt`On a box, everyone sees every thread and can reply. Agents keep working when you close your laptop.`}
-          </li>
-          {isElectron ? (
-            <li className="flex gap-2">
-              <LaptopIcon aria-hidden />
-              {gt`On this computer, only you see your threads. Keep customer data here.`}
+          ) : (
+            boxes.map((box) => (
+              <div key={box.environmentId} className="flex min-w-0 items-center gap-3 text-sm">
+                <RowIcon>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-2 rounded-full",
+                      box.connection.phase === "connected" ? "bg-success" : "bg-muted-foreground",
+                    )}
+                  />
+                </RowIcon>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate font-medium">{box.label}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {connectionStatusTitle(box.connection, m)}
+                  </span>
+                </span>
+              </div>
+            ))
+          )}
+          {ownLabel === null ? null : (
+            <div className="flex min-w-0 items-center gap-3 text-sm text-muted-foreground">
+              <PersonMark label={ownLabel} className="size-5" />
+              <span className="min-w-0 truncate">{gt`You appear as ${{ label: ownLabel }}`}</span>
+              <OwnMark name={ownLabel} />
+            </div>
+          )}
+          {/* Who sees what, said once, before the first thread. */}
+          <ul className="flex flex-col gap-2 text-sm text-pretty text-muted-foreground">
+            <li className="flex gap-3">
+              <RowIcon>
+                <UsersIcon aria-hidden className="size-4" />
+              </RowIcon>
+              {gt`On a box, everyone sees every thread and can reply. Agents keep working when you close your laptop.`}
             </li>
-          ) : null}
-        </ul>
-        <div>
+            {isElectron ? (
+              <li className="flex gap-3">
+                <RowIcon>
+                  <LaptopIcon aria-hidden className="size-4" />
+                </RowIcon>
+                {gt`On this computer, only you see your threads. Keep customer data here.`}
+              </li>
+            ) : null}
+          </ul>
+        </div>
+        <div className="shrink-0 max-sm:pl-8">
           <AddEnvironmentDialog
             open={open}
             routeTarget={null}
             error={error}
             savedEnvironments={saved}
             box
+            primary={boxes.length === 0}
             onOpenChange={(next) => {
               setOpen(next);
               if (!next) setError(null);

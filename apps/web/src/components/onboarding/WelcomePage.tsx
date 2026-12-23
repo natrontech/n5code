@@ -578,6 +578,9 @@ function AgentsSection({
 }) {
   const { serverConfig, checking, readyCount, firstClass, found, available } =
     useWelcomeAgents(environmentId);
+  // Natron: a box brings its agents, so nothing here has to be set up. In the app, adding the
+  // box is the black button instead.
+  const hasBox = useReadyBox() !== null;
   const gt = useGT();
   const m = useMessages();
   const managedPolicy = useManagedPolicy(environmentId);
@@ -789,7 +792,7 @@ function AgentsSection({
         readyCount={readyCount}
         label={isPrimary ? null : label}
         action={
-          toSetUp.length > 1 ? (
+          toSetUp.length > 1 && !hasBox ? (
             <Button
               size="sm"
               variant="outline"
@@ -819,7 +822,9 @@ function AgentsSection({
                 setup.queue.includes(provider.instanceId) &&
                 needsWork(provider.instanceId)
               }
-              primary={toSetUp[0] === provider && openId === null}
+              primary={
+                !isElectron && readyCount === 0 && toSetUp[0] === provider && openId === null
+              }
               canSetUp={canSetUp}
               terminalAvailable={
                 canOperateTerminal && terminalCommandFor(provider, serverConfig) !== null
