@@ -156,7 +156,7 @@ function Rail({ className }: { readonly className: string }) {
         {/* On a Mac the window's own buttons take this corner. */}
         <Link
           to="/"
-          aria-label={gt`T3 Code home`}
+          aria-label={gt`N5 Code home`}
           className="n5-rail-logo rounded-md p-1 outline-none [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <T3Wordmark aria-hidden className="h-4 w-auto" />

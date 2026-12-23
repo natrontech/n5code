@@ -20108,7 +20108,6 @@
   "5d79960ab601b701": "选择快捷键",
   "2fbd421139ce3c29": "后退",
   "c4828c33d09ed09c": "前进",
-  "18600b36873c0a35": "T3 Code 首页",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22485,5 +22484,6 @@
   "8f2f0abfdab4470c": "Owner",
   "1fe6badf8f457067": ["Agents run on ", ["box"], "."],
   "b492f8e524bcab25": "On a box, everyone sees every thread and can reply. Agents keep working when you close your laptop.",
-  "ee3cf1999068a4ab": "On this computer, only you see your threads. Keep customer data here."
+  "ee3cf1999068a4ab": "On this computer, only you see your threads. Keep customer data here.",
+  "814e1bc53fa04add": "N5 Code home"
 }

@@ -150,7 +150,7 @@ const ownNamesAtom = environmentAtomList("web-n5-own-names", ownNameAtom);
 
 const isRefusal = Schema.is(EnvironmentAuthorizationError);
 
-const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
+export const sharedAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get): boolean | null => {
     const result = get(authEnvironment.accessChanges({ environmentId, input: null }));
     // A machine that refuses to say who is on it is someone else's, so others work there too.

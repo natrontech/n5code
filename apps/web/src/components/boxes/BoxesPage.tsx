@@ -205,7 +205,7 @@ function BoxCard(props: {
           />
           <Gauge
             label={gt`Memory`}
-            value={`${formatBytes(sample.totalMemoryBytes - sample.availableMemoryBytes)} / ${formatBytes(sample.totalMemoryBytes)}`}
+            value={gt`${{ free: formatBytes(sample.availableMemoryBytes) }} free`}
             share={1 - sample.availableMemoryBytes / sample.totalMemoryBytes}
             warn={pressure?.memory !== undefined && pressure.memory !== "none"}
           />
