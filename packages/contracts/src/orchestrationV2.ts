@@ -3783,6 +3783,9 @@ export const OrchestrationV2Command = Schema.Union([
     limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecoveryUpdate)),
     /** Link (object) or unlink (null) a pull request; absent leaves it unchanged. */
     linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
+    // Natron: makes the thread the sender's, whose connection the server fills in.
+    takeOver: Schema.optional(Schema.Literal(true)),
+    createdByClient: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request.link"),

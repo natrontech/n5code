@@ -3233,7 +3233,8 @@ export const layerOrchestrationDispatchWsRpc = (options: {
               command.type === "thread.create" ||
                 command.type === "message.dispatch" ||
                 command.type === "runtime-request.respond" ||
-                command.type === "thread.visit"
+                command.type === "thread.visit" ||
+                (command.type === "thread.metadata.update" && command.takeOver === true)
                 ? clientOrigin
                 : Effect.undefined,
             ),

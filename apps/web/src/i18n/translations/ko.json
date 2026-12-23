@@ -20553,7 +20553,6 @@
       }
     ]
   ],
-  "934a02bf18436f86": ["Started by ", ["who"]],
   "5b43574dce682f85": "오류가 발생했습니다",
   "f923e3ed6cf7fd31": "스레드 다시 알림",
   "9440a93941cd8f94": "설정 중",
@@ -22778,8 +22777,6 @@
   "6b0016b441e06b38": "Threads without a repository",
   "52e452daee895624": "Schedule",
   "8312d0ef57babbb8": "Who sees it and connectors",
-  "23eeb510258f5a17": "Started by you",
-  "0374ce62c693d43a": ["Started by ", ["name"]],
   "80d9a9656c988c00": ["Schedule ", ["name"]],
   "b7eee68ce445d355": "Everyone on this box sees it",
   "99bcfc2ead8c2570": "No connectors",
@@ -22864,5 +22861,10 @@
   "d8d9b82d3aedd102": "Person",
   "808125f87a214ea0": "Who used it, last 7 days",
   "9916cf42d2a65824": "Who used it",
-  "5c2ce8c8595558b0": "Started outside N5"
+  "5c2ce8c8595558b0": "Started outside N5",
+  "ba7ceb9e3a4ce4f2": [["name"], "'s thread"],
+  "a81756d7a02fb8e6": "Your thread",
+  "3530f8f9c35d9746": "Take over",
+  "682494d9b733748a": "You get its alerts, and its agent uses your connectors.",
+  "8825b74a231faf1f": "Could not take over the thread"
 }

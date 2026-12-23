@@ -16,7 +16,11 @@ export const SessionStarters = Context.Reference<Effect.Effect<ReadonlyMap<strin
   },
 );
 
-/** An agent's own threads carry no starter, so they count for whoever started the first one. */
+/**
+ * An agent's own threads carry no starter, so they count for whoever started the first one.
+ * ponytail: a thread someone took over counts for them from its start; keep each run's person
+ * here if that ever has to be exact.
+ */
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   return sql<{

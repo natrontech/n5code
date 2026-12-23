@@ -419,7 +419,7 @@ function SidebarThreadTooltip({
         ) : null}
         {thread.createdByClient ? (
           <div className="min-w-0 truncate text-muted-foreground" data-thread-started-by="">
-            {starter === null ? gt`Started by you` : gt`Started by ${{ who: starter.label }}`}
+            {starter === null ? gt`Your thread` : gt`${{ name: starter.label }}'s thread`}
           </div>
         ) : null}
         {thread.branch ? (

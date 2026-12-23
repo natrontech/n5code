@@ -164,6 +164,23 @@ it("names who answered a question from the connection, never from the client's c
   );
 });
 
+it("gives a thread only to the connection that takes it over", () => {
+  const update = {
+    type: "thread.metadata.update",
+    commandId: CommandId.make("command:thread-management:take-over"),
+    threadId: ThreadId.make("thread:thread-management:take-over"),
+    createdByClient: { sessionId: "forged", label: "Person B" },
+  } as const satisfies OrchestrationV2Command;
+  const createdByClient = { sessionId: "real", label: "Person C" };
+  const provenance = { createdBy: "user", creationSource: "web", createdByClient } as const;
+  expect(
+    ThreadManagementService.withCreationProvenance({ ...update, takeOver: true }, provenance),
+  ).toHaveProperty("createdByClient", createdByClient);
+  expect(ThreadManagementService.withCreationProvenance(update, provenance)).not.toHaveProperty(
+    "createdByClient",
+  );
+});
+
 it("names who opened a thread from the connection, never from the client's claim", () => {
   const visit: OrchestrationV2Command = {
     type: "thread.visit",

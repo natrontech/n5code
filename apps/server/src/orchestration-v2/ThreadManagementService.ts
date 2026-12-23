@@ -130,6 +130,13 @@ export function withCreationProvenance(
         ? rest
         : { ...rest, visitor: provenance.createdByClient };
     }
+    case "thread.metadata.update": {
+      // Its owner's connectors reach the thread, so people take one over only for themselves.
+      const { createdByClient: _createdByClient, ...rest } = command;
+      return rest.takeOver === undefined || provenance.createdByClient === undefined
+        ? rest
+        : { ...rest, createdByClient: provenance.createdByClient };
+    }
     case "thread.fork":
     case "thread.merge_back":
     case "delegated_task.request":

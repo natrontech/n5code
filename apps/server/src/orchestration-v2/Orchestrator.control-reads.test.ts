@@ -668,6 +668,18 @@ it.effect("a thread stays unread for the person who started it when a colleague 
     assert.isNull(afterColleague.lastVisitedAt);
     assert.ok(afterColleague.opens);
     assert.isNotNull((yield* visit({ ...starter, sessionId: "phone" })).lastVisitedAt);
+
+    const colleague = { sessionId: "other", label: "Person C" };
+    yield* orchestrator.dispatch({
+      type: "thread.metadata.update",
+      commandId: CommandId.make("take-over-owner-unread"),
+      threadId,
+      takeOver: true,
+      createdByClient: colleague,
+    });
+    const takenOver = yield* projections.getThread(threadId);
+    assert.deepEqual(takenOver.createdByClient, colleague);
+    assert.equal(takenOver.title, "Person B's thread");
   }).pipe(Effect.provide(layerTest)),
 );
 

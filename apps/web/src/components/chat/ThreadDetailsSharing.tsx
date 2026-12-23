@@ -12,6 +12,7 @@ import { useQuietThreadProjection, useQuietThreadShell } from "~/state/entities"
 import { useEnvironment } from "~/state/environments";
 import { useIsShared, useOtherStarter, useOwnName, useOwnPerson } from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
+import { TakeOverThread } from "./TakeOverThread";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
@@ -20,7 +21,7 @@ import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 const ROW_CLASS =
   "flex h-8 min-w-0 items-center gap-2.5 border border-transparent px-2.5 text-sm font-medium text-foreground/80";
 
-/** Natron: who started the thread, who else sees it, and which connectors its agent gets. */
+/** Natron: whose thread it is, who else sees it, and which connectors its agent gets. */
 export function ThreadDetailsSharing(props: {
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
@@ -67,13 +68,16 @@ export function ThreadDetailsSharing(props: {
             ) : (
               <PersonMark label={other?.label ?? own} small />
             )}
-            <span className="truncate">
+            <span className="min-w-0 flex-1 truncate">
               {other === null
-                ? gt`Started by you`
+                ? gt`Your thread`
                 : scheduledTaskIdOfOrigin(other) === null
-                  ? gt`Started by ${{ name: other.label }}`
+                  ? gt`${{ name: other.label }}'s thread`
                   : gt`Schedule ${{ name: other.label }}`}
             </span>
+            {other !== null && scheduledTaskIdOfOrigin(other) === null ? (
+              <TakeOverThread environmentId={environmentId} threadId={threadId} />
+            ) : null}
           </div>
         )}
         {!shared ? null : (
