@@ -331,11 +331,13 @@ export function RunsPage(props: {
                     {groupByDay(shown).map(({ day, runs: ofDay }) => (
                       <Fragment key={day}>
                         <tr className="border-b border-border/50 bg-muted/40">
-                          <TableCell colSpan={showBox ? 6 : 5}>
+                          {/* Spans the columns that every width shows; the others follow. */}
+                          <TableCell colSpan={4}>
                             <span className="block text-xs font-medium text-muted-foreground">
                               {dayLabel(day)}
                             </span>
                           </TableCell>
+                          <td colSpan={showBox ? 2 : 1} className="@max-2xl:hidden" />
                         </tr>
                         {ofDay.map((run) => (
                           <RunRow
