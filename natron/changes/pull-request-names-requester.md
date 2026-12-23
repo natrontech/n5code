@@ -1,1 +1,1 @@
-- **Pull requests say who asked.** On a shared box, every pull or merge request made with the button or by an agent's tool ends with the person, their schedule if one ran, and the thread. Before, GitHub and GitLab only showed the box's account.
+- **Pull requests and reviews say who asked.** On a shared box, every pull or merge request made with the button or by an agent's tool ends with the person, their schedule if one ran, and the thread. So does an agent's review or approval. Before, GitHub and GitLab only showed the box's account.

@@ -1996,6 +1996,28 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
       }),
     );
 
+    it.effect("names who asked for an approval, which goes out under the machine's account", () =>
+      Effect.gen(function* () {
+        const reviews: Array<PullRequestSubmitReviewInput> = [];
+        const harness = yield* makeHarness({
+          thread: {
+            ...branchThread,
+            createdByClient: { sessionId: "session-b", label: "Person B" },
+          },
+          pullRequests: {
+            submitReview: (input) => Effect.sync(() => void reviews.push(input)),
+          },
+        });
+        yield* harness.call("pull_request_review", {
+          verdict: "approve",
+          expectedHeadSha: "abc1234def5678",
+        });
+        expect(reviews).toMatchObject([
+          { body: `Requested by \`Person B\` in N5 thread \`${THREAD_ID}\`.\n` },
+        ]);
+      }),
+    );
+
     it.effect("updates labels, requests reviewers by login, and closes the PR", () =>
       Effect.gen(function* () {
         const calls: Array<unknown> = [];

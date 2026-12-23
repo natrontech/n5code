@@ -1642,13 +1642,13 @@ const make = Effect.gen(function* () {
               "Approving needs expectedHeadSha: the headSha pull_request_read reported for the commits you reviewed.",
           });
         }
-        const { target, ref } = yield* locate(input);
+        const { thread, target, ref } = yield* locate(input);
         const comments = yield* reviewComments(ref, input.comments ?? []);
         yield* pullRequests
           .submitReview({
             ...ref,
             verdict: input.verdict,
-            body: input.body ?? "",
+            body: withRequester(input.body ?? "", thread.createdByClient, thread.id),
             comments,
             ...(input.expectedHeadSha === undefined
               ? {}

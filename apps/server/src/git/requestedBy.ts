@@ -11,8 +11,8 @@ const code = (text: string) => `\`${text.replace(/[`\s]+/g, " ").trim()}\``;
 const words = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, " ").toLowerCase();
 
 /**
- * Natron: a pull request's text, ending with who asked for it and in which thread. A shared
- * machine opens every one with the same account, so without this nobody on the host can tell.
+ * Natron: a pull request's or review's text, ending with who asked for it and in which thread. A
+ * shared machine sends all of them with one account, so without this nobody on the host can tell.
  * Unchanged on a machine whose people have no names (a laptop), and when the text says it already.
  */
 export const withRequester = (
