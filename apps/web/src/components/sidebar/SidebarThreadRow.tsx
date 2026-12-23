@@ -113,6 +113,7 @@ import {
 } from "../Icons";
 import {
   hasUnseenCompletion,
+  wasScheduledRunStopped,
   limitResumesAt,
   resolveThreadListRowStatus,
   shouldRecedeThreadListRow,
@@ -761,6 +762,8 @@ export function resolveThreadStatusPresentation(
     readonly unread: boolean;
     /** Natron: when it continues by itself after the plan's limit. */
     readonly resumesAt?: string | null;
+    /** Natron: the unread run is a schedule's, and it was stopped. */
+    readonly stopped?: boolean;
   },
 ) {
   return input.status === "preparing" || input.status === "working"
@@ -829,9 +832,13 @@ export function resolveThreadStatusPresentation(
                       }
                     : input.unread
                       ? {
-                          label: gt({ context: "thread status" })`Done`,
-                          icon: "done" as const,
-                          className: "text-success-foreground",
+                          label: input.stopped
+                            ? gt`Stopped`
+                            : gt({ context: "thread status" })`Done`,
+                          icon: input.stopped ? ("failed" as const) : ("done" as const),
+                          className: input.stopped
+                            ? "text-warning-foreground"
+                            : "text-success-foreground",
                         }
                       : null;
 }
@@ -868,6 +875,7 @@ export function resolveSidebarThreadStatus(
           goal: thread.goal?.status === "active",
           woke: isWoke,
           unread: isUnread,
+          stopped: wasScheduledRunStopped(thread),
           resumesAt: limitResumesAt(thread),
         });
   return { status, topStatus, isWoke, isUnread };

@@ -70,6 +70,7 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+import { makeScheduleTimeLimit } from "./scheduleTimeLimit.ts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
@@ -565,6 +566,7 @@ export const layer = Layer.effect(
     const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
     const secretRequests = yield* SecretRequests.SecretRequests;
     const scheduler = yield* Scheduler.Scheduler;
+    const timeLimit = yield* makeScheduleTimeLimit;
     const readWebhookOrigin = yield* ScheduledTaskWebhookOrigin;
     const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
     const processRunner = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
@@ -1259,7 +1261,7 @@ export const layer = Layer.effect(
           latestRootProviderFailure(run, turnItems)?.message ??
           (run.status === "completed"
             ? "The turn ended without reading this prompt."
-            : UNSUCCESSFUL_RUN_ERRORS[run.status]);
+            : (timeLimit.stopReason(messageId) ?? UNSUCCESSFUL_RUN_ERRORS[run.status]));
         // Clears Queued in the same write, so no read sees the run as succeeded meanwhile.
         const updated = yield* sql`
           UPDATE scheduled_tasks
@@ -2050,6 +2052,7 @@ export const layer = Layer.effect(
     );
 
     yield* scheduler.register("scheduled-tasks", runDueTasks());
+    yield* scheduler.register("schedule-time-limit", timeLimit.stopLongRuns);
 
     const list: ScheduledTaskService["Service"]["list"] = () =>
       listRows().pipe(

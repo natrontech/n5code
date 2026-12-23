@@ -1,3 +1,4 @@
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { resolveThreadConnectionStatus, type EnvironmentThreadShell } from "./models.ts";
 import { hasUnseenRunFailure } from "./threadSettled.ts";
 
@@ -33,17 +34,26 @@ export type ThreadListStatusInput = Pick<
 };
 
 export type ThreadUnseenCompletionInput = Pick<EnvironmentThreadShell, "latestRun"> & {
+  readonly createdByClient?: EnvironmentThreadShell["createdByClient"] | undefined;
   readonly lastVisitedAt?: string | null | undefined;
   readonly source?: Pick<EnvironmentThreadShell["source"], "latestRunQuiet"> | undefined;
 };
 
 export type ThreadListRowStatusInput = ThreadListStatusInput & ThreadUnseenCompletionInput;
 
+/** Natron: a schedule's run that was cut off. Its maker wasn't there to see it, so it is news. */
+export function wasScheduledRunStopped(thread: ThreadUnseenCompletionInput): boolean {
+  return (
+    thread.latestRun?.status === "interrupted" &&
+    scheduledTaskIdOfOrigin(thread.createdByClient) !== null
+  );
+}
+
 export function hasUnseenCompletion(thread: ThreadUnseenCompletionInput): boolean {
   const completedAt = thread.latestRun?.completedAt;
   if (!completedAt) return false;
   if (thread.latestRun?.status === "interrupted" || thread.latestRun?.status === "cancelled") {
-    return false;
+    if (!wasScheduledRunStopped(thread)) return false;
   }
   // A scheduled check that said nothing has no result to mark Done.
   if (thread.source?.latestRunQuiet === true) return false;

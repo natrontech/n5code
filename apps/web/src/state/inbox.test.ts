@@ -24,6 +24,14 @@ describe("inboxState", () => {
     expect(inboxState(base, now)).toBeNull();
   });
 
+  it("lists a stopped run only when a schedule started it", () => {
+    const latestRun = { ...done.latestRun, status: "interrupted" } as typeof base.latestRun;
+    const createdByClient = scheduleClientOrigin("nightly", "Nightly");
+    expect(inboxState({ ...done, latestRun }, now)).toBeNull();
+    expect(inboxState({ ...done, latestRun, createdByClient }, now)).toBe("finished");
+    expect(inboxState({ ...done, latestRun, createdByClient, lastVisitedAt: now }, now)).toBeNull();
+  });
+
   it("leaves out settled threads, and snoozed ones until they are back", () => {
     expect(inboxState({ ...asking, settledAt: earlier }, now)).toBeNull();
     const snoozed = { ...done, snoozedAt: "2026-06-20T11:30:00.000Z" };
