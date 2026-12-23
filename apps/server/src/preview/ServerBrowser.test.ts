@@ -1783,6 +1783,32 @@ it.effect("a new frame cap restarts the screencast for the same viewer, which ke
   ).pipe(Effect.provide(layer)),
 );
 
+it.effect("tells the other viewers who took control, and stops when they let go", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { browser, tabId } = yield* ready;
+      const person = yield* browser.attachViewer({ ...viewerInput(tabId, true), name: "Person B" });
+      const other = yield* browser.attachViewer(viewerInput(tabId, true));
+      const control = (viewer: ServerBrowser.ServerBrowserViewer) =>
+        Effect.map(Queue.clear(viewer.output), (items) =>
+          items.findLast((item) => item._tag === "control"),
+        );
+
+      yield* person.input({ type: "takeControl" });
+      expect(yield* control(other)).toMatchObject({
+        controller: "another-viewer",
+        controllerName: "Person B",
+      });
+      const own = yield* control(person);
+      expect(own).toMatchObject({ controller: "you" });
+      expect(own).not.toHaveProperty("controllerName");
+
+      yield* person.input({ type: "releaseControl" });
+      expect(yield* control(other)).not.toHaveProperty("controllerName");
+    }),
+  ).pipe(Effect.provide(layer)),
+);
+
 it.effect(
   "pausing a controlling viewer releases held keys and mouse buttons in order while keeping control",
   () =>

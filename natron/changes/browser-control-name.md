@@ -1,0 +1,1 @@
+- **The shared browser says who has control.** You see your colleague's name there, so you know whom to ask.

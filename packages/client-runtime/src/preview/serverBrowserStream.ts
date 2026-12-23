@@ -21,6 +21,8 @@ export type PreviewStreamMouseButton = "none" | "left" | "middle" | "right";
 export interface PreviewStreamControl {
   readonly canOperate: boolean;
   readonly controller: "agent" | "you" | "another-viewer" | "unclaimed";
+  /** Who the other viewer is, when it is a person with a name. */
+  readonly controllerName?: string;
   readonly generation: number;
   readonly dialog: null | {
     readonly dialogId?: string;
@@ -345,6 +347,7 @@ export function createPreviewStreamClient(
         editable,
         canOperate,
         controller,
+        controllerName,
         generation,
         dialog,
         text,
@@ -443,6 +446,7 @@ export function createPreviewStreamClient(
         const nextControl: PreviewStreamControl = {
           canOperate,
           controller,
+          ...(typeof controllerName === "string" ? { controllerName } : {}),
           generation,
           dialog,
         };
