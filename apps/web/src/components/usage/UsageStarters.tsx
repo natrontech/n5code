@@ -3,7 +3,7 @@ import { formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFor
 import { T, useGT, useLocale } from "gt-react";
 import { CalendarClockIcon, TerminalIcon } from "lucide-react";
 
-import { useStarterName } from "~/state/n5";
+import { useScheduledTaskLists, useStarterName } from "~/state/n5";
 import { PersonMark } from "../team/PersonMark";
 import { starterRows, type StarterRow } from "./starterRows";
 
@@ -21,6 +21,22 @@ export function useStarterRows(merged: MergedUsage, metric: "cost" | "tokens"): 
   );
 }
 
+/**
+ * Who made each schedule, by its name, which is all that usage keeps of it.
+ * ponytail: a deleted or renamed schedule shows no maker; store it with the usage if that matters.
+ */
+function useScheduleMakers(): ReadonlyMap<string, string> {
+  const starterName = useStarterName();
+  return new Map(
+    useScheduledTaskLists().flatMap(({ environmentId, tasks }) =>
+      (tasks ?? []).map(
+        ({ title, createdByClient = null }) =>
+          [title, starterName({ environmentId, createdByClient })] as const,
+      ),
+    ),
+  );
+}
+
 function StarterMark({ row }: { readonly row: StarterRow }) {
   if (row.kind === "person") return <PersonMark label={row.name} />;
   const Icon = row.kind === "schedule" ? CalendarClockIcon : TerminalIcon;
@@ -34,6 +50,7 @@ export function UsageStarters(props: {
   readonly sharesOnly?: boolean;
 }) {
   const gt = useGT();
+  const makers = useScheduleMakers();
   const locale = useLocale();
   const valueOf = (row: StarterRow) => (props.metric === "tokens" ? row.totalTokens : row.costUsd);
   const total = props.rows.reduce((sum, row) => sum + valueOf(row), 0);
@@ -61,10 +78,17 @@ export function UsageStarters(props: {
               <span className="flex min-w-0 items-center gap-2.5 text-left">
                 <StarterMark row={row} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="truncate text-foreground">
-                    {row.kind === "outside"
-                      ? gt`Started outside N5`
-                      : row.name || gt`Devices without a name`}
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="truncate text-foreground">
+                      {row.kind === "outside"
+                        ? gt`Started outside N5`
+                        : row.name || gt`Devices without a name`}
+                    </span>
+                    {row.kind === "schedule" ? (
+                      <span className="max-w-1/2 shrink-0 truncate text-xs">
+                        {makers.get(row.name)}
+                      </span>
+                    ) : null}
                   </span>
                   {valueOf(row) > 0 ? (
                     <span aria-hidden className="block h-0.5 max-w-48">
