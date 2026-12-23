@@ -178,18 +178,49 @@ jobs:
             release-assets/*.{dmg,zip,AppImage,deb,exe,blockmap,tar.gz} release-assets/latest*.yml \
             release-assets/SHA256SUMS
 
-  # GitHub cancels a job no hosted runner picks up within about 15 minutes,
-  # which often hits macOS arm64. A run can't rerun itself while in progress,
-  # so this dispatches a run in the same concurrency group that reruns this
-  # one after it finishes (as in E4's release workflow).
+  # A Mac comes within seconds or not at all: on 2026-12-22 and 23 three of 36 tries got
+  # one, each at once, and the others waited 15 to 30 minutes for nothing. So this gives
+  # up after 3 minutes and asks for the next try, which takes over once this run is gone.
+  mac_watch:
+    name: Watch for the Mac
+    needs: [build_bundle]
+    # GitHub reruns a run at most 50 times.
+    if: ${{ github.run_attempt < 48 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for ((try = 1; ; try++)); do
+            sleep 30
+            open=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+              --jq '.jobs[] | select(.status != "completed" and .name != "Watch for the Mac") | "\(.status) \(.name)"')
+            grep -q '^queued Desktop macOS' <<< "$open" || { echo "The Mac is there."; exit 0; }
+            # The first try also builds Linux and Windows. Those must finish, or they start over.
+            if [[ $try -ge 6 ]] && ! grep -qv ' Desktop macOS' <<< "$open"; then break; fi
+          done
+          echo "No Mac after $((try / 2)) minutes, asking again."
+          gh workflow run n5-release.yml --ref main -f retry_run_id="$GITHUB_RUN_ID"
+          gh run cancel "$GITHUB_RUN_ID"
+          # Ends as cancelled with the run: a rerun skips jobs that succeeded.
+          sleep 600
+
+  # The same for a job GitHub itself gives up on, like Linux without a runner. A run can't
+  # rerun itself while in progress, so this dispatches a run in the same concurrency group
+  # that reruns this one after it finishes (as in E4's release workflow).
   request_retry:
     name: Retry jobs no runner picked up
     needs: [desktop]
     # Only always(): with a check on needs.desktop.result this job was skipped after a
     # job got no runner (v0.1.17-natron.37). The step only dispatches a retry for jobs
     # with GitHub's "not acquired by Runner" annotation, so a run someone cancelled stays
-    # cancelled. 30 tries are about 7 hours; v0.1.17-natron.24 took 19.
-    if: ${{ always() && !inputs.retry_run_id && github.run_attempt < 30 }}
+    # cancelled, and so does one mac_watch cancelled, which asked for its retry itself.
+    if: ${{ always() && !inputs.retry_run_id && github.run_attempt < 48 }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
