@@ -14625,6 +14625,7 @@
   "f73f0112ae73e143": "내 검토",
   "a96d64f451f486ff": "검사 실행 중",
   "c4da46c1c7f9360f": "검토 필요",
+  "cd922fb3360e1ceb": "No checks",
   "8bab2d861adc005b": "병합 준비됨",
   "6b283ade3bc91978": "검사 통과",
   "444097f14feb63c5": "승인됨",
@@ -22989,6 +22990,5 @@
   "816af9e13454af6a": [["job"], " failed on ", ["box"]],
   "a7b7399266945a20": ["Suggested for ", ["box"]],
   "25756e94cfdbb404": "Suggested for this box",
-  "786a9965a95e7947": ["Set up ", ["title"]],
-  "cd922fb3360e1ceb": "No checks"
+  "786a9965a95e7947": ["Set up ", ["title"]]
 }

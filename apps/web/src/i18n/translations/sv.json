@@ -15410,6 +15410,7 @@
   "f73f0112ae73e143": "Din granskning",
   "a96d64f451f486ff": "Kontrollerna körs",
   "c4da46c1c7f9360f": "Granskning krävs",
+  "cd922fb3360e1ceb": "No checks",
   "8bab2d861adc005b": "Redo att mergas",
   "6b283ade3bc91978": "Kontroller godkända",
   "444097f14feb63c5": "Godkänd",
@@ -24048,6 +24049,5 @@
   "816af9e13454af6a": [["job"], " failed on ", ["box"]],
   "a7b7399266945a20": ["Suggested for ", ["box"]],
   "25756e94cfdbb404": "Suggested for this box",
-  "786a9965a95e7947": ["Set up ", ["title"]],
-  "cd922fb3360e1ceb": "No checks"
+  "786a9965a95e7947": ["Set up ", ["title"]]
 }
