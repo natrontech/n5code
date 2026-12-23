@@ -22473,5 +22473,6 @@
   "f8586f2cdc8e2a27": ["Changes here apply to everyone on ", ["boxes"], "."],
   "9b3aa769f7770d32": ["Folder on ", ["box"]],
   "613e64047886b4c6": "Pick one that is already there",
-  "edb190f6a50bf685": ["Add to ", ["box"], ", for everyone on it"]
+  "edb190f6a50bf685": ["Add to ", ["box"], ", for everyone on it"],
+  "f2245a96bc35d2df": ["Sign in to ", ["host"], " to push"]
 }

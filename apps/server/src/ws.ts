@@ -330,6 +330,7 @@ import * as SourceControlRepositoryService from "./sourceControl/SourceControlRe
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import * as SourceControlBuiltInDrivers from "./sourceControl/builtInDrivers.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
+import { CommitRequester } from "./vcs/commitRequester.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "./vcs/VcsDriverRegistry.ts";
 import * as VcsProjectConfig from "./vcs/VcsProjectConfig.ts";
@@ -4922,7 +4923,12 @@ const layerWsRpc = (
               Effect.context<Effect.Services<ReturnType<typeof assertCheckoutIdle>>>().pipe(
                 Effect.map((services) =>
                   runGitStackedActionStream(input, {
-                    gitWorkflow,
+                    gitWorkflow: {
+                      runStackedAction: (...args) =>
+                        gitWorkflow
+                          .runStackedAction(...args)
+                          .pipe(Effect.provideServiceEffect(CommitRequester, ownName)),
+                    },
                     refreshStatus: refreshStatusForCwd,
                     beforeCheckout: assertCheckoutIdle(
                       "GitWorkflowService.runStackedAction",

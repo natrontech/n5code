@@ -15,6 +15,8 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { adoptGitAuthor } from "./adoptGitAuthor.ts";
+
 /**
  * Natron: the sign-ins that print a code for any browser, by provider. The extra GitHub scopes let
  * agents push workflow changes and register the box's commit signing key.
@@ -91,6 +93,9 @@ export const make = Effect.gen(function* () {
     if (Number(yield* child.exitCode.pipe(Effect.mapError(unusable))) !== 0) {
       return yield* failure(input, "failed", lastLine(said.text) || `${cli} did not sign in.`);
     }
+    yield* adoptGitAuthor(cli, input).pipe(
+      Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+    );
     return { account: /Logged in as (\S+)/.exec(said.text)?.[1] ?? input.host };
   });
 

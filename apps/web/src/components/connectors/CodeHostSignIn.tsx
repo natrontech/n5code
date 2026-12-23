@@ -7,7 +7,7 @@ import {
 } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { sourceControlHostIcon } from "~/components/CommandPaletteAddProject";
 import { DeviceCode } from "~/components/settings/SourceControlAppSignInSettings";
@@ -48,6 +48,11 @@ export function CodeHostSignInButton(props: {
   readonly onSignedIn?: () => void;
   /** In a row that already names the host. */
   readonly inRow?: boolean;
+  /** Another control that starts it. */
+  readonly trigger?: (props: {
+    readonly disabled: boolean;
+    readonly onClick: () => void;
+  }) => ReactNode;
 }) {
   const { environmentId, kind } = props;
   const gt = useGT();
@@ -96,7 +101,9 @@ export function CodeHostSignInButton(props: {
 
   return (
     <>
-      {props.inRow ? (
+      {props.trigger ? (
+        props.trigger({ disabled: !allowed, onClick: () => void begin() })
+      ) : props.inRow ? (
         <Button
           size="sm"
           variant="outline"

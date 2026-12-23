@@ -51,6 +51,7 @@ import {
   isNonRepositoryGitStderr,
   makeGitVcsDriverCore,
 } from "./GitVcsDriverCore.ts";
+import { CommitRequester } from "./commitRequester.ts";
 import * as GitVcsDriver from "./GitVcsDriver.ts";
 import { VcsAutomaticFetchInterval } from "./VcsAutomaticFetchInterval.ts";
 import { unsetInheritedRepositoryEnv } from "./VcsProcess.ts";
@@ -2519,6 +2520,26 @@ describe("rejected git refs", () => {
   };
 
   it.effect.each([
+    {
+      label: "a commit without an author",
+      stderr: [
+        "Author identity unknown",
+        "*** Please tell me who you are.",
+        "fatal: unable to auto-detect email address (got 'secret-repo@private-branch.(none)')",
+      ],
+      reason: "author_unknown" as const,
+      detail: "Sign in to GitHub or GitLab",
+    },
+    {
+      label: "a commit whose signing key is gone",
+      stderr: [
+        "error: Couldn't load public key /secret-repo/signing.pub: No such file or directory?",
+        "",
+        "fatal: failed to write commit object",
+      ],
+      reason: "commit_signing_failed" as const,
+      detail: "could not sign",
+    },
     {
       label: "a ref the remote refused",
       stderr: [
@@ -6415,6 +6436,34 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         );
         assert.equal(yield* git(cwd, ["status", "--porcelain"]), "");
       }),
+    );
+
+    it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+      "tells the commit hook who clicked",
+      () =>
+        Effect.gen(function* () {
+          const cwd = yield* makeTmpDir();
+          const path = yield* Path.Path;
+          yield* initRepoWithCommit(cwd);
+          const hook = ".git/hooks/prepare-commit-msg";
+          yield* writeTextFile(
+            cwd,
+            hook,
+            '#!/bin/sh\nprintf "\\nRequested-by: %s\\n" "$NATRON_REQUESTED_BY" >> "$1"\n',
+          );
+          yield* (yield* FileSystem.FileSystem).chmod(path.join(cwd, hook), 0o755);
+          yield* writeTextFile(cwd, "note.txt", "one\n");
+          const driver = yield* GitVcsDriver.GitVcsDriver;
+
+          yield* driver
+            .commit(cwd, "Add a note", "", { stage: {} })
+            .pipe(Effect.provideService(CommitRequester, "Person B"));
+
+          assert.equal(
+            yield* git(cwd, ["log", "-1", "--format=%B"]),
+            "Add a note\n\nRequested-by: Person B",
+          );
+        }),
     );
 
     it.effect("commits selected files from a nested project directory", () =>

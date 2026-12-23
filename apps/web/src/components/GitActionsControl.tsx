@@ -5,6 +5,7 @@ import type { MessageResolver } from "../i18n/messages";
 import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import { useDiffTotalFormat } from "./chat/DiffStatLabel";
 import { ThreadDetailsControl } from "./chat/ThreadDetailsControl";
+import { ThreadDetailsSignIn } from "./chat/ThreadDetailsSignIn";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
@@ -1803,6 +1804,17 @@ function CheckoutGitActionsControl({
           ) : null}
         </div>
       )}
+
+      {showActions &&
+      !compact &&
+      !quietEmptyDraft &&
+      activeEnvironmentId &&
+      gitStatus?.sourceControlProvider ? (
+        <ThreadDetailsSignIn
+          environmentId={activeEnvironmentId}
+          provider={gitStatus.sourceControlProvider}
+        />
+      ) : null}
 
       {showChanges && isRepo && !quietEmptyDraft ? (
         <Tooltip>
