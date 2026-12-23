@@ -1,5 +1,5 @@
 import { T, useGT, useMessages } from "gt-react";
-import { ChartNoAxesColumnIcon, PlugIcon, ServerIcon } from "lucide-react";
+import { ChartNoAxesColumnIcon, PlugIcon, ServerIcon, WrenchIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useMarkThreadVisited } from "~/hooks/useThreadActions";
@@ -10,6 +10,7 @@ import { askedLine } from "../chat/lookRequestText";
 import { PersonMark } from "../team/PersonMark";
 import { AttentionLine, ScheduleMark, ThreadLine } from "../team/ThreadLine";
 import { usePlaceOf } from "../team/usePlaceOf";
+import { useFixWithAgent } from "../upkeep/useUpkeepActions";
 import { Button } from "../ui/button";
 
 /** Natron: everything that waits for this person, then what finished while they were away. */
@@ -20,7 +21,8 @@ export function InboxPanel(props: {
   const gt = useGT();
   const m = useMessages();
   const markVisited = useMarkThreadVisited();
-  const { waiting, finished, boxes, connectors, limits, urgent } = props.inbox;
+  const fixWithAgent = useFixWithAgent();
+  const { waiting, finished, boxes, upkeep, connectors, limits, urgent } = props.inbox;
   return (
     <div
       // Every row is a link; opening one is done with the list.
@@ -49,6 +51,29 @@ export function InboxPanel(props: {
                 title={trouble.environment.label}
                 detail={boxTroubleText(gt, m, trouble)}
               />
+            ))}
+            {upkeep.map(({ environmentId, box, folder, job }) => (
+              <div key={`${environmentId}\n${job.id}`} className="flex flex-col">
+                <AttentionLine
+                  to="/boxes"
+                  icon={<WrenchIcon />}
+                  title={gt`${{ job: job.name }} failed on ${{ box }}`}
+                  detail={job.summary}
+                />
+                {job.fixPrompt ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    className="ms-12 mb-2 self-start"
+                    onClick={() => {
+                      props.onOpenItem();
+                      void fixWithAgent(environmentId, folder, job);
+                    }}
+                  >
+                    {gt`Fix with an agent`}
+                  </Button>
+                ) : null}
+              </div>
             ))}
             {connectors.map((failure) => (
               <AttentionLine

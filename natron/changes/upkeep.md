@@ -1,0 +1,2 @@
+- **Upkeep on Boxes.** A box that updates and checks itself shows it: each job with its last run, how it went and what it printed. "Run now" starts one early. When a job fails, everyone finds it in the inbox, and "Fix with an agent" opens a thread with the failure as its task.
+- **Pause all schedules.** One switch on Schedules keeps every schedule of a box from starting, and says who paused them. Runs at work go on.

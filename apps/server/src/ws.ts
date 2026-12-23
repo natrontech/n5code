@@ -315,6 +315,7 @@ import type { TelemetryOwner } from "./telemetry/Identify.ts";
 import * as UsageService from "./usage/UsageService.ts";
 import * as TraceDiagnostics from "./diagnostics/TraceDiagnostics.ts";
 import * as TriageService from "./triage/TriageService.ts";
+import * as Upkeep from "./upkeep/Upkeep.ts";
 import * as PullRequestService from "./pullRequest/PullRequestService.ts";
 import * as IssueService from "./issue/IssueService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
@@ -3523,6 +3524,7 @@ const layerWsRpc = (
         );
         const processDiagnostics = yield* ProcessDiagnostics.ProcessDiagnostics;
         const triage = yield* TriageService.TriageService;
+        const upkeep = yield* Upkeep.Upkeep;
         const hostResources = yield* HostResources.HostResources;
         const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
         const relayClient = yield* RelayClient.RelayClient;
@@ -4473,6 +4475,18 @@ const layerWsRpc = (
           [WS_METHODS.serverCheckOtlpEndpoint]: (input) => otlpEndpointCheck.check(input),
           [WS_METHODS.serverListTextGeneratorModels]: (input) => textGenerators.listModels(input),
           [WS_METHODS.serverPrepareTriage]: (input) => triage.prepare(input),
+          [WS_METHODS.serverGetUpkeep]: (_input) => upkeep.read,
+          [WS_METHODS.serverGetUpkeepLog]: (input) => upkeep.log(input),
+          [WS_METHODS.serverActOnUpkeep]: (input) =>
+            serverAuth.listClientSessions(currentSession.sessionId).pipe(
+              Effect.map((sessions) =>
+                EnvironmentAuth.clientSessionLabel(
+                  sessions.find((session) => session.current)?.client,
+                ),
+              ),
+              Effect.orElseSucceed(() => undefined),
+              Effect.flatMap((by) => upkeep.act(input, by)),
+            ),
           [WS_METHODS.serverSignalProcess]: (input) => processDiagnostics.signal(input),
           [WS_METHODS.cloudGetRelayClientStatus]: (_input) => relayClient.resolve,
           [WS_METHODS.cloudInstallRelayClient]: (_input) =>

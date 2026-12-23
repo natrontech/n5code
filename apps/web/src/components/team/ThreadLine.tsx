@@ -98,7 +98,7 @@ export function AttentionLine(props: {
   readonly detail: string;
 }) {
   return (
-    <Link to={props.to} className={ROW}>
+    <Link to={props.to} className={cn(ROW, "min-w-0 flex-1")}>
       <IconMark className="text-warning-foreground">{props.icon}</IconMark>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm">{props.title}</span>

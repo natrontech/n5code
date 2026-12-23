@@ -134,6 +134,7 @@ import {
 import { ScheduleInterval, ScheduleMoreOptions } from "~/components/schedules/ScheduleFormParts";
 import { hasMoreOptions } from "~/components/schedules/scheduleForm.logic";
 import { ScheduleReach } from "~/components/schedules/ScheduleReach";
+import { SchedulesPause } from "~/components/upkeep/SchedulesPause";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
@@ -728,7 +729,12 @@ function ScheduledTaskEnvironmentList({
                     secondary={secondary}
                   />
                 }
-                below={<ScheduleReach environmentId={environment.environmentId} />}
+                below={
+                  <div className="flex flex-col items-start gap-1.5">
+                    <ScheduleReach environmentId={environment.environmentId} />
+                    <SchedulesPause environmentId={environment.environmentId} />
+                  </div>
+                }
               >
                 <ConnectionStatusDot
                   dotClassName={connectionPhaseDotClassName(environment.connection.phase)}
@@ -842,7 +848,10 @@ function ScheduledTaskEnvironmentSection({
   const linkedTask = tasks?.find((task) => task.id === taskId);
   return (
     <>
-      <ScheduleReach environmentId={environment.environmentId} className="mb-2.5 px-3" />
+      <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <ScheduleReach environmentId={environment.environmentId} className="me-auto px-3" />
+        <SchedulesPause environmentId={environment.environmentId} />
+      </div>
       <SettingsSection
         title={environment.label}
         hideTitle
