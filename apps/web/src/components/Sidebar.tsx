@@ -275,6 +275,7 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarNewThreadButton } from "./sidebar/SidebarNewThreadButton";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { notYoursLines, othersThreadsLines } from "./team/othersWork";
 import { PeopleFilter } from "./team/PeopleFilter";
 import {
   composerDraftHasUserContent,
@@ -3236,7 +3237,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         return;
       }
       if (clicked.value !== "delete") return;
-      if (confirmThreadDelete) {
+      const selected = threadKeys.flatMap((key) => threadByKeyRef.current.get(key) ?? []);
+      const others = othersThreadsLines(selected, messages);
+      if (confirmThreadDelete || others.length > 0) {
         const confirmed = await settlePromise(() =>
           api.dialogs.confirm(
             [
@@ -3247,6 +3250,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   other: part`Delete ${{ count }} threads?`,
                 },
               )}`,
+              ...others,
               gt`This permanently clears conversation history for these threads.`,
             ].join("\n"),
             { variant: "destructive" },
@@ -3599,11 +3603,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           }
           case "delete": {
-            if (confirmThreadDelete) {
+            const notYours = notYoursLines(thread, messages);
+            if (confirmThreadDelete || notYours.length > 0) {
               const confirmed = await settlePromise(() =>
                 api.dialogs.confirm(
                   [
                     gt`Delete thread "${{ title: thread.title }}"?`,
+                    ...notYours,
                     gt`This permanently clears conversation history for this thread.`,
                   ].join("\n"),
                   { variant: "destructive" },

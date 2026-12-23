@@ -124,6 +124,7 @@ import { readEnvironmentScope } from "~/state/session";
 import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
 import { ScheduleExamples } from "~/components/schedules/ScheduleExamples";
 import { ScheduleCreator } from "./ScheduleCreator";
+import { notYoursLines } from "../team/othersWork";
 import {
   ScheduleLastRuns,
   ScheduleWaitingBadge,
@@ -1031,7 +1032,14 @@ function ScheduledTaskRow({
   const act = async (action: "toggle" | "run" | "delete") => {
     if (busy || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
     if (action === "delete") {
-      const message = `${gt`Delete "${{ title: task.title }}"?`}\n${gt`This cannot be undone.`}`;
+      const message = [
+        gt`Delete "${{ title: task.title }}"?`,
+        ...notYoursLines(
+          { environmentId, createdByClient: task.createdByClient },
+          await getMessages(),
+        ),
+        gt`This cannot be undone.`,
+      ].join("\n");
       const confirmed =
         (await requestConfirmDialog(message, { variant: "destructive" })) ??
         window.confirm(message);

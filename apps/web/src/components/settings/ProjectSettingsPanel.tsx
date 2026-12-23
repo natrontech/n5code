@@ -67,6 +67,7 @@ import {
 import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
 import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { othersThreadsLines } from "../team/othersWork";
 import { environmentShell } from "../../state/shell";
 import { shellSnapshotSequence } from "@t3tools/client-runtime/state/shell";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
@@ -384,7 +385,10 @@ function ProjectDetail({
         resolveMessage,
       );
     const confirmed = await settlePromise(() =>
-      api.dialogs.confirm(confirmationMessage, { variant: "destructive" }),
+      api.dialogs.confirm(
+        [...othersThreadsLines(projectThreads, resolveMessage), confirmationMessage].join("\n"),
+        { variant: "destructive" },
+      ),
     );
     if (confirmed._tag === "Failure" || !confirmed.value) return;
     if (checkProjectAccess(members, gt`Failed to remove project`, resolveMessage)) return;

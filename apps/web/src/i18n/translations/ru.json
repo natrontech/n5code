@@ -25633,5 +25633,7 @@
   "a524c522419c9e94": "No open threads match these filters",
   "58640d57afe8cabb": [["count"], " from schedules"],
   "ea11cc4b2e5853c4": "Every hour",
-  "26f23f72fc5eafaa": ["Every ", ["hours"], " h"]
+  "26f23f72fc5eafaa": ["Every ", ["hours"], " h"],
+  "e4e3f18aa719e3e7": ["It belongs to ", ["name"], ", who loses it too."],
+  "6b0cc73cd657da4a": ["This deletes threads of ", ["names"], "."]
 }

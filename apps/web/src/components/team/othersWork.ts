@@ -1,0 +1,42 @@
+import type { EnvironmentId } from "@t3tools/contracts";
+import { isOwnOrigin, isPersonName, personBehind } from "@t3tools/shared/scheduleOrigin";
+import { msg } from "gt-react";
+
+import type { MessageResolver } from "../../i18n/messages";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { alertScopeAtom } from "../../state/n5";
+
+// Natron: a box is shared, so a delete question names the colleagues whose work goes with it.
+
+interface Work {
+  readonly environmentId: EnvironmentId;
+  readonly createdByClient?: Parameters<typeof personBehind>[0];
+}
+
+const scopeOf = (environmentId: EnvironmentId) =>
+  appAtomRegistry.get(alertScopeAtom(environmentId));
+
+/** The people other than this one behind threads or schedules, each once. */
+export function otherOwners(
+  work: readonly Work[],
+  own: (environmentId: EnvironmentId) => ReturnType<typeof scopeOf> = scopeOf,
+): string[] {
+  const names = work.flatMap(({ environmentId, createdByClient }) => {
+    const person = personBehind(createdByClient);
+    if (!person || !isPersonName(person.label)) return [];
+    const scope = own(environmentId);
+    return !scope.shared || isOwnOrigin(person, scope) ? [] : [person.label];
+  });
+  return [...new Set(names)].toSorted();
+}
+
+/** What the question about one thread or schedule adds. Empty when it is this person's. */
+export function notYoursLines(work: Work, m: MessageResolver): string[] {
+  return otherOwners([work]).map((name) => m(msg`It belongs to ${{ name }}, who loses it too.`));
+}
+
+/** What the question about several threads, or a project with its threads, adds. */
+export function othersThreadsLines(threads: readonly Work[], m: MessageResolver): string[] {
+  const names = otherOwners(threads).join(", ");
+  return names === "" ? [] : [m(msg`This deletes threads of ${{ names }}.`)];
+}
