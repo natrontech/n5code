@@ -1551,7 +1551,8 @@ const runClaudeWorker = Effect.fn("runClaudeWorker")(function* (input: {
   readonly method: "forkSession" | "getSessionMessages" | "getSubagentMessages";
   readonly sessionId: string;
   readonly options?:
-    ForkSessionOptions | (GetSubagentMessagesOptions & { readonly agentId: string });
+    | ForkSessionOptions
+    | (GetSubagentMessagesOptions & { readonly agentId: string });
   readonly environment: NodeJS.ProcessEnv;
 }) {
   const path = yield* Path.Path;
@@ -3989,7 +3990,8 @@ type ClaudeUserToolResultContentBlock = Extract<
   }
 >;
 type ClaudeToolResultContentBlock =
-  ClaudeAssistantToolResultContentBlock | ClaudeUserToolResultContentBlock;
+  | ClaudeAssistantToolResultContentBlock
+  | ClaudeUserToolResultContentBlock;
 type ClaudeTypedToolResultContentBlock = Exclude<
   ClaudeToolResultContentBlock,
   { readonly type: "mcp_tool_result" | "tool_result" }
