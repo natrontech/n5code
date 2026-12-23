@@ -3764,17 +3764,15 @@ const layerWsRpc = (
               ),
             ),
           [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
-            (input.lastRepliesAt === undefined
-              ? threadManagement.getThreadTitles(input.threadIds)
-              : readLastReplies(sql, input.threadIds)
-            ).pipe(
-              Effect.mapError(
-                (cause) =>
-                  new OrchestrationV2GetShellSnapshotError({
-                    message: "Failed to load thread titles",
-                    cause,
-                  }),
-              ),
+            Effect.mapError(
+              input.lastRepliesAt === undefined
+                ? threadManagement.getThreadTitles(input.threadIds)
+                : readLastReplies(sql, input.threadIds),
+              (cause) =>
+                new OrchestrationV2GetShellSnapshotError({
+                  message: "Failed to load thread titles",
+                  cause,
+                }),
             ),
           [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: (input) =>
             loadOlderSettledThreadsPage({
