@@ -19,6 +19,9 @@ describe("n5Name", () => {
     expect(n5Name("Restart T3 Code. T3\n  Code's log. Started a T3 thread, T3 tools")).toBe(
       "Restart N5 Code. N5\n  Code's log. Started an N5 thread, N5 tools",
     );
+    expect(n5Name("Leave empty to use the T3 home folder. Open pages in T3's browser.")).toBe(
+      "Leave empty to use the N5 home folder. Open pages in N5's browser.",
+    );
   });
 
   // Whoever follows such a link would get upstream's app.

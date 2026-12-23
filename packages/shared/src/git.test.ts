@@ -221,6 +221,8 @@ describe("isTemporaryWorktreeBranch", () => {
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/deadbeef`)).toBe(true);
     expect(isTemporaryWorktreeBranch(` ${WORKTREE_BRANCH_PREFIX}/deadbeef `)).toBe(true);
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/DEADBEEF`)).toBe(true);
+    for (const older of ["t3/deadbeef", "t3-deadbeef", "t3code/deadbeef"])
+      expect(isTemporaryWorktreeBranch(older)).toBe(true);
   });
 
   it("rejects non-temporary refName names", () => {
