@@ -235,7 +235,7 @@ function Rail({ className }: { readonly className: string }) {
         {!hiddenEntries.includes("runs") ? (
           <RailItem
             {...page("runs")}
-            label={gt({ context: "sidebar link: list of agent runs" })`Runs`}
+            label={gt({ context: "sidebar link: list of agent runs" })`History`}
             count={scheduledWaiting}
             hint={scheduledWaiting > 0 ? gt`${{ count: scheduledWaiting }} to check` : undefined}
             onClick={go(() => navigate({ to: "/runs" }))}

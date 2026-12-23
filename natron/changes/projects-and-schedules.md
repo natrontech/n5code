@@ -1,0 +1,4 @@
+- **Projects show what is open.** A project lists only the threads that work or wait for someone. Finished ones are one click away, behind its history button.
+- **History.** Runs is now called History: grouped by day, with a search and a filter by project, so you can still find what happened weeks ago.
+- **Project pictures.** A project shows the picture of its repository, also when it lies deeper in the folders or is the GitLab project's avatar. Click it on the Projects page to choose an icon, an emoji or a picture from the repository.
+- **Shorter schedule form.** Name, prompt, project and time come first. Everything else is under "More options", intervals can be hours or days, and the menus no longer cover the fields next to them.

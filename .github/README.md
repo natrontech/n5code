@@ -18,8 +18,8 @@ laptop, next to agents that run on a schedule. On top of upstream it adds:
   from. You can ask a colleague to look at a thread or take one over, and N5
   asks before a click stops a colleague's agent.
 - **An inbox.** The questions, approvals and finished runs that are yours.
-- **Schedules and Runs.** Who made a schedule, how each run ended, and limits
-  that a box can set for all of them.
+- **Schedules and History.** Who made a schedule, how each run ended, and
+  limits that a box can set for all of them.
 - **Pages** for the team, projects, boxes, connectors, and the pull requests
   and issues from GitHub and GitLab.
 - **A shared plan.** Claude's limits on a box, and who used them.

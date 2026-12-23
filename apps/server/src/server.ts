@@ -637,6 +637,7 @@ const layerWorkspace = Layer.mergeAll(
 const layerProjectFaviconResolver = ProjectFaviconResolver.layer.pipe(
   Layer.provide(WorkspacePaths.layer),
   Layer.provide(T3ProjectFileLoader.layer),
+  Layer.provide(ProcessRunner.layer),
 );
 
 const layerServerEnvironment = ServerEnvironment.layer.pipe(

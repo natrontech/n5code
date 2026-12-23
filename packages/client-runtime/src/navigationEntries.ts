@@ -11,7 +11,7 @@ export const OPTIONAL_NAVIGATION_ENTRIES = [
 
 export const NAVIGATION_ENTRY_LABELS = {
   team: msg({ context: "sidebar link: who is connected and working" })`Team`,
-  runs: msg({ context: "sidebar link: list of agent runs" })`Runs`,
+  runs: msg({ context: "sidebar link: list of agent runs" })`History`,
   scheduledTasks: msg("Scheduled tasks"),
   pullRequests: msg("Pull requests"),
   issues: msg({ context: "sidebar link to the list of issues" })`Issues`,
