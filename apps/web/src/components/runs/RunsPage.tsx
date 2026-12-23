@@ -4,10 +4,8 @@ import type {
 } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models";
-import {
-  resolveThreadListStatus,
-  wasScheduledRunStopped,
-} from "@t3tools/client-runtime/state/thread-status";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { BotIcon, CalendarClockIcon, FolderIcon, HistoryIcon, SearchIcon } from "lucide-react";
@@ -78,11 +76,17 @@ export interface RunsSearch {
 
 type RunsStatus = "working" | "needsPerson" | "failed";
 
+/** A schedule's run that ended midway: the rows runStatusPresentation shows as a yellow Stopped. */
+function wasCutOff({ latestRun, createdByClient }: EnvironmentThreadShell) {
+  return (
+    (latestRun?.status === "interrupted" || latestRun?.status === "cancelled") &&
+    scheduledTaskIdOfOrigin(createdByClient) !== null
+  );
+}
+
 function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
-  // Every failure is a run to find again, also a settled one. So is a schedule's run cut off midway.
-  if (wanted === "failed") {
-    return resolveThreadListStatus(thread) === "failed" || wasScheduledRunStopped(thread);
-  }
+  // Every failure is a run to find again, also a settled one.
+  if (wanted === "failed") return resolveThreadListStatus(thread) === "failed" || wasCutOff(thread);
   const status = currentStatus(thread);
   return (wanted === "working" ? WORKING : NEEDS_PERSON).has(status);
 }
@@ -444,9 +448,7 @@ function RunStats(props: {
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
   const failed = props.runs.filter((run) => hasRunsStatus(run.thread, "failed")).length;
-  const cutOff = props.runs.some(
-    ({ thread }) => thread.settledAt === null && wasScheduledRunStopped(thread),
-  );
+  const cutOff = props.runs.some(({ thread }) => thread.settledAt === null && wasCutOff(thread));
   const newestFailed = props.runs.find((run) => currentStatus(run.thread) === "failed");
   const toggle = (status: RunsStatus) => () =>
     props.onStatusChange(props.status === status ? null : status);
