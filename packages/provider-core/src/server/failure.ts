@@ -40,6 +40,16 @@ export class ContextHandoffBackgroundWorkError extends Schema.TaggedError<Contex
   }
 }
 
+/** Natron: someone turned the provider off or edited it, which closes its sessions. */
+export class ProviderReconfiguredError extends Schema.TaggedError<ProviderReconfiguredError>()(
+  "ProviderReconfiguredError",
+  {},
+) {
+  override get message() {
+    return "The provider was turned off or its settings changed, so this run stopped. Send a message to continue.";
+  }
+}
+
 export const MAX_PROVIDER_FAILURE_MESSAGE_LENGTH = 4_096;
 const MAX_PROVIDER_FAILURE_CODE_LENGTH = 128;
 
@@ -141,6 +151,8 @@ function curatedCauseMessages(cause: unknown): {
             known: new ContextHandoffBackgroundWorkError().message,
             category: categoryMessage(),
           };
+        case "ProviderReconfiguredError":
+          return { known: new ProviderReconfiguredError().message, category: categoryMessage() };
         case "AcpModelSelectionError":
         case "ClaudeBackgroundWorkBlocksQueryReplacementError":
         case "ClaudeAppendSystemPromptFileError":

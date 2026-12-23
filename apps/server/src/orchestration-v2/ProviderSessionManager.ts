@@ -87,7 +87,10 @@ import * as CommandOutputHub from "./CommandOutputHub.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import {
+  makeProviderFailure,
+  ProviderReconfiguredError,
+} from "@t3tools/provider-core/server/failure";
 import {
   endOrphanedNativeSubagent,
   endRunlessRootTurns,
@@ -3609,6 +3612,14 @@ export const layerWithOptions = (
                   providerSessionId,
                   reason: "manual_shutdown",
                   detail: `Provider instance ${entry.runtime.instanceId} was reconfigured.`,
+                  eventStreamCause: Cause.fail(
+                    new ProviderAdapter.ProviderAdapterEventStreamError({
+                      driver: entry.runtime.driver,
+                      providerSessionId,
+                      raisedByT3: true,
+                      cause: new ProviderReconfiguredError(),
+                    }),
+                  ),
                   // A replacement opened under the same id belongs to the new instance.
                   keepIf: Ref.get(sessions).pipe(
                     Effect.map((current) => current.get(key)?.runtime !== entry.runtime),

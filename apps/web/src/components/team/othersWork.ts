@@ -1,5 +1,15 @@
-import type { AuthClientSession, EnvironmentId } from "@t3tools/contracts";
+import {
+  type EnvironmentThreadShell,
+  threadRuntimeIsActive,
+} from "@t3tools/client-runtime/state/models";
+import type {
+  AuthClientSession,
+  EnvironmentId,
+  ProviderInstanceConfig,
+  ProviderInstanceId,
+} from "@t3tools/contracts";
 import { isOwnOrigin, isPersonName, personBehind } from "@t3tools/shared/scheduleOrigin";
+import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 
 import { requestConfirmDialog } from "../../confirmDialog";
@@ -55,6 +65,39 @@ export function signedOutLines(
     })),
   ).join(", ");
   return names === "" ? [] : [m(msg`This signs out ${{ names }}. They have to connect again.`)];
+}
+
+// What restarts a provider: not its look, nor its own models, which let running agents finish.
+const runtimeOf = ({
+  displayName: _name,
+  accentColor: _color,
+  usageAccess: _usage,
+  config,
+  ...runtime
+}: ProviderInstanceConfig) => {
+  const { customModels: _models, ...rest } = (config ?? {}) as Record<string, unknown>;
+  return { ...runtime, config: rest };
+};
+
+/** What an edit of a provider that restarts it adds: whose agents work with it right now. */
+export function stoppedAgentsLines(
+  threads: ReadonlyArray<
+    Pick<EnvironmentThreadShell, "environmentId" | "createdByClient" | "runtime">
+  >,
+  target: { readonly environmentId: EnvironmentId; readonly instanceId: ProviderInstanceId },
+  edit: { readonly previous: ProviderInstanceConfig; readonly next: ProviderInstanceConfig },
+  m: MessageResolver,
+  own = scopeOf,
+): string[] {
+  if (Equal.equals(runtimeOf(edit.previous), runtimeOf(edit.next))) return [];
+  const working = threads.filter(
+    ({ environmentId, runtime }) =>
+      environmentId === target.environmentId &&
+      runtime?.providerInstanceId === target.instanceId &&
+      threadRuntimeIsActive(runtime),
+  );
+  const names = otherOwners(working, own).join(", ");
+  return names === "" ? [] : [m(msg`This stops the agents of ${{ names }}.`)];
 }
 
 /** What a question about something the whole box uses adds. Empty on one's own machine. */

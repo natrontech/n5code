@@ -24175,5 +24175,7 @@
   "4968291c0fffc6a3": ["Stopped after ", ["duration"]],
   "9b629d5966826f67": ["Settled by ", ["name"]],
   "a300376e105c5c4e": ["Snoozed by ", ["name"]],
-  "7173fccdf9c4af73": ["by ", ["name"]]
+  "7173fccdf9c4af73": ["by ", ["name"]],
+  "0ffe608c6b49e1b1": ["Restart ", ["provider"], " to apply this?"],
+  "71dc3d8edf5c6510": ["This stops the agents of ", ["names"], "."]
 }
