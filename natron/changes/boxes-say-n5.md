@@ -1,2 +1,2 @@
-- **Boxes say N5 too.** Errors, notes to agents and the `t3` command on a box still called the app "T3 Code".
+- **Boxes say N5 too.** Errors, notes to agents and the `t3` command on a box still called the app "T3 Code", and so did macOS when it asked for a permission.
 - **Clear errors when a change fails.** Instead of "Failed to mutate project." or "Failed to dispatch orchestration V2 command", N5 says what happened and what to do next.

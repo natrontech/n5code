@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { n5Catalog, n5Name, n5ServerName } from "./n5-name.ts";
+import { n5Catalog, n5Name, n5ServerName, n5Texts } from "./n5-name.ts";
 
 const catalog = (app: string, locale: string): Parameters<typeof n5Catalog>[0] =>
   JSON.parse(
@@ -33,6 +33,16 @@ describe("n5Name", () => {
     "T3CODE_HOME",
   ])("keeps %s", (text) => {
     expect(n5Name(text)).toBe(text);
+  });
+});
+
+describe("n5Texts", () => {
+  it("renames every text in a package's settings", () => {
+    expect(n5Texts({ camera: "T3 Code uses the camera.", types: ["Web page"], on: true })).toEqual({
+      camera: "N5 Code uses the camera.",
+      types: ["Web page"],
+      on: true,
+    });
   });
 });
 

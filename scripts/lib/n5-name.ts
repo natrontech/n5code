@@ -52,6 +52,9 @@ const mapStrings = (value: Json, change: (text: string) => string): Json => {
   );
 };
 
+/** For texts that go into a package instead of a build. */
+export const n5Texts = (value: Json): Json => mapStrings(value, n5Name);
+
 const sortKeys = (value: Json): Json => {
   if (Array.isArray(value)) return value.map(sortKeys);
   if (value === null || typeof value !== "object") return value;
