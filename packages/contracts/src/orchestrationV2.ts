@@ -4717,7 +4717,10 @@ export type OrchestrationV2ThreadFamily = typeof OrchestrationV2ThreadFamily.Typ
 
 export const OrchestrationV2GetThreadTitlesInput = Schema.Struct({
   threadIds: Schema.Array(ThreadId),
-  /** Natron: asks for the start of each thread's last reply instead. A new value reads again. */
+  /**
+   * Natron: asks for the start of each thread's last reply instead, or for why its last run was
+   * stopped. A new value reads again.
+   */
   lastRepliesAt: Schema.optional(Schema.String),
 });
 

@@ -554,7 +554,8 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
         >
           {thread.title}
         </Link>
-        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+        {/* Beside the project, a phone would show only the first few letters of how it ended. */}
+        <span className="flex min-w-0 items-center gap-x-2 text-muted-foreground @max-md:flex-wrap">
           {project === null ? null : (
             <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5">
               <ProjectFavicon project={project} className="size-3.5" />
