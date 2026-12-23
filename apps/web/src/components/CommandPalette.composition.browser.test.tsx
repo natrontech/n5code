@@ -5,6 +5,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import * as Option from "effect/Option";
 import { act, render, stubGlobal } from "../../test/render";
 import { CommandPalette } from "./CommandPalette";
 import { toastManager } from "./ui/toast";
@@ -284,4 +285,32 @@ it.each([
   expect(scopes.openDraft).toHaveBeenLastCalledWith(
     expect.objectContaining({ environmentId, projectId: opened?.input.projectId }),
   );
+});
+
+it("keeps GitLab usable and offers its sign-in while no account is confirmed", async () => {
+  setup(undefined, {
+    versionControlSystems: [],
+    sourceControlProviders: [
+      {
+        kind: "gitlab",
+        label: "GitLab",
+        status: "available",
+        version: Option.none(),
+        installHint: "",
+        detail: Option.none(),
+        auth: {
+          status: "unknown",
+          account: Option.none(),
+          host: Option.none(),
+          detail: Option.none(),
+        },
+      },
+    ],
+  });
+  await using _screen = await render(<CommandPalette>{null}</CommandPalette>);
+  await act(() => openCommandPalette({ open: "add-project" }));
+  const signIn = page.getByRole("button", { name: "Sign in to GitLab" });
+  await expect.element(signIn).toBeVisible();
+  await page.getByText("GitLab repository", { exact: true }).click();
+  await expect.element(signIn).not.toBeInTheDocument();
 });
