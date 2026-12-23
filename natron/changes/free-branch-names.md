@@ -1,0 +1,1 @@
+- **Two machines no longer pick the same branch name.** N5 also counts branches that are already on GitHub or GitLab as taken. Before, the second push failed.
