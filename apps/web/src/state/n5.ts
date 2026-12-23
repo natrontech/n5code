@@ -323,6 +323,21 @@ export function useOtherStarter(
   return isOwnOrigin(origin, { sessionId, name, alone: shared === false }) ? null : origin;
 }
 
+/** Who made the schedule that started a thread, by name. Null for this person's own schedules. */
+export function useOtherScheduleMaker(
+  environmentId: EnvironmentId,
+  origin: EnvironmentThreadShell["createdByClient"],
+): string | null {
+  const taskId = scheduledTaskIdOfOrigin(origin);
+  const maker = useAtomValue(scheduleMakersAtom(environmentId), (makers) =>
+    taskId === null ? undefined : makers.get(taskId),
+  );
+  const other = useOtherStarter(environmentId, maker ?? null);
+  // A schedule that another schedule's agent made has no person behind it.
+  if (other === null || scheduledTaskIdOfOrigin(other) !== null) return null;
+  return isPersonName(other.label) ? other.label : null;
+}
+
 /**
  * The scheduled task behind each thread: the one a task keeps sending to, or the one that
  * started it (its client origin). Maps thread keys to task titles.

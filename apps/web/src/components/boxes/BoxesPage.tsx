@@ -1,9 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { HostResourcesSnapshot } from "@t3tools/contracts";
-import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
@@ -13,6 +11,7 @@ import { useState } from "react";
 import { APP_VERSION } from "~/branding";
 import { openCommandPalette } from "~/commandPaletteBus";
 import { pressureCauses } from "~/components/boxes/boxTrouble";
+import { usageThisWeek } from "~/components/boxes/boxUse";
 import { PageEmptyState } from "~/components/PageEmptyState";
 import { AddEnvironmentDialog } from "~/components/settings/AddEnvironmentDialog";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
@@ -47,7 +46,7 @@ import {
   useEnvironments,
   usePrimaryEnvironmentId,
 } from "~/state/environments";
-import { countThreads, useSidebarThreadOwner, useStarterName } from "~/state/n5";
+import { countThreads, useScheduleMaker, useSidebarThreadOwner, useStarterName } from "~/state/n5";
 import { environmentHostPressureAtom } from "~/state/presentation";
 import { serverEnvironment } from "~/state/server";
 import { useUiStateStore } from "~/uiStateStore";
@@ -321,44 +320,12 @@ function BoxActions({ environmentId }: Pick<EnvironmentPresentation, "environmen
   );
 }
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-interface PersonUse {
-  readonly name: string;
-  readonly schedules: boolean;
-  readonly total: number;
-  readonly byBox: ReadonlyMap<string, number>;
-}
-
-/** Threads active in the last seven days by who started them; schedules count as one. */
-function usageThisWeek(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-  starterName: (thread: EnvironmentThreadShell) => string,
-): PersonUse[] {
-  const since = Date.now() - WEEK_MS;
-  const byPerson = new Map<string, PersonUse>();
-  for (const thread of threads) {
-    const at = resolveThreadActivityTimestamp(thread);
-    if (thread.deletedAt !== null || at === null || Date.parse(at) < since) continue;
-    const origin = thread.createdByClient;
-    if (!origin) continue;
-    const schedules = scheduledTaskIdOfOrigin(origin) !== null;
-    const name = schedules ? origin.label : starterName(thread);
-    const key = schedules ? "schedules" : `person:${name}`;
-    const use = byPerson.get(key);
-    const byBox = new Map(use?.byBox);
-    byBox.set(thread.environmentId, (byBox.get(thread.environmentId) ?? 0) + 1);
-    byPerson.set(key, { name, schedules, total: (use?.total ?? 0) + 1, byBox });
-  }
-  return [...byPerson.values()].sort((left, right) => right.total - left.total);
-}
-
 function UseByPerson(props: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
 }) {
   const gt = useGT();
-  const people = usageThisWeek(props.threads, useStarterName());
+  const people = usageThisWeek(props.threads, useStarterName(), useScheduleMaker());
   if (people.length === 0) return null;
   const labels = new Map<string, string>(
     props.environments.map((environment) => [environment.environmentId, environment.label]),
@@ -397,6 +364,11 @@ function UseByPerson(props: {
                         ? gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`
                         : person.name || gt`Devices without a name`}
                     </span>
+                    {person.schedules || person.scheduled === 0 ? null : (
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {gt`${{ count: person.scheduled }} from schedules`}
+                      </span>
+                    )}
                   </span>
                 </TableCell>
                 <TableCell>

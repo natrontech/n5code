@@ -6,7 +6,7 @@ import { CalendarClockIcon, ServerIcon } from "lucide-react";
 import { PersonMark } from "~/components/team/PersonMark";
 import { useQuietThreadShell } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
-import { useOtherStarter } from "~/state/n5";
+import { useOtherScheduleMaker, useOtherStarter } from "~/state/n5";
 
 /**
  * Natron: which box a thread runs on and who started it, beside its title. The box shows only
@@ -19,6 +19,7 @@ export function ThreadHeaderOrigin(props: {
   const thread = useQuietThreadShell(scopeThreadRef(props.environmentId, props.threadId));
   const { environments } = useEnvironments();
   const starter = useOtherStarter(props.environmentId, thread?.createdByClient);
+  const scheduleMaker = useOtherScheduleMaker(props.environmentId, thread?.createdByClient);
   const box =
     environments.length > 1
       ? (environments.find((environment) => environment.environmentId === props.environmentId)
@@ -40,7 +41,7 @@ export function ThreadHeaderOrigin(props: {
           ) : (
             <CalendarClockIcon aria-hidden className="size-3 shrink-0" />
           )}
-          <span className="truncate">{starter.label}</span>
+          <span className="truncate">{scheduleMaker ?? starter.label}</span>
         </span>
       )}
     </span>

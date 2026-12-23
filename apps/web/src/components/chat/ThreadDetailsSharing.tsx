@@ -10,7 +10,13 @@ import { CalendarClockIcon, PlugIcon, UsersIcon } from "lucide-react";
 import { PersonMark } from "~/components/team/PersonMark";
 import { useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
-import { useIsShared, useOtherStarter, useOwnName, useOwnPerson } from "~/state/n5";
+import {
+  useIsShared,
+  useOtherScheduleMaker,
+  useOtherStarter,
+  useOwnName,
+  useOwnPerson,
+} from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
 import { TakeOverThread } from "./TakeOverThread";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
@@ -39,6 +45,7 @@ export function ThreadDetailsSharing(props: {
   const own = useOwnPerson();
   const shared = useIsShared(environmentId);
   const other = useOtherStarter(environmentId, thread?.createdByClient);
+  const scheduleMaker = useOtherScheduleMaker(environmentId, thread?.createdByClient);
   const origin =
     threadId === null && sessionId !== null
       ? { sessionId, label: ownName ?? "" }
@@ -73,7 +80,9 @@ export function ThreadDetailsSharing(props: {
                 ? gt`Your thread`
                 : scheduledTaskIdOfOrigin(other) === null
                   ? gt`${{ name: other.label }}'s thread`
-                  : gt`Schedule ${{ name: other.label }}`}
+                  : [scheduleMaker, gt`Schedule ${{ name: other.label }}`]
+                      .filter((part) => part !== null)
+                      .join(" · ")}
             </span>
             {other !== null && scheduledTaskIdOfOrigin(other) === null ? (
               <TakeOverThread environmentId={environmentId} threadId={threadId} />

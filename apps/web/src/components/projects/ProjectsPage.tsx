@@ -26,7 +26,7 @@ import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
-import { threadKey, useIsShared, useStarterName, WORKING } from "~/state/n5";
+import { threadKey, useIsShared, useScheduleMaker, useStarterName, WORKING } from "~/state/n5";
 
 const SHOWN_THREADS = 3;
 
@@ -166,15 +166,14 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
   const gt = useGT();
   const startThread = useNewThreadHandler();
   const starterName = useStarterName();
+  const scheduleMaker = useScheduleMaker();
   const { project, threads } = entry;
   const title = project.isScratch ? gt`No project` : project.title;
-  const people = [
-    ...new Set(
-      threads.flatMap((thread) =>
-        scheduledTaskIdOfOrigin(thread.createdByClient) === null ? [starterName(thread)] : [],
-      ),
-    ),
-  ].filter((person) => person !== "");
+  const isScheduled = (thread: EnvironmentThreadShell) =>
+    scheduledTaskIdOfOrigin(thread.createdByClient) !== null;
+  const personOf = (thread: EnvironmentThreadShell) =>
+    isScheduled(thread) ? scheduleMaker(thread) : starterName(thread);
+  const people = [...new Set(threads.map(personOf))].filter((person) => person !== "");
   const working = threads.filter((thread) => WORKING.has(resolveThreadListStatus(thread))).length;
   const repository = project.repositoryIdentity
     ? repositoryGroupingDisplayNameOf(project.repositoryIdentity)
@@ -217,9 +216,9 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           key={thread.id}
           thread={thread}
           place={
-            scheduledTaskIdOfOrigin(thread.createdByClient) === null
-              ? starterName(thread) || (thread.createdByClient?.label ?? "")
-              : gt`Schedule`
+            isScheduled(thread)
+              ? [personOf(thread), gt`Schedule`].filter((part) => part !== "").join(" · ")
+              : personOf(thread) || (thread.createdByClient?.label ?? "")
           }
         />
       ))}

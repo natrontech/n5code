@@ -94,7 +94,7 @@ import {
   useEnvironmentScope,
   useEnvironmentScopeDenied,
 } from "../../state/session";
-import { useOtherStarter } from "../../state/n5";
+import { useOtherScheduleMaker, useOtherStarter } from "../../state/n5";
 import { formatRelativeTime, parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -368,6 +368,7 @@ function SidebarThreadTooltip({
     .map((instanceId) => providerEntryByInstanceId.get(instanceId)?.displayName ?? instanceId);
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const starter = useOtherStarter(thread.environmentId, thread.createdByClient);
+  const scheduleMaker = useOtherScheduleMaker(thread.environmentId, thread.createdByClient);
   const gt = useGT();
   const m = useMessages();
   return (
@@ -419,7 +420,13 @@ function SidebarThreadTooltip({
         ) : null}
         {thread.createdByClient ? (
           <div className="min-w-0 truncate text-muted-foreground" data-thread-started-by="">
-            {starter === null ? gt`Your thread` : gt`${{ name: starter.label }}'s thread`}
+            {starter === null
+              ? gt`Your thread`
+              : scheduledTaskIdOfOrigin(starter) === null
+                ? gt`${{ name: starter.label }}'s thread`
+                : [scheduleMaker, gt`Schedule ${{ name: starter.label }}`]
+                    .filter((part) => part !== null)
+                    .join(" · ")}
           </div>
         ) : null}
         {thread.branch ? (
@@ -1065,6 +1072,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // Natron: name who started a thread, unless it was this person.
   const startedByLabel =
     useOtherStarter(thread.environmentId, thread.createdByClient)?.label ?? null;
+  const scheduleMaker = useOtherScheduleMaker(thread.environmentId, thread.createdByClient);
   const pendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),
@@ -1727,7 +1735,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             <span className="min-w-0 truncate" dir={textDirection(startedByLabel)}>
               {/* A schedule's thread often carries its name already. */}
-              {startedByLabel === thread.title ? gt`Scheduled` : startedByLabel}
+              {scheduleMaker ?? (startedByLabel === thread.title ? gt`Scheduled` : startedByLabel)}
             </span>
           </span>
         );
