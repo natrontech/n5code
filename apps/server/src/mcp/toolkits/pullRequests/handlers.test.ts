@@ -1339,16 +1339,23 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
           readonly cwd: string;
           readonly draft: boolean | undefined;
           readonly private: boolean | undefined;
+          readonly body: string;
         }> = [];
         const harness = yield* makeHarness({
           thread: {
             ...makeThread([makeLink(43, { source: "stack-dismissed" })]),
             worktreePath: "/workspace/worktree",
+            createdByClient: { sessionId: "session-b", label: "Person B" },
           },
           git: {
             createPullRequest: (input) =>
               Effect.sync(() =>
-                opened.push({ cwd: input.cwd, draft: input.draft, private: input.private }),
+                opened.push({
+                  cwd: input.cwd,
+                  draft: input.draft,
+                  private: input.private,
+                  body: input.body,
+                }),
               ).pipe(
                 Effect.as({
                   status: "created" as const,
@@ -1368,7 +1375,14 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
           private: true,
         });
         expect(result).toMatchObject({ number: 43, created: true });
-        expect(opened).toEqual([{ cwd: "/workspace/worktree", draft: true, private: true }]);
+        expect(opened).toEqual([
+          {
+            cwd: "/workspace/worktree",
+            draft: true,
+            private: true,
+            body: `Adds tools.\n\nRequested by \`Person B\` in N5 thread \`${THREAD_ID}\`.\n`,
+          },
+        ]);
         expect(yield* Ref.get(harness.commands)).toMatchObject([
           { type: "thread.pull-request.link", number: 43, source: "created" },
         ]);
@@ -1979,6 +1993,28 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
         yield* harness.call("pull_request_review", { verdict: "comment", body: "A question." });
         expect(reviews).toHaveLength(2);
         expect(reviews[1]).not.toHaveProperty("expectedHeadSha");
+      }),
+    );
+
+    it.effect("names who asked for an approval, which goes out under the machine's account", () =>
+      Effect.gen(function* () {
+        const reviews: Array<PullRequestSubmitReviewInput> = [];
+        const harness = yield* makeHarness({
+          thread: {
+            ...branchThread,
+            createdByClient: { sessionId: "session-b", label: "Person B" },
+          },
+          pullRequests: {
+            submitReview: (input) => Effect.sync(() => void reviews.push(input)),
+          },
+        });
+        yield* harness.call("pull_request_review", {
+          verdict: "approve",
+          expectedHeadSha: "abc1234def5678",
+        });
+        expect(reviews).toMatchObject([
+          { body: `Requested by \`Person B\` in N5 thread \`${THREAD_ID}\`.\n` },
+        ]);
       }),
     );
 

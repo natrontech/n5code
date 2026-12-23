@@ -58,6 +58,7 @@ import {
   decodeJsonReply,
 } from "@t3tools/provider-core/server/textGenerationOperations";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import { CommitRequester } from "../vcs/commitRequester.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProjectConfig from "../vcs/VcsProjectConfig.ts";
@@ -91,6 +92,8 @@ type FakeChangeRequest = Omit<ChangeRequest, "provider" | "state" | "updatedAt">
 };
 
 interface FakeProviderScenario {
+  /** Natron: the texts pull requests were opened with. */
+  prBodies?: Array<string>;
   prListGate?: (head: string) => Effect.Effect<void>;
   /** The kind the fake host reports itself as. */
   kind?: string;
@@ -502,8 +505,9 @@ function createFakeSourceControlProvider(scenario: FakeProviderScenario = {}): {
           ),
           Effect.tap(() => scenario.prListGate?.(input.headSelector) ?? Effect.void),
         ),
-      createChangeRequest: (input) =>
-        record(input.cwd, {
+      createChangeRequest: (input) => {
+        scenario.prBodies?.push(NodeFS.readFileSync(input.bodyFile, "utf8"));
+        return record(input.cwd, {
           operation: "createChangeRequest",
           source: input.source,
           baseRefName: input.baseRefName,
@@ -511,7 +515,8 @@ function createFakeSourceControlProvider(scenario: FakeProviderScenario = {}): {
           title: input.title,
           draft: "draft" in input ? input.draft : undefined,
           ...(input.private === undefined ? {} : { private: input.private }),
-        }),
+        });
+      },
       getDefaultBranch: (input) =>
         record(input.cwd, { operation: "getDefaultBranch" }).pipe(
           Effect.map(() => {
@@ -2965,6 +2970,29 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         expect((yield* runGit(repoDir, ["rev-parse", branch])).stdout.trim()).toBe(tip);
       }
       expect((yield* runGit(repoDir, ["diff", "--cached", "--name-only"])).stdout.trim()).toBe("");
+    }),
+  );
+
+  it.effect("create_pr names who clicked, for a machine that opens it with a shared account", () =>
+    Effect.gen(function* () {
+      const repoDir = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(repoDir);
+      const remoteDir = yield* createBareRemote();
+      yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
+      yield* runGit(repoDir, ["push", "origin", "HEAD:main"]);
+      yield* runGit(repoDir, ["checkout", "-b", "feature/requested"]);
+      NodeFS.writeFileSync(NodePath.join(repoDir, "requested.txt"), "requested\n");
+      yield* runGit(repoDir, ["add", "requested.txt"]);
+      yield* runGit(repoDir, ["commit", "-m", "Requested"]);
+
+      const prBodies: Array<string> = [];
+      const { manager } = yield* makeManager({ providerScenario: { prBodies } });
+      yield* runStackedAction(manager, { cwd: repoDir, action: "create_pr" }).pipe(
+        Effect.provideService(CommitRequester, "Person B"),
+      );
+
+      expect(prBodies).toHaveLength(1);
+      expect(prBodies[0]).toMatch(/\n\nRequested by `Person B`\.\n$/);
     }),
   );
 

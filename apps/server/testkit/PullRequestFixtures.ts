@@ -31,6 +31,7 @@ export interface PullRequestTestThread {
   readonly branchPullRequest?: ThreadLinkedPullRequest | null;
   readonly latestUserMessageAt: string | null;
   readonly lineage?: OrchestrationV2ThreadShell["lineage"];
+  readonly createdByClient?: OrchestrationV2ThreadShell["createdByClient"];
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly archivedAt: string | null;
@@ -53,6 +54,7 @@ export function v2PullRequestThread(thread: PullRequestTestThread): Orchestratio
     linkedPullRequest: thread.linkedPullRequest,
     branchPullRequest: thread.branchPullRequest,
     createdBy: "user",
+    createdByClient: thread.createdByClient,
     creationSource: "web",
     activeProviderThreadId: null,
     lineage: thread.lineage ?? {

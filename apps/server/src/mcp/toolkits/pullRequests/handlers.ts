@@ -34,6 +34,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import * as GitManager from "../../../git/GitManager.ts";
+import { withRequester } from "../../../git/requestedBy.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as PullRequestSyncReactor from "../../../orchestration-v2/PullRequestSyncReactor.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
@@ -1404,7 +1405,7 @@ const make = Effect.gen(function* () {
               headBranch: input.head,
               projectId: project.id,
               title: input.title,
-              body: input.body,
+              body: withRequester(input.body, thread.createdByClient, thread.id),
               baseBranch: input.base,
               draft: input.draft,
               private: input.private,
@@ -1641,13 +1642,13 @@ const make = Effect.gen(function* () {
               "Approving needs expectedHeadSha: the headSha pull_request_read reported for the commits you reviewed.",
           });
         }
-        const { target, ref } = yield* locate(input);
+        const { thread, target, ref } = yield* locate(input);
         const comments = yield* reviewComments(ref, input.comments ?? []);
         yield* pullRequests
           .submitReview({
             ...ref,
             verdict: input.verdict,
-            body: input.body ?? "",
+            body: withRequester(input.body ?? "", thread.createdByClient, thread.id),
             comments,
             ...(input.expectedHeadSha === undefined
               ? {}
