@@ -3,12 +3,12 @@ import { ChartNoAxesColumnIcon, PlugIcon, ServerIcon, WrenchIcon } from "lucide-
 import type { ReactNode } from "react";
 
 import { useMarkThreadVisited } from "~/hooks/useThreadActions";
-import { type InboxThread, isScheduled, type useInbox } from "~/state/inbox";
+import { type InboxPullRequest, type InboxThread, isScheduled, type useInbox } from "~/state/inbox";
 import { threadKey, threadSchedule, useScheduleByThread, useStarterName } from "~/state/n5";
 import { boxTroubleText } from "../boxes/boxTrouble";
 import { askedLine } from "../chat/lookRequestText";
 import { PersonMark } from "../team/PersonMark";
-import { AttentionLine, ScheduleMark, ThreadLine } from "../team/ThreadLine";
+import { AttentionLine, PullRequestLine, ScheduleMark, ThreadLine } from "../team/ThreadLine";
 import { usePlaceOf } from "../team/usePlaceOf";
 import { useFixWithAgent } from "../upkeep/useUpkeepActions";
 import { Button } from "../ui/button";
@@ -22,7 +22,8 @@ export function InboxPanel(props: {
   const m = useMessages();
   const markVisited = useMarkThreadVisited();
   const fixWithAgent = useFixWithAgent();
-  const { waiting, finished, boxes, upkeep, connectors, limits, urgent } = props.inbox;
+  const { waiting, finished, pullRequests, boxes, upkeep, connectors, limits, urgent } =
+    props.inbox;
   return (
     <div
       // Every row is a link; opening one is done with the list.
@@ -35,7 +36,7 @@ export function InboxPanel(props: {
         {gt({ context: "what waits for this person" })`Inbox`}
       </h2>
       <div className="min-h-0 overflow-y-auto pb-1.5">
-        {urgent + finished.length === 0 ? (
+        {urgent + pullRequests.length + finished.length === 0 ? (
           <p className="px-3 pt-1 pb-4 text-sm text-muted-foreground">
             <T>Nothing waits for you. Threads that need an answer or finish show up here.</T>
           </p>
@@ -95,6 +96,11 @@ export function InboxPanel(props: {
             ))}
           </Section>
         ) : null}
+        {pullRequests.length > 0 ? (
+          <Section title={gt`Pull requests`}>
+            <PullRequests entries={pullRequests} />
+          </Section>
+        ) : null}
         {finished.length > 0 ? (
           <Section
             title={gt({ context: "threads whose agent is done" })`Finished`}
@@ -135,6 +141,25 @@ function Section(props: {
       {props.children}
     </section>
   );
+}
+
+function PullRequests({ entries }: { readonly entries: readonly InboxPullRequest[] }) {
+  const scheduleByThread = useScheduleByThread();
+  const starterName = useStarterName();
+  return entries.map((entry) => (
+    <PullRequestLine
+      key={entry.link.url}
+      entry={entry}
+      by={threadSchedule(entry.thread, scheduleByThread)}
+      mark={
+        isScheduled(entry.thread) ? (
+          <ScheduleMark />
+        ) : (
+          <PersonMark label={starterName(entry.thread)} />
+        )
+      }
+    />
+  ));
 }
 
 function Threads({ entries }: { readonly entries: readonly InboxThread[] }) {

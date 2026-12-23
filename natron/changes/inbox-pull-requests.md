@@ -1,0 +1,1 @@
+- **Pull requests in the Inbox.** Once your agent or a schedule is done with a pull request and its checks have passed, the Inbox lists it as "Ready to merge" or "Review required". One click opens it with its changes and checks.

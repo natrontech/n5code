@@ -2,7 +2,7 @@ import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../test-fixtures";
-import { asOwnerLeftIt, inboxState, newestScheduleRuns } from "./inbox";
+import { asOwnerLeftIt, inboxState, newestScheduleRuns, personsTurn } from "./inbox";
 import { lookRequestForMe } from "./n5";
 
 const now = "2026-06-20T12:00:00.000Z";
@@ -74,4 +74,26 @@ it("keeps only the last finished run of each schedule", () => {
   const other = run("weekly", earlier);
   const runs = newestScheduleRuns([last, old, run("nightly", null), other, done]);
   expect([...runs]).toEqual([last, other]);
+});
+
+it("lists a pull request once the agent is done with it", () => {
+  type Link = Parameters<typeof personsTurn>[0];
+  const turn = (snapshot: Partial<Link["snapshot"]>, source: Link["source"] = "created") =>
+    personsTurn({
+      source,
+      snapshot: { state: "open", isDraft: false, checksState: "passing", ...snapshot },
+    } as Link);
+  expect(turn({})).toBe("merge");
+  expect(turn({ reviewDecision: "review-required" })).toBe("review");
+  expect(turn({ checksState: null })).toBe("unchecked");
+  const agents: Partial<Link["snapshot"]>[] = [
+    { isDraft: true },
+    { state: "merged" },
+    { checksState: "pending" },
+    { checksState: "failing" },
+    { mergeability: "conflicting" },
+    { reviewDecision: "changes-requested" },
+  ];
+  expect(agents.map((snapshot) => turn(snapshot))).toEqual(agents.map(() => null));
+  expect(turn({}, "agent")).toBeNull();
 });

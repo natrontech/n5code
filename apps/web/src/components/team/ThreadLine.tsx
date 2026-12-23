@@ -1,7 +1,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { Link } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 import { CalendarClockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -10,6 +10,7 @@ import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { LastReply } from "~/components/team/LastReply";
 import { ThreadWork } from "~/components/team/ThreadWork";
 import { cn } from "~/lib/utils";
+import type { InboxPullRequest } from "~/state/inbox";
 
 const ROW =
   "flex items-center gap-3 px-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
@@ -66,6 +67,55 @@ export function ThreadLine(props: {
           </span>
         </>
       )}
+    </Link>
+  );
+}
+
+/** A pull request that waits for a person, linked to its page. */
+export function PullRequestLine(props: {
+  readonly entry: InboxPullRequest;
+  /** Who or what asked for it, in words, when the mark doesn't say. */
+  readonly by: string | null;
+  readonly mark: ReactNode;
+}) {
+  const { thread, link, turn } = props.entry;
+  const name = `${link.repository.split("/").at(-1)} #${link.number}`;
+  return (
+    <Link
+      to="/pull-requests"
+      search={{
+        involvement: "all",
+        state: "open",
+        repository: link.repository,
+        number: link.number,
+        selectedHost: link.host,
+        selectedProjectId: thread.projectId,
+        selectedEnvironmentId: thread.environmentId,
+      }}
+      className={ROW}
+    >
+      {props.mark}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm">{link.snapshot?.title ?? thread.title}</span>
+        {/* Below the title, which needs the width to say what it is about. */}
+        <span className="flex min-w-0 gap-2 text-xs text-muted-foreground">
+          <span
+            className={cn("shrink-0 font-medium", turn === "merge" && "text-success-foreground")}
+          >
+            {turn === "merge" ? (
+              <T>Ready to merge</T>
+            ) : turn === "review" ? (
+              <T>Review required</T>
+            ) : (
+              <T>No checks</T>
+            )}
+          </span>
+          <span className="truncate">{props.by === null ? name : `${name} · ${props.by}`}</span>
+        </span>
+      </span>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        <RelativeTimeLabel timestamp={link.snapshot?.updatedAt ?? link.linkedAt} />
+      </span>
     </Link>
   );
 }
