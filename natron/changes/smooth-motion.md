@@ -1,0 +1,3 @@
+- **A new loading sign.** While N5 opens, a line draws the bricks of its mark. Everything small that loads shows a ring with a fading tail, also beside a thread whose agent works.
+- **Smoother motion.** Pages ease in, the highlight in the rail glides to the place you open, a new number on the inbox pops in, and rows that load breathe one after the other. All of it stays still when your system asks for less motion.
+- **Schedule form on a phone.** The four schedule types stay inside the form.

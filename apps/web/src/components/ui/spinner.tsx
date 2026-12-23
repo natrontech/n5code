@@ -1,6 +1,6 @@
 import { useGT } from "gt-react";
-import { LoaderCircleIcon } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { useId } from "react";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { cn } from "~/lib/utils";
 
@@ -21,21 +21,42 @@ const spinnerVariants = cva("motion-safe:visible-animate-spin", {
   defaultVariants: { tone: "current" },
 });
 
+/** Natron: a ring that fades out behind its head, instead of upstream's open circle. */
 function Spinner({
   className,
   size,
   tone,
   ...props
-}: React.ComponentPropsWithoutRef<typeof LoaderCircleIcon> & VariantProps<typeof spinnerVariants>) {
+}: React.ComponentPropsWithoutRef<"svg"> & VariantProps<typeof spinnerVariants>) {
   const gt = useGT();
+  const id = useId();
   return (
-    <LoaderCircleIcon
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth="2.5"
+      strokeLinecap="round"
       aria-label={gt`Loading`}
       ref={observeVisibleAnimation}
       className={cn(spinnerVariants({ size, tone }), className)}
       role="status"
       {...props}
-    />
+    >
+      <linearGradient id={`${id}-tail`} x1="0" y1="3" x2="0" y2="21" gradientUnits="userSpaceOnUse">
+        <stop stopColor="currentColor" stopOpacity="0" />
+        <stop offset="1" stopColor="currentColor" stopOpacity="0.4" />
+      </linearGradient>
+      <linearGradient id={`${id}-head`} x1="0" y1="21" x2="0" y2="3" gradientUnits="userSpaceOnUse">
+        <stop stopColor="currentColor" stopOpacity="0.4" />
+        <stop offset="1" stopColor="currentColor" />
+      </linearGradient>
+      <path d="M12 3a9 9 0 0 1 0 18" stroke={`url(#${id}-tail)`} strokeLinecap="butt" />
+      <path d="M12 21a9 9 0 0 1 0-18" stroke={`url(#${id}-head)`} strokeLinecap="butt" />
+      <path d="M12 3h.01" stroke="currentColor" />
+    </svg>
   );
 }
 

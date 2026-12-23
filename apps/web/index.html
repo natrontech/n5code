@@ -440,9 +440,59 @@
       }
 
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
+        width: 84px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 7;
+      }
+
+      #boot-shell-logo > use {
+        opacity: 0.14;
+      }
+
+      /* Natron: a line draws the two bricks of the N, then the 5, and runs out again. */
+      #boot-shell-logo path {
+        stroke-dasharray: 1 1.01;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        #boot-shell-logo > g path {
+          animation: boot-trace 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite backwards;
+        }
+
+        #boot-shell-logo > g path:nth-child(2) {
+          animation-delay: 0.14s;
+        }
+
+        #boot-shell-logo > g path:nth-child(3) {
+          animation-delay: 0.28s;
+        }
+      }
+
+      /* The app takes over from the mark without a flash. */
+      @media (prefers-reduced-motion: no-preference) {
+        #root > :not(#boot-shell) {
+          animation: boot-app-in 0.24s ease-out;
+        }
+      }
+
+      @keyframes boot-app-in {
+        from {
+          opacity: 0;
+        }
+      }
+
+      @keyframes boot-trace {
+        from {
+          stroke-dashoffset: 1;
+        }
+        45%,
+        60% {
+          stroke-dashoffset: 0;
+        }
+        to {
+          stroke-dashoffset: -1;
+        }
       }
 
       #boot-shell-progress {
@@ -741,7 +791,20 @@
     <div id="root">
       <div id="boot-shell">
         <div id="boot-shell-card" aria-label="N5 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="N5 Code" />
+          <svg id="boot-shell-logo" viewBox="15 37 97.75 56" role="img" aria-label="N5 Code">
+            <use href="#boot-shell-mark" />
+            <g id="boot-shell-mark">
+              <path
+                pathLength="1"
+                d="M18.5 65V40.5H41.47V57.55L30.67 68.35V89.5H18.5Z"
+              />
+              <path
+                pathLength="1"
+                d="M64.43 65V89.5H41.47V72.45L52.27 61.65V40.5H64.43Z"
+              />
+              <path pathLength="1" d="M112.75 40.5H80V64H96.5A12.75 12.75 0 0 1 96.5 89.5H76.5" />
+            </g>
+          </svg>
           <div id="boot-shell-progress" hidden>
             <p id="boot-shell-progress-title">Finishing update</p>
             <div id="boot-shell-progress-track" aria-hidden="true">
