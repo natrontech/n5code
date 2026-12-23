@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { n5Catalog, n5Name } from "./n5-name.ts";
+import { n5Catalog, n5Name, n5ServerName, n5Texts } from "./n5-name.ts";
 
 const catalog = (app: string, locale: string): Parameters<typeof n5Catalog>[0] =>
   JSON.parse(
@@ -28,9 +28,53 @@ describe("n5Name", () => {
     "T3 Code SnapShots",
     "T3 Code app for iPhone and Android",
     "Written by T3 Code: runs the desktop app's bundled t3 CLI.",
+    "Description=T3 Code server",
+    "Created in [T3 Code](https://t3.codes).",
     "T3CODE_HOME",
   ])("keeps %s", (text) => {
     expect(n5Name(text)).toBe(text);
+  });
+});
+
+describe("n5Texts", () => {
+  it("renames every text in a package's settings", () => {
+    expect(n5Texts({ camera: "T3 Code uses the camera.", types: ["Web page"], on: true })).toEqual({
+      camera: "N5 Code uses the camera.",
+      types: ["Web page"],
+      on: true,
+    });
+  });
+});
+
+describe("n5ServerName", () => {
+  const server = (path: string): string =>
+    n5ServerName(
+      NodeFS.readFileSync(new URL(`../../apps/server/src/${path}`, import.meta.url), "utf8"),
+    );
+
+  it("renames what people and agents read", () => {
+    expect(server("orchestration-v2/UserFacingErrors.ts")).not.toContain("T3 Code");
+    expect(server("mcp/toolkits/orchestrator/tools.ts")).toContain('"Read an N5 thread"');
+    expect(server("orchestration-v2/RestartBackgroundNote.ts")).toContain(
+      "the N5 server restarted",
+    );
+  });
+
+  it("still knows its own note in conversations from before the new name", () => {
+    expect(
+      server("../../../packages/provider-core/src/server/orchestrationInstructions.ts"),
+    ).toContain("you are running in (?:T3|N5) Code/");
+  });
+
+  // Other programs know the server by these.
+  it.each([
+    ["provider/CodexProvider.ts", 'CODEX_CLIENT_NAME = "T3 Code"'],
+    ["provider/CodexChatGptAuth.ts", 'agent_name_hint: "T3 Code"'],
+    ["vcs/GitVcsDriver.ts", 'GIT_AUTHOR_NAME: "T3 Code"'],
+    ["cloud/bootService.ts", "Description=T3 Code server"],
+    ["cloud/bootService.ts", "<Description>T3 Code server"],
+  ])("keeps the name in %s", (path, name) => {
+    expect(server(path)).toContain(name);
   });
 });
 

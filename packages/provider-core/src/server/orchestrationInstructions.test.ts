@@ -156,6 +156,7 @@ describe("T3 device instructions", () => {
       "PR #123 checks failed.\nPlease fix them.",
     );
     assert.equal(stripT3PromptInstructions(runtimeBlock), "");
+    assert.equal(stripT3PromptInstructions(runtimeBlock.replace("T3 Code", "N5 Code")), "");
     const proseExample = `Explain ${wrappedAcp}`;
     assert.equal(stripT3PromptInstructions(proseExample), proseExample);
 
