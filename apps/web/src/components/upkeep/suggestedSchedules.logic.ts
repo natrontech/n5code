@@ -1,6 +1,8 @@
-import type { ProjectId, ScheduledTask, UpkeepSchedule } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ScheduledTask, UpkeepSchedule } from "@t3tools/contracts";
 
 import type { DraftState } from "~/components/settings/scheduledTasksSettings.logic";
+
+export type UseTemplate = (template: Partial<DraftState>, environmentId?: EnvironmentId) => void;
 
 /** Natron: what a box should have and nobody created yet, also when someone renamed theirs. */
 export const missingSchedules = (

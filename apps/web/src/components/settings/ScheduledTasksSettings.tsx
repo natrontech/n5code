@@ -136,6 +136,7 @@ import { hasMoreOptions } from "~/components/schedules/scheduleForm.logic";
 import { ScheduleReach } from "~/components/schedules/ScheduleReach";
 import { SchedulesPause } from "~/components/upkeep/SchedulesPause";
 import { SuggestedSchedules } from "~/components/upkeep/SuggestedSchedules";
+import type { UseTemplate } from "~/components/upkeep/suggestedSchedules.logic";
 import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
@@ -270,8 +271,6 @@ const EMPTY_DRAFT: DraftState = {
   filters: [],
   savedFilters: [],
 };
-
-type UseTemplate = (template: Partial<DraftState>, environmentId?: EnvironmentId) => void;
 
 /** Starting points offered while an environment has no tasks; each opens the editor prefilled. */
 const TASK_TEMPLATES = [
@@ -552,8 +551,12 @@ export function ScheduledTasksSettings(target: {
       (entry) => entry.environmentId === defaultEnvironment?.environmentId,
     ) ?? permittedEnvironments[0];
   const openCreationTemplate = creationEnvironment
-    ? (template: Partial<DraftState>, environmentId = creationEnvironment.environmentId) =>
-        setEditor({ environmentId, task: null, template })
+    ? (template: Partial<DraftState>, environmentId?: EnvironmentId) =>
+        setEditor({
+          environmentId: environmentId ?? creationEnvironment.environmentId,
+          task: null,
+          template,
+        })
     : undefined;
   return (
     <>

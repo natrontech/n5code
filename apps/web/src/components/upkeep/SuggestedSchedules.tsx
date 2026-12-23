@@ -15,7 +15,7 @@ import { useState } from "react";
 
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { useSettingsScope } from "~/components/settings/SettingsScopeContext";
-import { type DraftState, scheduleLabel } from "~/components/settings/scheduledTasksSettings.logic";
+import { scheduleLabel } from "~/components/settings/scheduledTasksSettings.logic";
 import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { useClientSettings } from "~/hooks/useSettings";
@@ -27,15 +27,14 @@ import { useEnvironmentQuery } from "~/state/query";
 import { serverEnvironment } from "~/state/server";
 import { hasUpkeep } from "~/state/upkeep";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { missingSchedules, suggestedDraft } from "./suggestedSchedules.logic";
+import { missingSchedules, suggestedDraft, type UseTemplate } from "./suggestedSchedules.logic";
 
 /** Natron: the schedules a box should have and nobody created yet, each opening the form filled in. */
 export function SuggestedSchedules(props: {
   readonly environmentId: EnvironmentId;
   /** Whether the heading has to say which box it is. */
   readonly named?: boolean;
-  readonly onUse:
-    ((template: Partial<DraftState>, environmentId: EnvironmentId) => void) | undefined;
+  readonly onUse: UseTemplate | undefined;
 }) {
   const { environmentId, onUse } = props;
   const gt = useGT();
