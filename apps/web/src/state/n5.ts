@@ -238,6 +238,13 @@ export function useOwnNames(): { environmentId: EnvironmentId; name: string }[] 
   });
 }
 
+/** Another person's name on a session, or null for this person's and for one without a name. */
+function otherName(session: AuthClientSession, own: string | null): string | null {
+  // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
+  const { label } = session.client;
+  return !session.current && label !== own && isPersonName(label) ? label : null;
+}
+
 /** Others with a name on a box, once each. Someone without a name is left out. */
 function useOtherNames(
   environmentId: EnvironmentId,
@@ -251,16 +258,29 @@ function useOtherNames(
       const event = AsyncResult.getOrElse(result, () => null);
       if (event?.type !== "snapshot") return "";
       const others = event.payload.clientSessions.flatMap((session) => {
-        // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
-        const { label } = session.client;
-        const other = !session.current && label !== own && isPersonName(label);
-        return other && include(session) ? [label] : [];
+        const name = otherName(session, own);
+        return name !== null && include(session) ? [name] : [];
       });
       return [...new Set(others)].toSorted().join("\n");
     },
   );
   return names === "" ? [] : names.split("\n");
 }
+
+/** Whether there is anyone on a box to ask for a look. Menus are built outside React. */
+export const hasColleagueAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) => {
+    const event = AsyncResult.getOrElse(
+      get(authEnvironment.accessChanges({ environmentId, input: null })),
+      () => null,
+    );
+    const own = get(ownNameAtom(environmentId));
+    return (
+      event?.type === "snapshot" &&
+      event.payload.clientSessions.some((session) => otherName(session, own) !== null)
+    );
+  }).pipe(Atom.withLabel(`web-n5-has-colleague:${environmentId}`)),
+);
 
 /** Others who have a thread on screen right now, by name. */
 export const useOtherViewers = (environmentId: EnvironmentId, threadId: ThreadId) =>

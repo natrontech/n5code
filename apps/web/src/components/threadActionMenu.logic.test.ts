@@ -85,6 +85,21 @@ describe("buildThreadActionMenuItems", () => {
 });
 
 describe("buildSidebarThreadMenuItems", () => {
+  it("asks a colleague once, and only where there is one", () => {
+    const ask = (asked: { askedColleague?: string | null }) =>
+      [buildSidebarThreadMenuItems, buildThreadActionMenuItems].map((build) => {
+        const item = build({ ...baseState, confirmsDelete: true, ...asked }).find(
+          (candidate) => candidate.id === "ask-colleague",
+        );
+        return item && [item.label, item.disabled];
+      });
+    expect(ask({})).toEqual([undefined, undefined]);
+    const open = ["Ask a colleague to look…", false];
+    expect(ask({ askedColleague: null })).toEqual([open, open]);
+    const asked = ["Asked Person B", true];
+    expect(ask({ askedColleague: "Person B" })).toEqual([asked, asked]);
+  });
+
   it("keeps guest sharing, copying and triage open to read-only clients", () => {
     const items = buildSidebarThreadMenuItems({
       ...baseState,

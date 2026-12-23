@@ -176,9 +176,16 @@ import {
   useEnvironmentScope,
   useEnvironmentsWithScope,
 } from "../state/session";
-import { ownerPerson, useOwnersLoaded, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
+import {
+  hasColleagueAtom,
+  ownerPerson,
+  useOwnersLoaded,
+  useOwnerThreads,
+  useSidebarThreadOwner,
+} from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
+import { openAskDialog } from "./chat/askDialogState";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
@@ -3419,6 +3426,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canShareWithGuest: appAtomRegistry.get(
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
+                ...(appAtomRegistry.get(hasColleagueAtom(threadRef.environmentId))
+                  ? { askedColleague: thread.lookRequest?.to ?? null }
+                  : {}),
                 canMoveWorkspace: canMoveThreadWorkspace(thread),
                 canContinueElsewhere:
                   threadCanStartHandoff(thread.handoff) &&
@@ -3518,6 +3528,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "share-guest":
             openGuestShareDialog(threadRef);
+            return;
+          case "ask-colleague":
+            openAskDialog(threadRef);
             return;
           case "move-workspace":
             openThreadWorkspaceDialog(threadRef, "project");
