@@ -82,12 +82,15 @@ export function AddEnvironmentDialog({
   error,
   savedEnvironments,
   box = false,
+  primary = false,
   onOpenChange,
   onErrorChange,
 }: {
   readonly open: boolean;
   /** Natron: opened to add a box, so it says so and starts with SSH where the app has it. */
   readonly box?: boolean;
+  /** Natron: adding a box is the next thing to do here. */
+  readonly primary?: boolean;
   /** A machine the user chose elsewhere to pair with; they supply only the pairing code. */
   readonly prefill?: AddEnvironmentPrefill | null;
   readonly routeTarget: EnvironmentPresentation | null;
@@ -706,7 +709,7 @@ export function AddEnvironmentDialog({
             render={
               <Button
                 size="xs"
-                variant={box ? "outline" : "ghost-muted"}
+                variant={primary ? "default" : box ? "outline" : "ghost-muted"}
                 aria-label={box ? gt`Add a box` : gt`Add environment`}
               >
                 <PlusIcon className="size-3" />
