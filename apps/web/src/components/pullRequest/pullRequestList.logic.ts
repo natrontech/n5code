@@ -363,6 +363,7 @@ export function groupPullRequestsByInvolvement<Entry extends ScopedEntry>(
   const buckets: Record<PullRequestGroupKey, Entry[]> = {
     reviewRequested: [],
     authored: [],
+    team: [],
     others: [],
   };
   for (const entry of entries) {

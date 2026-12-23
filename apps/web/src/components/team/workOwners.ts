@@ -112,10 +112,7 @@ export function groupByWorkOwner(
     }
   }
   if (team.length === 0 && authored.length === sizeOf(groups, "authored")) return groups;
-  const regrouped = (
-    key: "authored" | "team" | "others",
-    entries: EnvironmentPullRequestEntry[],
-  ) =>
+  const regrouped = (key: PullRequestGroup["key"], entries: EnvironmentPullRequestEntry[]) =>
     entries.length === 0
       ? []
       : [
