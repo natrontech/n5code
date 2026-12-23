@@ -72,7 +72,8 @@ export const isOwnOrigin = (
 
 /**
  * Whether a thread's news is for this client's person. On a box with others that is their own
- * threads and the runs of schedules they made. A run that needs someone is for everyone.
+ * threads and the runs of schedules they made. What needs someone is for everyone when no named
+ * person stands behind it: a schedule's run, or a device without a name, which may never be back.
  */
 export const concernsPerson = (
   origin: Origin | null | undefined,
@@ -87,7 +88,7 @@ export const concernsPerson = (
   if (!own.shared || own.sessionId === null || origin == null) return true;
   return (
     isOwnOrigin(personBehind(origin), own) ||
-    (scheduledTaskIdOfOrigin(origin) !== null && !finished)
+    (!finished && (scheduledTaskIdOfOrigin(origin) !== null || !isPersonName(origin.label)))
   );
 };
 
