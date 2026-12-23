@@ -246,7 +246,7 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
         </span>
         <Faces names={people} className="max-sm:hidden" />
         {newest === undefined ? null : (
-          <span className="w-10 shrink-0 text-end text-xs text-muted-foreground tabular-nums max-sm:hidden">
+          <span className="min-w-10 shrink-0 text-end whitespace-nowrap text-xs text-muted-foreground tabular-nums max-sm:hidden">
             <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(newest)} />
           </span>
         )}

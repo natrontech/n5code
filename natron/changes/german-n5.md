@@ -1,0 +1,1 @@
+- **N5 in German.** Everything N5 adds (Team, Boxes, Schedules, History, Connectors, Inbox) is now German too when the app is set to Deutsch.
