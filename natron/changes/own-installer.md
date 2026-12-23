@@ -1,0 +1,1 @@
+- **The installer gives you N5.** The install commands, the "Download" links and the text in the terminal now lead to N5 Code. Before, some of them led to T3 Code, the app N5 is built on.
