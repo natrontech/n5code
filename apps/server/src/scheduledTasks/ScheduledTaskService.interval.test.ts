@@ -332,10 +332,11 @@ it.effect("the box's own check stops every schedule and says why", () =>
       processRunner: {
         run: ({ args }) =>
           Queue.offer(gates, args[0]).pipe(
-            Effect.as({
-              ...processRunOutput(1),
-              stdout: "92 % of the weekly plan is used\nmore\n",
-            }),
+            Effect.as(
+              args[0] === "/opt/box/gate.sh"
+                ? { ...processRunOutput(1), stdout: "92 % of the weekly plan is used\nmore\n" }
+                : processRunOutput(0),
+            ),
           ),
       },
     });
@@ -350,6 +351,7 @@ it.effect("the box's own check stops every schedule and says why", () =>
         }),
       );
       yield* TestClock.adjust("66 seconds");
+      expect(yield* Queue.take(gates)).toBe("test -f ready");
       expect(yield* Queue.take(gates)).toBe("/opt/box/gate.sh");
       yield* service.subscribeList().pipe(
         Stream.filter(({ tasks }) => tasks[0]?.nextRunAt !== task.nextRunAt),

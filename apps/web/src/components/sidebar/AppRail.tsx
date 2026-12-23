@@ -38,37 +38,23 @@ function RailItem(props: RailItemProps) {
   const { icon, label, active, count = 0, news, hint, spoken = hint, ...button } = props;
   const content = (
     <>
-      <span
-        className={cn(
-          "relative flex h-8 w-11 items-center justify-center rounded-lg transition-colors group-focus-visible/rail:ring-2 group-focus-visible/rail:ring-ring group-focus-visible/rail:ring-inset [&>svg]:size-4.5",
-          active
-            ? "n5-row-active bg-sidebar-row-active text-sidebar-foreground"
-            : "text-sidebar-muted-foreground group-hover/rail:bg-sidebar-row-hover group-hover/rail:text-sidebar-foreground group-data-popup-open/rail:bg-sidebar-row-hover group-data-popup-open/rail:text-sidebar-foreground",
-        )}
-      >
+      <span className="relative flex [&>svg]:size-4.5">
         {icon}
         {count > 0 ? (
           <span
             aria-hidden
-            className="absolute start-6.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs font-semibold text-black tabular-nums ring-2 ring-(--n5-rail-surface)"
+            className="absolute start-3.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-3xs font-semibold text-black tabular-nums ring-2 ring-(--n5-rail-surface)"
           >
             {count > 99 ? "99+" : count}
           </span>
         ) : news ? (
           <span
             aria-hidden
-            className="absolute start-7 top-0.5 size-2 rounded-full bg-success ring-2 ring-(--n5-rail-surface)"
+            className="absolute start-4 -top-0.5 size-2 rounded-full bg-success ring-2 ring-(--n5-rail-surface)"
           />
         ) : null}
       </span>
-      <span
-        className={cn(
-          "text-2xs/3 font-medium",
-          active ? "text-sidebar-foreground" : "text-sidebar-muted-foreground",
-        )}
-      >
-        {label}
-      </span>
+      <span className="max-w-full truncate text-2xs/4 font-medium">{label}</span>
     </>
   );
   const attributes = {
@@ -76,8 +62,12 @@ function RailItem(props: RailItemProps) {
     type: "button" as const,
     "aria-label": spoken === undefined ? label : `${label}, ${spoken}`,
     "aria-current": active ? ("page" as const) : undefined,
-    className:
-      "group/rail flex w-full shrink-0 cursor-pointer flex-col items-center gap-0.5 outline-none [-webkit-app-region:no-drag]",
+    className: cn(
+      "flex w-full shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg px-0.5 pt-1.5 pb-1 outline-none transition-colors [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+      active
+        ? "n5-row-active bg-sidebar-row-active text-sidebar-foreground"
+        : "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground data-popup-open:bg-sidebar-row-hover data-popup-open:text-sidebar-foreground",
+    ),
   };
   return hint === undefined ? (
     <button {...attributes}>{content}</button>
@@ -88,7 +78,7 @@ function RailItem(props: RailItemProps) {
   );
 }
 
-const Divider = () => <span aria-hidden className="my-1 h-px w-7 shrink-0 bg-sidebar-border" />;
+const Divider = () => <span aria-hidden className="my-1.5 h-px w-8 shrink-0 bg-sidebar-border" />;
 
 /**
  * Natron: every place in N5, in a column of its own, so the list beside it holds only threads.
@@ -165,7 +155,7 @@ function Rail({ className }: { readonly className: string }) {
       </div>
       <nav
         aria-label={gt`Pages`}
-        className="scrollbar-none scrollbar-gutter-both flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto pt-1"
+        className="scrollbar-none scrollbar-gutter-both flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto px-1.5 pt-1"
       >
         <RailItem
           icon={<MessagesSquareIcon />}
@@ -278,7 +268,7 @@ function Rail({ className }: { readonly className: string }) {
           onClick={go(() => navigate({ to: "/connectors" }))}
         />
       </nav>
-      <div className="flex w-full shrink-0 flex-col items-center gap-1 pt-2">
+      <div className="flex w-full shrink-0 flex-col items-center gap-0.5 px-1.5 pt-2">
         {!hiddenEntries.includes("usage") ? (
           <RailItem
             icon={<ChartNoAxesColumnIcon />}
@@ -304,7 +294,7 @@ function Rail({ className }: { readonly className: string }) {
                 type="button"
                 aria-label={gt`You: ${{ name: own }}`}
                 onClick={go(() => navigate({ to: "/team" }))}
-                className="mt-1 cursor-pointer rounded-full p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="mt-1.5 cursor-pointer rounded-full p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               />
             }
           >

@@ -5,6 +5,7 @@ import {
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
 import {
+  type IssueSummary,
   threadIssueKeyOf,
   type PullRequestInvolvement,
   type ThreadIssueKey,
@@ -61,10 +62,22 @@ export const pullRequestOwner = (
 export const issueOwner = (owners: WorkOwners, issue: ThreadIssueKey): WorkOwner | null =>
   owners.issues.get(threadIssueKeyOf(issue)) ?? null;
 
+/** Whether one of these logins, in lower case, opened the issue or is on it. */
+export const concernsLogins = (
+  issue: Pick<IssueSummary, "author" | "assignees">,
+  logins: ReadonlySet<string>,
+): boolean =>
+  [issue.author, ...issue.assignees].some(
+    (actor) => actor !== null && logins.has(actor.login.toLowerCase()),
+  );
+
+const sizeOf = (groups: ReadonlyArray<PullRequestGroup>, key: string) =>
+  groups.find((group) => group.key === key)?.entries.length ?? 0;
+
 /**
  * Sorts "Authored" by person rather than by the box's account: what this person asked for is
- * theirs, what others or a schedule asked for is not. `boxName` is the name they paired with, or
- * null where the signed-in account is their own; then only a known starter moves an entry.
+ * theirs, what a colleague or a schedule asked for is the team's. `boxName` is the name they paired
+ * with, or null where the signed-in account is their own; then only a known starter moves an entry.
  */
 export function groupByWorkOwner(
   groups: ReadonlyArray<PullRequestGroup<EnvironmentPullRequestEntry>>,
@@ -88,18 +101,21 @@ export function groupByWorkOwner(
   }
   if (involvement !== "all") return groups;
   const authored: EnvironmentPullRequestEntry[] = [];
+  const team: EnvironmentPullRequestEntry[] = [];
   const others: EnvironmentPullRequestEntry[] = [];
-  let moved = false;
   for (const group of groups) {
     if (group.key === "reviewRequested") continue;
     for (const entry of group.entries) {
       const mine = isMine(entry) ?? group.key === "authored";
-      if (mine !== (group.key === "authored")) moved = true;
-      (mine ? authored : others).push(entry);
+      const byAgents = group.key === "authored" || pullRequestOwner(owners, entry) !== null;
+      (mine ? authored : byAgents ? team : others).push(entry);
     }
   }
-  if (!moved) return groups;
-  const regrouped = (key: "authored" | "others", entries: EnvironmentPullRequestEntry[]) =>
+  if (team.length === 0 && authored.length === sizeOf(groups, "authored")) return groups;
+  const regrouped = (
+    key: "authored" | "team" | "others",
+    entries: EnvironmentPullRequestEntry[],
+  ) =>
     entries.length === 0
       ? []
       : [
@@ -112,6 +128,7 @@ export function groupByWorkOwner(
   return [
     ...regrouped("authored", authored),
     ...groups.filter((group) => group.key === "reviewRequested"),
+    ...regrouped("team", team),
     ...regrouped("others", others),
   ];
 }

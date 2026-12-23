@@ -1,0 +1,4 @@
+- **Only what concerns you.** Pull requests and Issues show what is yours, waits for your review or was opened by your team's agents. Everything else folds into one line, "Others", that opens with a click.
+- **Calmer rail.** The rail is wide enough for the Mac window's own buttons, its items are evenly spaced, and a badge no longer touches the name above it.
+- **Boxes warn only when work stalls.** A machine that is merely busy no longer puts a badge on Boxes.
+- **Cheaper schedules.** A schedule's own gate script runs before the box's check of its Claude plan, so a run with nothing to do costs nothing.

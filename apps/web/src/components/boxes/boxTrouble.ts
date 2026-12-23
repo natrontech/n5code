@@ -16,9 +16,10 @@ const UNREACHABLE: ReadonlySet<EnvironmentConnectionPhase> = new Set([
   "unsupported",
 ]);
 
-const pressured = (pressure: HostPressure | undefined) =>
+// Elevated is a busy machine, which its card shows. Only a severe one is worth a badge.
+const stalled = (pressure: HostPressure | undefined) =>
   pressure !== undefined &&
-  [pressure.memory, pressure.cpu, pressure.io, pressure.disk].some((level) => level !== "none");
+  [pressure.memory, pressure.cpu, pressure.io, pressure.disk].includes("severe");
 
 interface BoxTrouble {
   readonly environment: EnvironmentPresentation;
@@ -35,16 +36,16 @@ export function useBoxTrouble(): BoxTrouble[] {
     if (UNREACHABLE.has(environment.connection.phase)) {
       return [{ environment, pressure: undefined }];
     }
-    return pressured(pressure) ? [{ environment, pressure }] : [];
+    return stalled(pressure) ? [{ environment, pressure }] : [];
   });
 }
 
 export function pressureCauses(gt: ReturnType<typeof useGT>, pressure: HostPressure | undefined) {
   if (pressure === undefined) return [];
   return [
-    pressure.memory !== "none" ? gt`Memory` : null,
-    pressure.cpu !== "none" ? gt`CPU` : null,
-    pressure.io !== "none" || pressure.disk !== "none" ? gt`Disk` : null,
+    pressure.memory === "severe" ? gt`Memory` : null,
+    pressure.cpu === "severe" ? gt`CPU` : null,
+    pressure.io === "severe" || pressure.disk === "severe" ? gt`Disk` : null,
   ].filter((cause): cause is string => cause !== null);
 }
 

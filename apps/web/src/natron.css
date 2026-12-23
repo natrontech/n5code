@@ -78,7 +78,8 @@
 
 /* The rail with N5's places, and the thread list beside it. */
 :root {
-  --n5-rail: 4.5rem;
+  /* Never narrower than a Mac window's own buttons, which don't shrink when the page zooms out. */
+  --n5-rail: max(5.25rem, var(--desktop-window-controls-inset, 0px));
   /* What the rail takes from the window: nothing on phones and in windows without one. */
   --n5-rail-inset: 0px;
 }
@@ -90,6 +91,17 @@
 
   @variant dark {
     --n5-rail-surface: color-mix(in srgb, var(--sidebar) 58%, black);
+  }
+
+  /* Fades where a short window hides places below. */
+  nav {
+    padding-bottom: 1.25rem;
+    mask-image: linear-gradient(black calc(100% - 1.25rem), transparent);
+  }
+
+  /* A badge is cut out of what it sits on. */
+  [aria-current="page"] {
+    --n5-rail-surface: var(--sidebar-row-active);
   }
 }
 
@@ -107,15 +119,7 @@
   padding-inline-start: calc(var(--n5-rail) + env(safe-area-inset-left, 0px));
 }
 
-/* On a Mac the window's own buttons can reach past the rail when the page is zoomed out. */
 @media (min-width: 48rem) {
-  .n5-list-head {
-    padding-inline-start: max(
-      var(--sidebar-content-inset),
-      calc(var(--workspace-controls-left) - var(--workspace-controls-left-inset))
-    );
-  }
-
   [data-n5-rail] {
     --n5-rail-inset: var(--n5-rail);
   }

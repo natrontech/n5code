@@ -89,15 +89,16 @@ describe("work owners", () => {
         entries.map(({ number }) => number),
       ]);
 
-    // On a box, the agents' own and unclaimed pull requests are nobody's; ada's login is hers.
+    // On a box, what agents opened for others is the team's; ada's login is hers.
     expect(numbers("ada")).toEqual([
       ["authored", [4, 1]],
-      ["others", [3, 2]],
+      ["team", [3, 2]],
     ]);
     // With one's own account signed in, only a known other starter moves one.
     expect(numbers(null)).toEqual([
       ["authored", [3, 1]],
-      ["others", [4, 2]],
+      ["team", [2]],
+      ["others", [4]],
     ]);
     expect(numbers("ada", "authored")).toEqual([
       ["authored", [1]],

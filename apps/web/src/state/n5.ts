@@ -20,6 +20,7 @@ import {
   scheduledTaskIdOfOrigin,
 } from "@t3tools/shared/scheduleOrigin";
 import * as Cause from "effect/Cause";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
 import { useGT } from "gt-react";
@@ -34,6 +35,7 @@ import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironments } from "./environments";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
 import { environmentSession, useEnvironmentSessionId, useOwnSessionIds } from "./session";
+import { sourceControlEnvironment } from "./sourceControl";
 import { useAtomCommand } from "./use-atom-command";
 
 // Natron: what the team pages and the sidebar counts read, shared so each stream opens once.
@@ -425,6 +427,28 @@ export function useWorkOwners(): WorkOwners {
     if (scheduledTaskIdOfOrigin(origin) !== null) return { label: origin.label, kind: "schedule" };
     return { label: origin.label, kind: ownsThread(thread) ? "me" : "person" };
   });
+}
+
+const codeHostsAtom = environmentAtomList("web-n5-code-hosts", (environmentId) =>
+  sourceControlEnvironment.discovery({ environmentId, input: {} }),
+);
+
+/**
+ * The logins that are this person on GitHub and GitLab, in lower case: on a box the name they
+ * paired with, since its accounts are everyone's; elsewhere the accounts signed in there.
+ */
+export function useOwnLogins(): ReadonlySet<string> {
+  const boxName = useBoxName();
+  const ids = useConnectedEnvironmentIds();
+  const results = useAtomValue(codeHostsAtom(boxName === null ? environmentIdsKey(ids) : ""));
+  if (boxName !== null) return new Set([boxName.toLowerCase()]);
+  return new Set(
+    results.flatMap((result) =>
+      (AsyncResult.getOrElse(result, () => null)?.sourceControlProviders ?? []).flatMap(
+        ({ auth }) => (Option.isSome(auth.account) ? [auth.account.value.toLowerCase()] : []),
+      ),
+    ),
+  );
 }
 
 interface ThreadCounts {
