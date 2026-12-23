@@ -48,6 +48,18 @@ esac`,
     ),
   );
 
+  it.effect("hands on the schedules a box should have", () =>
+    withCommand(
+      `printf '{"jobs":[],"paused":null,"schedules":[{"name":"Loop","detail":"","prompt":"Work","everyMinutes":240,"folder":"/code"}]}'`,
+      Effect.gen(function* () {
+        const { schedules } = yield* (yield* Upkeep.Upkeep).read;
+        expect(schedules?.map(({ name, everyMinutes }) => [name, everyMinutes])).toEqual([
+          ["Loop", 240],
+        ]);
+      }),
+    ),
+  );
+
   it.effect("passes a job's name as one argument, never to a shell", () =>
     withCommand(
       `printf '%s|%s' "$#" "$2"`,
