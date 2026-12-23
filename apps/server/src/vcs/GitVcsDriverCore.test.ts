@@ -7589,6 +7589,35 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
+    it.effect("does not take a generated name that another machine already pushed", () =>
+      Effect.gen(function* () {
+        const cwd = yield* makeTmpDir();
+        yield* initRepoWithCommit(cwd);
+        const driver = yield* GitVcsDriver.GitVcsDriver;
+        const remote = yield* makeTmpDir("git-remote-");
+        yield* git(remote, ["init", "--bare"]);
+        yield* git(cwd, ["remote", "add", "origin", remote]);
+        yield* git(cwd, ["push", "origin", "HEAD:refs/heads/fix-login", "HEAD:refs/heads/docs"]);
+        yield* git(cwd, ["fetch", "origin"]);
+        yield* git(cwd, ["checkout", "-b", "t3/abcd1234"]);
+
+        const taken = yield* driver.renameBranch({
+          cwd,
+          oldBranch: "t3/abcd1234",
+          newBranch: "fix-login",
+        });
+        assert.equal(taken.branch, "fix-login-1");
+
+        // GitHub refuses `docs/typo` beside a branch called `docs`.
+        const nested = yield* driver.renameBranch({
+          cwd,
+          oldBranch: "fix-login-1",
+          newBranch: "docs/typo",
+        });
+        assert.equal(nested.branch, "docs-typo");
+      }),
+    );
+
     it.effect.each(["t3"])("flattens a generated name when parent %s blocks it", (parent) =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();

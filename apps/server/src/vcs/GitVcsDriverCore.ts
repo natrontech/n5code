@@ -2206,15 +2206,16 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const { stdout } = yield* executeGit(
       "GitVcsDriver.resolveAvailableBranchName",
       cwd,
-      ["for-each-ref", "--format=%(refname:strip=2)", "refs/heads/"],
+      ["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/"],
       { maxOutputBytes: 16 * 1024 * 1024 },
     );
+    // Natron: a name another machine already pushed is taken too, or this branch's push fails.
     // Reserve case variants too: loose refs can live on case-insensitive filesystems.
     const branches = new Set(
       stdout
         .split("\n")
         .filter(Boolean)
-        .map((name) => name.toLowerCase()),
+        .map((ref) => ref.replace(/^refs\/(?:heads|remotes\/[^/]+)\//, "").toLowerCase()),
     );
     // A branch nested under a name (`t3-fix/child`) blocks it as surely as one with the name.
     const blockedNames = new Set(branches);

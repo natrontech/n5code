@@ -1,0 +1,1 @@
+- **A branch name that is already on GitHub or GitLab counts as taken.** The second `fix-login` becomes `fix-login-1`. Before, its push failed.
