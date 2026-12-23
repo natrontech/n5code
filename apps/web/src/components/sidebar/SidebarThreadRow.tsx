@@ -2634,6 +2634,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
           {props.searchMatch ? (
             <ThreadSearchMatchExcerpt
               match={{
+                sender: props.searchMatch,
                 source: props.searchMatch.source,
                 snippet: props.searchMatch.snippet,
                 query: props.searchMatchQuery ?? props.searchQuery,

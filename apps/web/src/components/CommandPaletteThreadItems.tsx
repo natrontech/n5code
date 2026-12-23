@@ -290,6 +290,7 @@ export function useCommandPaletteThreadItems(input: {
           ? { timestamp: formatRelativeTimeLabel(match.messageCreatedAt, undefined, messages) }
           : {}),
         threadContentMatch: {
+          sender: match,
           source: match.source,
           snippet: match.snippet,
           query: messageSearch.query,

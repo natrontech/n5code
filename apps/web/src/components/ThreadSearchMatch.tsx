@@ -6,6 +6,9 @@ import {
   type SearchMatchHint,
   type SearchRange,
 } from "@t3tools/shared/paletteSearch";
+import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
+import { useOtherStarter } from "~/state/n5";
 import { textDirection } from "~/textDirection";
 
 /** `text` with each range in semibold foreground. */
@@ -39,8 +42,20 @@ export function SearchMatchHintLine(props: { hint: SearchMatchHint }) {
   );
 }
 
+export type SearchHitSender = Pick<EnvironmentThreadSearchMatch, "environmentId" | "author">;
+
+/** Natron: who sent the message. On a shared box that can be a colleague or a schedule. */
+function UserMessageSender({ environmentId, author }: SearchHitSender) {
+  const gt = useGT();
+  const other = useOtherStarter(environmentId, author ?? null);
+  if (other === null) return <T>You:</T>;
+  const label = scheduledTaskIdOfOrigin(other) === null ? other.label : gt`Schedule`;
+  return gt`${{ label }}:`;
+}
+
 export function ThreadSearchMatchExcerpt(props: {
   match: {
+    readonly sender: SearchHitSender;
     readonly source: "user" | "assistant";
     readonly snippet: string;
     readonly query: string;
@@ -50,7 +65,7 @@ export function ThreadSearchMatchExcerpt(props: {
   return (
     <span className="truncate text-xs text-muted-foreground/85">
       <span className={isUser ? "text-info-foreground" : "text-success-foreground"}>
-        {isUser ? <T>You:</T> : <T>Agent:</T>}
+        {isUser ? <UserMessageSender {...props.match.sender} /> : <T>Agent:</T>}
       </span>{" "}
       <HighlightedSearchText
         text={props.match.snippet}
