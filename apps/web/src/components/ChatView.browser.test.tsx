@@ -1088,7 +1088,7 @@ it("opening the right panel keeps the chat on screen", async () => {
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
 });
 
-it("leaves a deleted thread's link when the environment has no other threads", async () => {
+it("a deleted thread's link says so when the environment has no other threads", async () => {
   const deleted = { ...threadWithHistory("thread-deleted", 1), deleted: true as const };
   using _environment = installFakeEnvironment([deleted]);
   __setClientSettingsForTests({
@@ -1099,19 +1099,14 @@ it("leaves a deleted thread's link when the environment has no other threads", a
   const deletedPath = `/${ENVIRONMENT_ID}/${deleted.id}`;
   const router = getRouter(createMemoryHistory({ initialEntries: [deletedPath] }));
   await router.load();
-  const leftDeletedThread = new Promise<string>((resolve) => {
-    const unsubscribe = router.history.subscribe(() => {
-      if (router.history.location.pathname === deletedPath) return;
-      unsubscribe();
-      resolve(router.history.location.pathname);
-    });
-  });
   await using _app = await render(<AppRoot router={router} />, {
     // AppRoot brings its own router.
     router: false,
   });
 
-  expect(await leftDeletedThread).toBe("/");
+  await expect.element(page.getByText("This thread is no longer available")).toBeVisible();
+  expect(router.history.location.pathname).toBe(deletedPath);
+  await expect.element(page.getByRole("link", { name: "New thread" })).toHaveAttribute("href", "/");
 });
 
 it("a delegated thread names its source by the environment's current name in both places", async () => {
