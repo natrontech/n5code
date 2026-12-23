@@ -3237,6 +3237,8 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 command.type === "run.interrupt" ||
                 command.type === "thread.stop" ||
                 command.type === "thread.visit" ||
+                command.type === "thread.settle" ||
+                command.type === "thread.snooze" ||
                 (command.type === "thread.metadata.update" && command.takeOver === true)
                 ? clientOrigin
                 : Effect.undefined,

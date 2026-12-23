@@ -42,6 +42,12 @@ const sameThreads = (left: readonly InboxThread[], right: readonly InboxThread[]
       THREAD_FIELDS.every((field) => entry.thread[field] === right[index]?.thread[field]),
   );
 
+/** For the person behind a thread, what a colleague settled or snoozed is still there. */
+export const asOwnerLeftIt = (thread: EnvironmentThreadShell): EnvironmentThreadShell =>
+  thread.createdByClient?.putAwayBy === undefined
+    ? thread
+    : { ...thread, settledAt: null, snoozedUntil: null };
+
 /** Whether a thread waits for someone, has a result nobody opened, or neither. */
 export function inboxState(
   thread: EnvironmentThreadShell,
@@ -81,13 +87,14 @@ const inboxThreadsAtom = Atom.family((now: string) =>
     const threads = get(environmentThreadShells.visibleThreadShellsAtom);
     const newestRuns = newestScheduleRuns(threads);
     const inbox = threads.flatMap((thread): InboxThread[] => {
-      const state = inboxState(thread, now);
+      const scope = get(alertScopeAtom(thread.environmentId));
+      const own = concernsPerson(thread.createdByClient, scope, true);
+      const state = inboxState(own ? asOwnerLeftIt(thread) : thread, now);
       if (state === null) return [];
       const finished = state === "finished";
       const ref = { environmentId: thread.environmentId, threadId: thread.id };
       // The parent thread tells the person about its helpers.
       if (isShownUnderParent(ref, thread.lineage, underParent)) return [];
-      const scope = get(alertScopeAtom(thread.environmentId));
       const concerned =
         concernsPerson(thread.createdByClient, scope, finished) &&
         (!finished || !isScheduled(thread) || newestRuns.has(thread));

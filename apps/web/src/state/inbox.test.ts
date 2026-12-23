@@ -2,7 +2,7 @@ import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadFixture } from "../test-fixtures";
-import { inboxState, newestScheduleRuns } from "./inbox";
+import { asOwnerLeftIt, inboxState, newestScheduleRuns } from "./inbox";
 
 const now = "2026-06-20T12:00:00.000Z";
 const later = "2026-06-20T18:00:00.000Z";
@@ -30,6 +30,16 @@ describe("inboxState", () => {
     expect(inboxState({ ...done, latestRun }, now)).toBeNull();
     expect(inboxState({ ...done, latestRun, createdByClient }, now)).toBe("finished");
     expect(inboxState({ ...done, latestRun, createdByClient, lastVisitedAt: now }, now)).toBeNull();
+  });
+
+  it("keeps a result its owner hasn't seen when someone else settled or snoozed it", () => {
+    const createdByClient = { sessionId: "b", label: "Person B", putAwayBy: "Person C" };
+    const settled = { ...done, createdByClient, settledAt: now };
+    expect(inboxState(settled, now)).toBeNull();
+    expect(inboxState(asOwnerLeftIt(settled), now)).toBe("finished");
+    expect(inboxState(asOwnerLeftIt({ ...settled, lastVisitedAt: now }), now)).toBeNull();
+    const own = { ...settled, createdByClient: { sessionId: "b", label: "Person B" } };
+    expect(inboxState(asOwnerLeftIt(own), now)).toBeNull();
   });
 
   it("leaves out settled threads, and snoozed ones until they are back", () => {

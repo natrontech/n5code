@@ -25802,5 +25802,8 @@
   "b2e6f8abc3d1be1f": ["Turn off ", ["provider"], "?"],
   "584403ff063936aa": "Agents that are working with it stop.",
   "3883dffcd96ba515": ["Sign out of ", ["provider"], "?"],
-  "4968291c0fffc6a3": ["Stopped after ", ["duration"]]
+  "4968291c0fffc6a3": ["Stopped after ", ["duration"]],
+  "9b629d5966826f67": ["Settled by ", ["name"]],
+  "a300376e105c5c4e": ["Snoozed by ", ["name"]],
+  "7173fccdf9c4af73": ["by ", ["name"]]
 }

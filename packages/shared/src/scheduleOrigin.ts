@@ -11,6 +11,7 @@ interface Client {
 
 interface Origin extends Client {
   readonly maker?: Client | undefined;
+  readonly putAwayBy?: string | undefined;
 }
 
 export const scheduleClientOrigin = (taskId: string, title: string, creator?: Origin) => {
@@ -112,4 +113,19 @@ export const marksRead = (
     !isPersonName(person?.label) ||
     isOwnOrigin(person, { sessionId: visitor.sessionId, name: visitor.label })
   );
+};
+
+/**
+ * A thread's origin once someone settled or snoozed it. When that wasn't the person behind it, it
+ * says who did, so a result they haven't seen stays in their inbox.
+ */
+export const putAway = (
+  origin: Origin | null | undefined,
+  by: Client | undefined,
+): { readonly createdByClient?: Origin } => {
+  if (origin == null) return {};
+  const { putAwayBy: _before, ...rest } = origin;
+  return {
+    createdByClient: marksRead(origin, by) || !by ? rest : { ...rest, putAwayBy: by.label },
+  };
 };

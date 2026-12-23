@@ -5,6 +5,7 @@ import {
   isOwnOrigin,
   isPersonName,
   marksRead,
+  putAway,
   SCHEDULE_STOPPED,
   scheduleClientOrigin,
   scheduleTimeLimitReason,
@@ -115,4 +116,17 @@ describe("marksRead", () => {
     expect(marksRead(undefined, colleague)).toBe(true);
     expect(marksRead(laptop, undefined)).toBe(true);
   });
+});
+
+it("notes who put a thread away, unless it was the person behind it", () => {
+  const owner = { sessionId: "laptop", label: "Person B" };
+  const colleague = { sessionId: "other", label: "Person C" };
+  const away = { ...owner, putAwayBy: "Person C" };
+  expect(putAway(owner, colleague)).toEqual({ createdByClient: away });
+  expect(putAway(away, { sessionId: "phone", label: "Person B" })).toEqual({
+    createdByClient: owner,
+  });
+  // The machine tidies up old threads by itself.
+  expect(putAway(away, undefined)).toEqual({ createdByClient: owner });
+  expect(putAway(undefined, colleague)).toEqual({});
 });

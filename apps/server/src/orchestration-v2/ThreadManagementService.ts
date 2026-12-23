@@ -133,6 +133,8 @@ export function withCreationProvenance(
         ? command
         : { ...command, reason: `Stopped by ${name}` };
     }
+    case "thread.settle":
+    case "thread.snooze":
     case "thread.visit": {
       const { visitor: _visitor, ...rest } = command;
       return provenance.createdByClient === undefined

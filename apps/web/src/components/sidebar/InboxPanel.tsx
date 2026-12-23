@@ -112,17 +112,22 @@ function Section(props: {
 }
 
 function Threads({ entries }: { readonly entries: readonly InboxThread[] }) {
+  const gt = useGT();
   const placeOf = usePlaceOf();
   const scheduleByThread = useScheduleByThread();
   const starterName = useStarterName();
   return entries.map(({ thread }) => {
     const schedule = threadSchedule(thread, scheduleByThread);
+    // Only its owner still sees a thread that someone else put away.
+    const name = thread.createdByClient?.putAwayBy;
+    const settled = name && thread.settledAt !== null ? gt`Settled by ${{ name }}` : null;
+    const snoozed = name && !settled && thread.snoozedUntil ? gt`Snoozed by ${{ name }}` : null;
     return (
       <ThreadLine
         key={threadKey(thread.environmentId, thread.id)}
         thread={thread}
         // A schedule's runs carry its name as their title.
-        place={[schedule === thread.title ? null : schedule, placeOf(thread)]
+        place={[schedule === thread.title ? null : schedule, placeOf(thread), settled ?? snoozed]
           .filter((part) => part)
           .join(" · ")}
         mark={isScheduled(thread) ? <ScheduleMark /> : <PersonMark label={starterName(thread)} />}
