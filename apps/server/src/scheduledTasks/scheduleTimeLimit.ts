@@ -49,6 +49,8 @@ export const makeScheduleTimeLimit = Effect.gen(function* () {
       .interruptThread({
         ...thread,
         runId: run.id,
+        // After a server restart another run continues this one.
+        followRestart: true,
         commandId: CommandId.make(`schedule-time-limit:${messageId}:${nowMs}`),
         reason,
       })

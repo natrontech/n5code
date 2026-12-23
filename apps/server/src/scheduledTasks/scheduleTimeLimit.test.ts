@@ -120,6 +120,7 @@ it.effect("stops a scheduled run after its working time, not counting the wait f
         {
           threadId,
           runId,
+          followRestart: true,
           reason: "Stopped after 10 minutes of work, the limit for scheduled runs on this machine.",
         },
       ]);
