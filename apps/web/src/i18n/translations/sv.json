@@ -2985,7 +2985,7 @@
   "9de35f14a75f98a8": "Du har kontrollen",
   "643c9b87c32198a6": "Agenten har kontrollen",
   "d7e20b83b8345d80": "En annan tittare har kontrollen",
-  "5df2d97ceda6cace": "{name} har kontrollen",
+  "5df2d97ceda6cace": [["name"], " har kontrollen"],
   "19dd7c79d1e9f4bd": "Tittar",
   "92e9afbfdc86045e": "Värden för den här servern blockerar sandlådan som dess webbläsare körs i. Kör det här en gång på värden och försök sedan igen:",
   "edb75d060a9d1e01": "Värden för den här servern saknar bibliotek som dess webbläsare behöver. Kör det här en gång på värden och försök sedan igen:",

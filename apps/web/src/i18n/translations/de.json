@@ -3010,7 +3010,7 @@
   "9de35f14a75f98a8": "Du hast die Steuerung",
   "643c9b87c32198a6": "Der Agent hat die Steuerung",
   "d7e20b83b8345d80": "Ein anderer Betrachter hat die Steuerung",
-  "5df2d97ceda6cace": "{name} hat die Steuerung",
+  "5df2d97ceda6cace": [["name"], " hat die Steuerung"],
   "19dd7c79d1e9f4bd": "Zuschauen",
   "92e9afbfdc86045e": "Der Host dieses Servers blockiert die Sandbox, in der sein Browser läuft. Führe dies einmal auf dem Host aus und versuche es dann erneut:",
   "edb75d060a9d1e01": "Auf dem Host dieses Servers fehlen Bibliotheken, die sein Browser braucht. Führe dies einmal auf dem Host aus und versuche es dann erneut:",

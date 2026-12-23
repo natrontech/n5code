@@ -2982,7 +2982,7 @@
   "9de35f14a75f98a8": "Você tem o controle",
   "643c9b87c32198a6": "O agente tem o controle",
   "d7e20b83b8345d80": "Outro espectador tem o controle",
-  "5df2d97ceda6cace": "{name} tem o controle",
+  "5df2d97ceda6cace": [["name"], " tem o controle"],
   "19dd7c79d1e9f4bd": "Assistindo",
   "92e9afbfdc86045e": "O host deste servidor bloqueia o sandbox em que o navegador roda. Execute isto uma vez no host e tente novamente:",
   "edb75d060a9d1e01": "Faltam no host deste servidor bibliotecas de que o navegador precisa. Execute isto uma vez no host e tente novamente:",

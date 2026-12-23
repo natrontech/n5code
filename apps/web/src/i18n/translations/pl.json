@@ -3636,7 +3636,7 @@
   "9de35f14a75f98a8": "Masz kontrolę",
   "643c9b87c32198a6": "Agent ma kontrolę",
   "d7e20b83b8345d80": "Inny widz ma kontrolę",
-  "5df2d97ceda6cace": "{name} ma kontrolę",
+  "5df2d97ceda6cace": [["name"], " ma kontrolę"],
   "19dd7c79d1e9f4bd": "Ogląda",
   "92e9afbfdc86045e": "Host tego serwera blokuje piaskownicę, w której działa jego przeglądarka. Uruchom to raz na hoście, a następnie spróbuj ponownie:",
   "edb75d060a9d1e01": "Hostowi tego serwera brakuje bibliotek potrzebnych jego przeglądarce. Uruchom to raz na hoście, a następnie spróbuj ponownie:",
