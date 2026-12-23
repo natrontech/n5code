@@ -2,7 +2,8 @@ import { AuthSessionId, EnvironmentId } from "@t3tools/contracts";
 import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import { expect, it } from "vite-plus/test";
 
-import { otherOwners } from "./othersWork";
+import type { MessageResolver } from "../../i18n/messages";
+import { everyoneLosesLines, otherOwners } from "./othersWork";
 
 const environmentId = EnvironmentId.make("box");
 const by = (sessionId: string, label: string) => ({
@@ -30,4 +31,10 @@ it("names the colleagues whose work a delete removes, each once", () => {
   ];
   expect(otherOwners(work, own(true))).toEqual(["Person B", "Person C"]);
   expect(otherOwners(work, own(false))).toEqual([]);
+});
+
+it("says that everyone loses it on a shared box only", () => {
+  const m = (() => "Everyone") as MessageResolver;
+  expect(everyoneLosesLines(environmentId, m, own(true))).toEqual(["Everyone"]);
+  expect(everyoneLosesLines(environmentId, m, own(false))).toEqual([]);
 });

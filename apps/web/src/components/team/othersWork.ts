@@ -2,6 +2,7 @@ import type { AuthClientSession, EnvironmentId } from "@t3tools/contracts";
 import { isOwnOrigin, isPersonName, personBehind } from "@t3tools/shared/scheduleOrigin";
 import { msg } from "gt-react";
 
+import { requestConfirmDialog } from "../../confirmDialog";
 import type { MessageResolver } from "../../i18n/messages";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { alertScopeAtom } from "../../state/n5";
@@ -54,4 +55,25 @@ export function signedOutLines(
     })),
   ).join(", ");
   return names === "" ? [] : [m(msg`This signs out ${{ names }}. They have to connect again.`)];
+}
+
+/** What a question about something the whole box uses adds. Empty on one's own machine. */
+export const everyoneLosesLines = (
+  environmentId: EnvironmentId,
+  m: MessageResolver,
+  own = scopeOf,
+): string[] => (own(environmentId).shared ? [m(msg("Everyone on this box loses it."))] : []);
+
+/** Asks before a click takes something from the whole box. One's own machine isn't asked. */
+export async function confirmForEveryone(
+  environmentId: EnvironmentId,
+  question: readonly string[],
+  m: MessageResolver,
+): Promise<boolean> {
+  const lines = everyoneLosesLines(environmentId, m);
+  if (lines.length === 0) return true;
+  return (
+    (await requestConfirmDialog([...question, ...lines].join("\n"), { variant: "destructive" })) ??
+    false
+  );
 }

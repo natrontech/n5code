@@ -24106,5 +24106,8 @@
   "c16cb8c2c0eaab64": "Everyone on this box loses it.",
   "fb648687acf57869": ["This signs out ", ["names"], ". They have to connect again."],
   "aca65c58e0097e90": "Connectors",
-  "89257a5d2d21ec89": "Schedules"
+  "89257a5d2d21ec89": "Schedules",
+  "b2e6f8abc3d1be1f": ["Turn off ", ["provider"], "?"],
+  "584403ff063936aa": "Agents that are working with it stop.",
+  "3883dffcd96ba515": ["Sign out of ", ["provider"], "?"]
 }

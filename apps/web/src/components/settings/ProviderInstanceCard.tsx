@@ -43,6 +43,7 @@ import { cn } from "../../lib/utils";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { normalizeProviderAccentColor } from "../../providerInstances";
+import { confirmForEveryone } from "../team/othersWork";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { DraftInput } from "../ui/draft-input";
@@ -995,11 +996,16 @@ export function ProviderInstanceCard({
     );
   };
 
-  const updateEnabled = (value: boolean) => {
+  const updateEnabled = async (value: boolean) => {
     if (projectOverride) {
       projectOverride.onChange(value);
       return;
     }
+    const question = [
+      gt`Turn off ${{ provider: displayName }}?`,
+      gt`Agents that are working with it stop.`,
+    ];
+    if (!value && environmentId && !(await confirmForEveryone(environmentId, question, m))) return;
     onUpdate({ ...instance, enabled: value });
   };
 
@@ -1310,7 +1316,7 @@ export function ProviderInstanceCard({
                 readOnly ||
                 (projectOverride !== undefined && !canWriteSettings)
               }
-              onCheckedChange={(checked) => updateEnabled(Boolean(checked))}
+              onCheckedChange={(checked) => void updateEnabled(Boolean(checked))}
               aria-label={gt`Enable ${{ provider: displayName }}`}
             />
           </ManagedControl>
