@@ -1,0 +1,1 @@
+- **A restart no longer looks like a failure.** When the box restarts and the agent carries on, a thread shows one quiet line instead of an orange "Cancelled". You only see a warning when the work really stopped, and it says how to go on.
