@@ -16001,6 +16001,7 @@
   "5247ed94e26abd56": "Återställ namngivning av grenar till standard",
   "9a835a956650e76e": "Namngivning av worktree-grenar",
   "74676ac4a7cd9524": "Grenprefix",
+  "84127d23e730553e": "Till exempel ger n5 eller n5/ resultatet n5/add-search. Lämna tomt för inget prefix.",
   "d6f4fc131b68cf58": "Återställ grenprefix till standard",
   "b61b6fd318d4cd4c": "Inget prefix",
   "ea59a37d51ad7dd7": "Instruktioner för grennamngivning",
@@ -24047,6 +24048,5 @@
   "816af9e13454af6a": [["job"], " failed on ", ["box"]],
   "a7b7399266945a20": ["Suggested for ", ["box"]],
   "25756e94cfdbb404": "Suggested for this box",
-  "786a9965a95e7947": ["Set up ", ["title"]],
-  "84127d23e730553e": "For example, n5 or n5/ produces n5/add-search. Leave empty for no prefix."
+  "786a9965a95e7947": ["Set up ", ["title"]]
 }

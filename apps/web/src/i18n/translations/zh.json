@@ -14905,6 +14905,7 @@
   "5247ed94e26abd56": "重置分支命名为默认值",
   "9a835a956650e76e": "工作树分支命名",
   "74676ac4a7cd9524": "分支前缀",
+  "84127d23e730553e": "例如，n5 或 n5/ 会生成 n5/add-search。留空则不添加前缀。",
   "d6f4fc131b68cf58": "重置分支前缀为默认值",
   "b61b6fd318d4cd4c": "无前缀",
   "ea59a37d51ad7dd7": "分支命名指令",
@@ -22605,6 +22606,5 @@
   "816af9e13454af6a": [["job"], " failed on ", ["box"]],
   "a7b7399266945a20": ["Suggested for ", ["box"]],
   "25756e94cfdbb404": "Suggested for this box",
-  "786a9965a95e7947": ["Set up ", ["title"]],
-  "84127d23e730553e": "For example, n5 or n5/ produces n5/add-search. Leave empty for no prefix."
+  "786a9965a95e7947": ["Set up ", ["title"]]
 }

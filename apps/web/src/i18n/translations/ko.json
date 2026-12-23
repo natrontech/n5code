@@ -15180,6 +15180,7 @@
   "5247ed94e26abd56": "브랜치 이름 지정 기본값으로 재설정",
   "9a835a956650e76e": "워크트리 브랜치 이름 지정",
   "74676ac4a7cd9524": "브랜치 접두사",
+  "84127d23e730553e": "예를 들어 n5 또는 n5/를 입력하면 n5/add-search가 됩니다. 접두사를 쓰지 않으려면 비워 두세요.",
   "d6f4fc131b68cf58": "브랜치 접두사 기본값으로 재설정",
   "b61b6fd318d4cd4c": "접두사 없음",
   "ea59a37d51ad7dd7": "브랜치 이름 지정 지침",
@@ -22988,6 +22989,5 @@
   "816af9e13454af6a": [["job"], " failed on ", ["box"]],
   "a7b7399266945a20": ["Suggested for ", ["box"]],
   "25756e94cfdbb404": "Suggested for this box",
-  "786a9965a95e7947": ["Set up ", ["title"]],
-  "84127d23e730553e": "For example, n5 or n5/ produces n5/add-search. Leave empty for no prefix."
+  "786a9965a95e7947": ["Set up ", ["title"]]
 }
