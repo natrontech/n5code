@@ -176,7 +176,7 @@ import {
   useEnvironmentScope,
   useEnvironmentsWithScope,
 } from "../state/session";
-import { ownerPerson, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
+import { ownerPerson, useOwnersLoaded, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
@@ -1246,6 +1246,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const allThreads = useQuietThreadShells(isSearchingThreads);
   const [threadOwner, setThreadOwner] = useSidebarThreadOwner();
   const isOwnerThread = useOwnerThreads(threadOwner);
+  const ownersLoaded = useOwnersLoaded();
   const threads = allThreads.filter(
     (thread) => !excludedEnvironmentIds.has(thread.environmentId) && isOwnerThread(thread),
   );
@@ -2601,6 +2602,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     snoozedShelfExpanded,
     settledShelfExpanded,
     showEmptyState,
+    // Natron: another person's list, or learning whose threads are whose, moves nothing.
+    threadOwner,
+    ownersLoaded,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit

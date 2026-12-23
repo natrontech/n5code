@@ -426,6 +426,15 @@ export function useOwnerThreads(owner: string): (thread: EnvironmentThreadShell)
   };
 }
 
+/** Grows as boxes answer who is on them and who made their schedules, which `useOwnerThreads` needs. */
+export function useOwnersLoaded(): number {
+  const shared = useAtomValue(sharedListAtom(environmentIdsKey(useConnectedEnvironmentIds())));
+  const lists = useScheduledTaskLists();
+  return (
+    shared.filter((it) => it !== null).length + lists.filter(({ tasks }) => tasks !== null).length
+  );
+}
+
 /** Live threads by what they need, for the sidebar's page counts. */
 export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): ThreadCounts {
   let needsPerson = 0;
