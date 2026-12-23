@@ -786,6 +786,25 @@ it.effect("includes shared sessions and provider-owned background rosters in rec
       [preparedSessionId],
     );
     assert.equal(restartContinuationRun(preparedState, yield* DateTime.now)?.id, preparedRunId);
+    const waitingFor = (kind: "command" | "user_input") => ({
+      ...preparedState,
+      runtimeRequests: [
+        {
+          id: RuntimeRequestId.make("request:recovery:waiting"),
+          nodeId: NodeId.make("node:recovery:waiting"),
+          providerTurnId: null,
+          nativeRequestRef: null,
+          kind,
+          status: "pending" as const,
+          responseCapability: { type: "not_resumable" as const, reason: "Process stopped" },
+          createdAt: now,
+          resolvedAt: null,
+        },
+      ],
+    });
+    // The continued run asks for an approval again. A question waits for its answer.
+    assert.equal(restartContinuationRun(waitingFor("command"), now)?.id, preparedRunId);
+    assert.isUndefined(restartContinuationRun(waitingFor("user_input"), now));
     assert.deepEqual(yield* projections.getUnreadableThreadIds(), []);
     const sql = yield* SqlClient.SqlClient;
     yield* sql`
