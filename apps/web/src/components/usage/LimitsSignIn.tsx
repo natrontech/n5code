@@ -2,15 +2,22 @@ import {
   AuthProvidersManageScope,
   type EnvironmentId,
   type ServerProvider,
+  UsageProviderKind,
 } from "@t3tools/contracts";
+import { makeWindow } from "@t3tools/shared/usageFormat";
 import type { LimitAccount, LimitPresentations } from "@t3tools/shared/usageLimits";
 import { groupBy } from "effect/Array";
 import { T, useGT } from "gt-react";
+import { useState } from "react";
 
 import { ProviderAuthenticationSection } from "~/components/settings/ProviderAuthenticationSection";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { useIsShared } from "~/state/n5";
 import { useEnvironmentScope } from "~/state/session";
+import { useUsage } from "~/state/usage";
+import { UsageStarters, useStarterRows } from "./UsageStarters";
+import { PROVIDER_PRESENTATION } from "./usageProviders";
+import { tellsStartersApart } from "./starterRows";
 
 interface SignIn {
   readonly environmentId: EnvironmentId;
@@ -45,12 +52,32 @@ export const limitsByMachine = (accounts: readonly LimitAccount[]) =>
     ),
   );
 
-export function SharedLimitsNote(props: { readonly environmentId: EnvironmentId }) {
+export function SharedLimitsNote(props: {
+  readonly environmentId: EnvironmentId;
+  readonly driver: ServerProvider["driver"];
+}) {
   return useIsShared(props.environmentId) ? (
-    <p className="text-xs text-muted-foreground">
-      <T>Everyone on this box shares these limits.</T>
-    </p>
+    <>
+      <p className="text-xs text-muted-foreground">
+        <T>Everyone on this box shares these limits.</T>
+      </p>
+      <LimitsStarters {...props} />
+    </>
   ) : null;
+}
+
+/** Who used up a box's plan: only this machine and this agent count towards these limits. */
+function LimitsStarters(props: {
+  readonly environmentId: EnvironmentId;
+  readonly driver: ServerProvider["driver"];
+}) {
+  const [lastWeek] = useState(() => makeWindow(7, undefined, "day"));
+  const others = UsageProviderKind.literals.filter(
+    (provider) => PROVIDER_PRESENTATION[provider].driverKind !== props.driver,
+  );
+  const { merged } = useUsage(lastWeek, new Set([props.environmentId]), new Set(others));
+  const rows = useStarterRows(merged, "cost");
+  return tellsStartersApart(rows) ? <UsageStarters rows={rows} metric="cost" sharesOnly /> : null;
 }
 
 /**

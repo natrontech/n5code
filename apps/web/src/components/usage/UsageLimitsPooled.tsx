@@ -738,7 +738,9 @@ function PoolSection({
           );
         })}
       </SettingsGroup>
-      {environments[0] ? <SharedLimitsNote environmentId={environments[0].environmentId} /> : null}
+      {environments[0] ? (
+        <SharedLimitsNote environmentId={environments[0].environmentId} driver={pool.driver} />
+      ) : null}
     </section>
   );
 }

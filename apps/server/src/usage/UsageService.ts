@@ -48,6 +48,7 @@ import type {
   UsageRecord,
 } from "@t3tools/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
+import { SessionStarters } from "./sessionStarters.ts";
 import {
   canonicalModelFilter,
   makeUsageDayFormatter,
@@ -56,6 +57,7 @@ import {
   usageTimestampFilter,
   UsageAggregator,
   type PreAggregatedFileRollup,
+  usageSourceKey,
 } from "./usageAggregation.ts";
 import {
   createOverrideRateTable,
@@ -340,6 +342,7 @@ export const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const config = yield* ServerConfig.ServerConfig;
   const settingsService = yield* ServerSettings.ServerSettingsService;
+  const sessionStarters = yield* SessionStarters;
   const httpClient = yield* HttpClient.HttpClient;
   const hostEnvironment = yield* HostProcess.Environment;
   const hostPlatform = yield* HostProcess.Platform;
@@ -2213,6 +2216,7 @@ export const make = Effect.gen(function* () {
     const rateModelResolver = (provider: UsageProviderKind, model: string) =>
       providerRateModels.get(provider)?.(model);
 
+    const starters = yield* sessionStarters;
     const aggregator = new UsageAggregator({
       timeZone: input.timeZone,
       sinceDay: input.sinceDay,
@@ -2410,7 +2414,8 @@ export const make = Effect.gen(function* () {
           }
           scannedFiles += 1;
           for (const bucket of rollup.buckets) {
-            if (aggregator.addPreAggregated(bucket, dir)) {
+            const starter = starters.get(bucket.sessionIds[0] ?? "");
+            if (aggregator.addPreAggregated(bucket, usageSourceKey(dir, starter))) {
               counted = true;
               for (const sessionId of bucket.sessionIds) sessionIds.add(sessionId);
             }
@@ -2456,7 +2461,8 @@ export const make = Effect.gen(function* () {
             eventOccurrences.set(key, occurrence);
             usageRecord = { ...record, dedupeKey: key + ":" + occurrence };
           }
-          if (aggregator.add(usageRecord, dir)) {
+          const starter = starters.get(record.sessionId);
+          if (aggregator.add(usageRecord, usageSourceKey(dir, starter))) {
             counted = true;
             if (record.sessionId.length > 0) sessionIds.add(record.sessionId);
           }

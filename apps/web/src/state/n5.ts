@@ -250,7 +250,10 @@ export function useOwnership() {
       alone.has(environmentId) ||
       // oxlint-disable-next-line t3code/no-rpc-permission-bypass -- pairing metadata, not an environment RPC client
       (session.client.label ?? null) === (nameById.get(environmentId) ?? ""),
-    ownsThread: ({ createdByClient, environmentId }: EnvironmentThreadShell) =>
+    ownsThread: ({
+      createdByClient,
+      environmentId,
+    }: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">) =>
       isOwnOrigin(createdByClient, {
         sessionId:
           createdByClient && sessionIds.has(createdByClient.sessionId)
@@ -263,7 +266,9 @@ export function useOwnership() {
 }
 
 /** The person who started a thread; empty when only a device without a name is recorded. */
-export function useStarterName(): (thread: EnvironmentThreadShell) => string {
+export function useStarterName(): (
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">,
+) => string {
   const { ownsThread } = useOwnership();
   const own = useOwnPerson();
   return (thread) => {

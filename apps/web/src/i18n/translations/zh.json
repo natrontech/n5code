@@ -22477,5 +22477,9 @@
   "f2245a96bc35d2df": ["Sign in to ", ["host"], " to push"],
   "fb25810046b288c2": "Not committed",
   "2008c4c2732e8b0c": "Use a new worktree",
-  "46ed6fb17a08f554": [["name"], " has an agent at work in this checkout"]
+  "46ed6fb17a08f554": [["name"], " has an agent at work in this checkout"],
+  "d8d9b82d3aedd102": "Person",
+  "808125f87a214ea0": "Who used it, last 7 days",
+  "9916cf42d2a65824": "Who used it",
+  "5c2ce8c8595558b0": "Started outside N5"
 }
