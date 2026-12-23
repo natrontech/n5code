@@ -116,7 +116,7 @@ import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState
 import { ConnectionStatusDot, connectionPhaseDotClassName } from "../ConnectionStatusDot";
 import { AuthOrchestrationOperateScope, clampManagedRuntimeMode } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
-import { SCHEDULE_SKIPPED } from "@t3tools/shared/scheduleOrigin";
+import { SCHEDULE_SKIPPED, wasScheduleStopped } from "@t3tools/shared/scheduleOrigin";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
@@ -1017,6 +1017,8 @@ function ScheduledTaskRow({
   const isWebhook = task.schedule.type === "webhook";
   const runStatus = reportedScheduledRunStatus(task);
   const waiting = useScheduleWaitingThread(environmentId, task);
+  // Natron: stopping a run is no failure. Runs, the Inbox and the thread list say the same.
+  const stopped = runStatus === "failed" && wasScheduleStopped(task.lastRunError);
   const toggle = useAtomCommand(serverEnvironment.setScheduledTaskEnabled, {
     label: "scheduled task enabled",
   });
@@ -1099,6 +1101,8 @@ function ScheduledTaskRow({
             <ScheduleWaitingBadge thread={waiting} />
           ) : runStatus === "queued" ? (
             <Badge variant="outline">{gt({ context: "scheduled task run status" })`Queued`}</Badge>
+          ) : stopped ? (
+            <Badge variant="warning">{gt`Stopped`}</Badge>
           ) : runStatus !== "never" && runStatus !== "succeeded" ? (
             <Badge variant={statusVariant(runStatus)}>
               {messages(RUN_STATUS_LABELS[runStatus])}
@@ -1112,7 +1116,9 @@ function ScheduledTaskRow({
           {task.lastRunError ? (
             <span
               className={
-                task.lastRunError.startsWith(SCHEDULE_SKIPPED) ? undefined : "text-destructive"
+                stopped || task.lastRunError.startsWith(SCHEDULE_SKIPPED)
+                  ? undefined
+                  : "text-destructive"
               }
             >
               {task.lastRunError}

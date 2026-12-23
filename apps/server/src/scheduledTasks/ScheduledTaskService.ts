@@ -40,7 +40,11 @@ import * as Effect from "effect/Effect";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
-import { SCHEDULE_SKIPPED, scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
+import {
+  SCHEDULE_SKIPPED,
+  SCHEDULE_STOPPED,
+  scheduleClientOrigin,
+} from "@t3tools/shared/scheduleOrigin";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Exit from "effect/Exit";
 import * as FiberMap from "effect/FiberMap";
@@ -364,7 +368,7 @@ const HELD_OCCURRENCE_ERROR =
   "A previous occurrence is held in the thread queue. Resume or remove it to run this task again.";
 const UNSUCCESSFUL_RUN_ERRORS = {
   failed: "The run failed.",
-  interrupted: "The run was stopped.",
+  interrupted: SCHEDULE_STOPPED,
   cancelled: "The run was cancelled.",
   rolled_back: "The run was rolled back.",
 } as const;

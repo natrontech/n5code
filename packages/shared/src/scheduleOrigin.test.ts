@@ -5,8 +5,20 @@ import {
   isOwnOrigin,
   isPersonName,
   marksRead,
+  SCHEDULE_STOPPED,
   scheduleClientOrigin,
+  scheduleTimeLimitReason,
+  wasScheduleStopped,
 } from "./scheduleOrigin.ts";
+
+it("tells a stopped run from a failed one", () => {
+  expect(scheduleTimeLimitReason(1)).toContain("1 minute of");
+  expect([scheduleTimeLimitReason(120), SCHEDULE_STOPPED].map(wasScheduleStopped)).toEqual([
+    true,
+    true,
+  ]);
+  expect(["The run failed.", null].map(wasScheduleStopped)).toEqual([false, false]);
+});
 
 describe("isOwnOrigin", () => {
   const own = { sessionId: "laptop", name: "jan" };

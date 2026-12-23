@@ -149,6 +149,17 @@ describe("fixed-time scheduled tasks", () => {
     expect(scheduleFromDraft({ ...draft, timeOfDay: "" })).toBeNull();
   });
 
+  it("shows whole hours as hours", () => {
+    const every = (minutes: number) =>
+      scheduleLabel({ type: "interval", everyMs: minutes * 60_000 }, "24-hour");
+    expect([15, 60, 90, 240].map(every)).toEqual([
+      "Every 15 min",
+      "Every hour",
+      "Every 90 min",
+      "Every 4 h",
+    ]);
+  });
+
   it("names the time zone only when it is not the reader's own", () => {
     const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const label = (timeZone: string) =>

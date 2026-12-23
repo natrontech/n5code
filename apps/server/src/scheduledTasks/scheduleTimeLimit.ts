@@ -1,6 +1,7 @@
 import { CommandId, type MessageId, type ThreadId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import { scheduleTimeLimitReason } from "@t3tools/shared/scheduleOrigin";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -21,7 +22,7 @@ export const makeScheduleTimeLimit = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
   const minutes = Number((yield* HostProcess.Environment).NATRON_SCHEDULE_MAX_MINUTES);
-  const reason = `Stopped after ${minutes} minutes of work, the limit for scheduled runs on this machine.`;
+  const reason = scheduleTimeLimitReason(minutes);
   const stopped = new Set<MessageId>();
   const workedMs = new Map<MessageId, number>();
   let checkedAtMs = yield* Clock.currentTimeMillis;

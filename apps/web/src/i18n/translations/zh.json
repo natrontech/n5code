@@ -22489,5 +22489,7 @@
   "bf4fc3d44723f3c4": "Fix one issue",
   "ee5066dd09710a13": ["Older runs not searched yet: ", ["count"]],
   "a524c522419c9e94": "No open threads match these filters",
-  "58640d57afe8cabb": [["count"], " from schedules"]
+  "58640d57afe8cabb": [["count"], " from schedules"],
+  "ea11cc4b2e5853c4": "Every hour",
+  "26f23f72fc5eafaa": ["Every ", ["hours"], " h"]
 }

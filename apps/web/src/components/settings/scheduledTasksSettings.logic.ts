@@ -68,6 +68,9 @@ export function scheduleLabel(
   }
   if (schedule.type === "interval") {
     const minutes = schedule.everyMs / 60_000;
+    // Natron: "Every 4 h", not "Every 240 min".
+    if (minutes === 60) return resolve(msg("Every hour"));
+    if (minutes % 60 === 0) return resolve(msg`Every ${{ hours: minutes / 60 }} h`);
     return Number.isInteger(minutes)
       ? resolve(msg`Every ${{ minutes }} min`)
       : resolve(msg`Every ${{ seconds: Math.round(schedule.everyMs / 1000) }} sec`);

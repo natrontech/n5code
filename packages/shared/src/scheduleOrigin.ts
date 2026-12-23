@@ -25,6 +25,15 @@ export const scheduleClientOrigin = (taskId: string, title: string, creator?: Or
 /** Starts a schedule's last error when a check skipped the run: a note, not a failure. */
 export const SCHEDULE_SKIPPED = "Skipped: ";
 
+/** A schedule's last error when its run was stopped: by a person, or by the machine's time limit. */
+export const SCHEDULE_STOPPED = "The run was stopped.";
+export const scheduleTimeLimitReason = (minutes: number) =>
+  `Stopped after ${minutes} ${minutes === 1 ? "minute" : "minutes"} of work, the limit for scheduled runs on this machine.`;
+
+export const wasScheduleStopped = (lastRunError: string | null): boolean =>
+  lastRunError !== null &&
+  (lastRunError === SCHEDULE_STOPPED || lastRunError.startsWith("Stopped after "));
+
 /** The scheduled task id behind a client origin, or null when a person started it. */
 export const scheduledTaskIdOfOrigin = (
   origin: { readonly sessionId: string } | null | undefined,
