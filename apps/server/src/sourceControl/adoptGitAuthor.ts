@@ -35,6 +35,5 @@ export const adoptGitAuthor = Effect.fn("adoptGitAuthor")(
     yield* run("git", [...setting, "user.email", `${local}@users.noreply.${host}`]);
   },
   // The sign-in itself worked, so a slow host or a missing Git must not fail it.
-  Effect.timeout("10 seconds"),
-  Effect.ignore,
+  (effect) => effect.pipe(Effect.timeout("10 seconds"), Effect.ignore),
 );
