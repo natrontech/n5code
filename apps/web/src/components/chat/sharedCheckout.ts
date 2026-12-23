@@ -3,7 +3,7 @@ import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef, ThreadId } from "@t3tools/contracts";
 
 /** In the middle of a turn: an answer or an approval lets the agent go on writing. */
 const MID_TURN: ReadonlySet<ThreadListStatus> = new Set([
@@ -18,6 +18,7 @@ export function otherInCheckout(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   project: ScopedProjectRef,
   isOwn: (thread: EnvironmentThreadShell) => boolean,
+  except?: ThreadId,
 ): string | null {
   // ponytail: names one of them, which is enough to make someone pick a worktree.
   const thread = threads.find(
@@ -27,6 +28,7 @@ export function otherInCheckout(
       it.worktreePath === null &&
       it.createdByClient != null &&
       MID_TURN.has(resolveThreadListStatus(it)) &&
+      it.id !== except &&
       !isOwn(it),
   );
   return thread?.createdByClient?.label ?? null;

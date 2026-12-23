@@ -362,6 +362,7 @@ import {
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { DraftVisibility } from "./chat/DraftVisibility";
 import { SharedCheckoutNote } from "./chat/SharedCheckoutNote";
+import { useSharedCheckoutBanner } from "./chat/useSharedCheckoutBanner";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -3174,8 +3175,11 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  const sharedCheckoutBannerItem = useSharedCheckoutBanner(environmentId, activeThreadShell);
   const composerBannerItems = (() => {
-    const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
+    const handoffItems = [threadHandoffBannerItem, sharedCheckoutBannerItem].filter(
+      (item) => item !== null,
+    );
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??

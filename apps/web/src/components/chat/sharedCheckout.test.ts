@@ -1,5 +1,5 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { otherInCheckout } from "./sharedCheckout";
@@ -35,6 +35,13 @@ describe("otherInCheckout", () => {
         thread("Person C", { projectId: ProjectId.make("other") }),
         thread("Person C", { worktreePath: "/worktrees/one" }),
       ),
+    ).toBeNull();
+  });
+
+  it("leaves out the thread someone is looking at", () => {
+    const id = ThreadId.make("thread");
+    expect(
+      otherInCheckout([thread("Person C", { id })], { environmentId, projectId }, () => false, id),
     ).toBeNull();
   });
 });
