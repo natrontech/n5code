@@ -24157,5 +24157,8 @@
   "1fe6badf8f457067": ["Agents run on ", ["box"], "."],
   "b492f8e524bcab25": "On a box, everyone sees every thread and can reply. Agents keep working when you close your laptop.",
   "ee3cf1999068a4ab": "On this computer, only you see your threads. Keep customer data here.",
-  "814e1bc53fa04add": "N5 Code home"
+  "814e1bc53fa04add": "N5 Code home",
+  "a195731d6996d40f": "Daily at 03:00",
+  "6e12c4920a6ec828": "Fix the oldest open issue labelled agent, add a test and open a PR.",
+  "bf4fc3d44723f3c4": "Fix one issue"
 }

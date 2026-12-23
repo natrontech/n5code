@@ -10,6 +10,7 @@ import {
   ArrowRightIcon,
   CalendarClockIcon,
   ChevronDownIcon,
+  CircleDotIcon,
   Clock3Icon,
   CopyIcon,
   FlaskConicalIcon,
@@ -121,6 +122,7 @@ import { useManagedPolicy } from "~/state/managedPolicy";
 import { ManagedNotice } from "../ManagedPolicy";
 import { readEnvironmentScope } from "~/state/session";
 import { ScheduleConnectorHint } from "~/components/connectors/ConnectorAudience";
+import { ScheduleExamples } from "~/components/schedules/ScheduleExamples";
 import { ScheduleCreator } from "./ScheduleCreator";
 import {
   ScheduleLastRuns,
@@ -265,6 +267,14 @@ const EMPTY_DRAFT: DraftState = {
 
 /** Starting points offered while an environment has no tasks; each opens the editor prefilled. */
 const TASK_TEMPLATES = [
+  // Natron: the box's own use, one issue a night.
+  {
+    icon: CircleDotIcon,
+    badge: msg("Daily at 03:00"),
+    title: msg("Fix one issue"),
+    description: msg("Fix the oldest open issue labelled agent, add a test and open a PR."),
+    draft: { timeOfDay: "03:00", weekdays: new Set([0, 1, 2, 3, 4, 5, 6]) },
+  },
   {
     icon: PackageIcon,
     badge: msg("Daily at 02:00"),
@@ -901,7 +911,7 @@ function ScheduledTaskTemplates({
   const gt = useGT();
   const messages = useMessages();
   return (
-    <PageEmptyTiles title={gt`Start from an example`} wide>
+    <PageEmptyTiles title={gt`Start from an example`} wide twoRows>
       {TASK_TEMPLATES.map((template) => (
         <PageEmptyTile
           key={template.title}
@@ -2106,6 +2116,14 @@ function ScheduledTaskEditorForm({
                 setDraft((current) => ({ ...current, prompt: event.target.value }))
               }
             />
+            {task === null ? (
+              <ScheduleExamples
+                examples={TASK_TEMPLATES}
+                draft={draft}
+                empty={EMPTY_DRAFT}
+                onUse={setDraft}
+              />
+            ) : null}
             {draft.threadId ? null : <ScheduleConnectorHint environmentId={environmentId} />}
           </Field>
 
