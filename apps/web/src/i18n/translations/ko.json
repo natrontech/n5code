@@ -22877,5 +22877,8 @@
   "26f23f72fc5eafaa": ["Every ", ["hours"], " h"],
   "e4e3f18aa719e3e7": ["It belongs to ", ["name"], ", who loses it too."],
   "6b0cc73cd657da4a": ["This deletes threads of ", ["names"], "."],
-  "c16cb8c2c0eaab64": "Everyone on this box loses it."
+  "c16cb8c2c0eaab64": "Everyone on this box loses it.",
+  "fb648687acf57869": ["This signs out ", ["names"], ". They have to connect again."],
+  "aca65c58e0097e90": "Connectors",
+  "89257a5d2d21ec89": "Schedules"
 }

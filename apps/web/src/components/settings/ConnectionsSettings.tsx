@@ -122,6 +122,7 @@ import {
   usePrimaryEnvironment,
 } from "~/state/environments";
 import { requestConfirmDialog } from "~/confirmDialog";
+import { signedOutLines } from "~/components/team/othersWork";
 import { useSetEnvironmentPinned } from "~/hooks/useEnvironmentPin";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -836,8 +837,20 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         { onSaved: () => resolve(true), onFailed: () => resolve(false) },
       ),
     );
-  const requestRevokeClientSession = (sessionId: ServerClientSessionRecord["sessionId"]) => {
+  // Natron: on a shared box these are colleagues, so it asks before it signs them out.
+  const confirmSignOut = async (
+    title: string,
+    sessions: ReadonlyArray<ServerClientSessionRecord>,
+  ) => {
+    const lines =
+      accessEnvironmentId === null ? [] : signedOutLines(accessEnvironmentId, sessions, m);
+    if (lines.length === 0) return true;
+    return requestConfirmDialog([title, ...lines].join("\n"), { variant: "destructive" });
+  };
+  const requestRevokeClientSession = async (sessionId: ServerClientSessionRecord["sessionId"]) => {
     const session = desktopClientSessions.find((candidate) => candidate.sessionId === sessionId);
+    const title = gt`Revoke ${{ name: connectDeviceName(session ?? {}, m) }}?`;
+    if (session && (await confirmSignOut(title, [session])) !== true) return;
     if (session?.subject === CLOUD_CONNECT_SESSION_SUBJECT) {
       requestConnectRevoke(gt`Revoke ${{ name: connectDeviceName(session, m) }}?`, () =>
         handleRevokeDesktopClientSession(sessionId),
@@ -846,7 +859,9 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       void handleRevokeDesktopClientSession(sessionId);
     }
   };
-  const requestRevokeOtherClients = () => {
+  const requestRevokeOtherClients = async () => {
+    const others = desktopClientSessions.filter((session) => !session.current);
+    if ((await confirmSignOut(gt`Revoke all other clients?`, others)) !== true) return;
     const revokesConnectDevices =
       (connectDevices?.length ?? 0) > 0 ||
       desktopClientSessions.some(

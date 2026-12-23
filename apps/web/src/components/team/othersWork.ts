@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { AuthClientSession, EnvironmentId } from "@t3tools/contracts";
 import { isOwnOrigin, isPersonName, personBehind } from "@t3tools/shared/scheduleOrigin";
 import { msg } from "gt-react";
 
@@ -39,4 +39,19 @@ export function notYoursLines(work: Work, m: MessageResolver): string[] {
 export function othersThreadsLines(threads: readonly Work[], m: MessageResolver): string[] {
   const names = otherOwners(threads).join(", ");
   return names === "" ? [] : [m(msg`This deletes threads of ${{ names }}.`)];
+}
+
+/** What the question about signing clients out adds. Empty when they are this person's. */
+export function signedOutLines(
+  environmentId: EnvironmentId,
+  clients: ReadonlyArray<Pick<AuthClientSession, "sessionId" | "client">>,
+  m: MessageResolver,
+): string[] {
+  const names = otherOwners(
+    clients.map(({ sessionId, client }) => ({
+      environmentId,
+      createdByClient: { sessionId, label: client.label ?? "" },
+    })),
+  ).join(", ");
+  return names === "" ? [] : [m(msg`This signs out ${{ names }}. They have to connect again.`)];
 }
