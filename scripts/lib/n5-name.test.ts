@@ -21,6 +21,20 @@ describe("n5Name", () => {
     );
   });
 
+  // Whoever follows such a link would get upstream's app.
+  it.each([
+    "apps/server/src/cli/install.ts",
+    "apps/server/src/cloud/servicePreflight.ts",
+    "apps/web/src/branding.ts",
+    "packages/shared/src/cliRelease.ts",
+    "packages/ssh/src/tunnel.ts",
+  ])("offers N5's own installer and downloads in %s", (path) => {
+    const text = NodeFS.readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+    expect(text).toMatch(/t3\.codes\/(?:install|download)/);
+    expect(n5Name(text)).toContain("natrontech/n5code");
+    expect(n5Name(text)).not.toMatch(/t3\.codes\/(?:install|download)/);
+  });
+
   it.each([
     "T3 Connect",
     "link a paid T3 Chat account",

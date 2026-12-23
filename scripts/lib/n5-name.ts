@@ -25,9 +25,24 @@ const OUR_NAME_IN_SENTENCES = new RegExp(
   "g",
 );
 
+/** Upstream's installer and download page would replace N5 with T3 Code. */
+const OUR_PAGES = [
+  [
+    "https://t3.codes/install.",
+    "https://raw.githubusercontent.com/natrontech/n5code/main/scripts/install.",
+  ],
+  [
+    "https://t3.codes/download?channel=nightly",
+    "https://github.com/natrontech/n5code/releases/latest",
+  ],
+  ["https://t3.codes/download", "https://github.com/natrontech/n5code/releases/latest"],
+] as const;
+
 const rename = (text: string, name: RegExp): string =>
-  text.replace(name, (_, article?: string, space?: string) =>
-    article === undefined ? "N5" : `${article}n${space}N5`,
+  OUR_PAGES.reduce((renamed, [theirs, ours]) => renamed.replaceAll(theirs, ours), text).replace(
+    name,
+    (_, article?: string, space?: string) =>
+      article === undefined ? "N5" : `${article}n${space}N5`,
   );
 
 export const n5Name = (text: string): string => rename(text, OUR_NAME);
