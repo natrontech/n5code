@@ -262,7 +262,7 @@ export function PullRequestsColumn({
               ref={inFlowSearchRef}
               className={onlySignIn ? "hidden" : "flex flex-wrap items-center gap-2"}
             >
-              <div className="min-w-0 basis-full @lg/pr-list:basis-0 @lg/pr-list:flex-1">
+              <div className="min-w-0 basis-full @3xl/pr-list:basis-0 @3xl/pr-list:flex-1">
                 {searchInput}
               </div>
               {sortMenu}

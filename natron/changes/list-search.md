@@ -1,0 +1,1 @@
+- **The search stays readable beside an open pull request.** On the pull request and issue pages it shrank to three letters. It now gets a row of its own until everything fits.

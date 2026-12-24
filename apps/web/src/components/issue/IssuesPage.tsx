@@ -884,7 +884,7 @@ export function IssuesPage() {
                     : "flex flex-wrap items-center gap-2"
                 }
               >
-                <div className="min-w-0 basis-full @lg/issue-list:min-w-48 @lg/issue-list:basis-0 @lg/issue-list:flex-1">
+                <div className="min-w-0 basis-full @3xl/issue-list:basis-0 @3xl/issue-list:flex-1">
                   <PullRequestSearchInput
                     value={search.q ?? ""}
                     label={gt`Search issues`}
