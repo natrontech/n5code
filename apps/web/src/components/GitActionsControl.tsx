@@ -72,6 +72,7 @@ import {
   resolveQuickAction,
   resolveThreadBranchUpdate,
 } from "./GitActionsControl.logic";
+import { isExcludedFile, listNewFiles, toggleExcludedFile } from "./commitFiles";
 import { toBranchActionErrorMessage } from "./BranchToolbar.logic";
 import { WizardPopup, WizardHeader, WizardSteps, WizardPanel, WizardFooter } from "./ui/wizard";
 import { StartTruncatedPath } from "./StartTruncatedPath";
@@ -111,6 +112,7 @@ import { reviewEnvironment } from "~/state/review";
 import {
   branchChangesStatusRevision,
   revisionedQuery,
+  workingTreeStatusRevision,
 } from "@t3tools/client-runtime/state/revisionedQuery";
 import {
   selectThreadBranchBaseRef,
@@ -1162,12 +1164,35 @@ function CheckoutGitActionsControl({
       (commitFilesStatus !== null && !hasFullCommitFiles && rawCommitFilesError === null));
   const commitFilesError = isCommitFilesLoading ? null : rawCommitFilesError;
   const hasCurrentCommitFiles = hasFullCommitFiles && rawCommitFilesError === null;
-  const allFiles = hasCurrentCommitFiles ? commitFilesStatus.workingTree.files : [];
+  // The Diff panel's "Uncommitted" query, so both read one cached result.
+  const uncommittedPreview = useEnvironmentQuery(
+    isCommitDialogOpen && canReadFiles && activeEnvironmentId !== null && gitCwd !== null
+      ? revisionedQuery(
+          reviewEnvironment.diffPreview({
+            environmentId: activeEnvironmentId,
+            input: {
+              cwd: gitCwd,
+              ignoreWhitespace,
+              metadataOnly: true,
+              sourceKind: "working-tree",
+            },
+          }),
+          workspaceMutationId,
+          { detail: workingTreeStatusRevision(gitStatusForActions) ?? "" },
+        )
+      : null,
+  );
+  const uncommittedFiles = uncommittedPreview.data?.sources.find(
+    (source) => source.kind === "working-tree",
+  )?.files;
+  const allFiles = hasCurrentCommitFiles
+    ? listNewFiles(commitFilesStatus.workingTree.files, uncommittedFiles)
+    : [];
   // Changed-file paths are repository-relative, so they must resolve against
   // the worktree root from the same status snapshot, not the project cwd.
   const workingTreeRoot = commitFilesStatus?.workingTree.rootPath ?? null;
   // A stash can temporarily hide excluded paths. Only current files affect the commit.
-  const selectedFiles = allFiles.filter((f) => !excludedFiles.has(f.path));
+  const selectedFiles = allFiles.filter((f) => !isExcludedFile(f.path, excludedFiles));
   const allSelected = selectedFiles.length === allFiles.length;
   const noneSelected = selectedFiles.length === 0;
   const selectedInsertions = selectedFiles.reduce((sum, f) => sum + f.insertions, 0);
@@ -1995,17 +2020,11 @@ function CheckoutGitActionsControl({
                       <ScrollArea>
                         <div className="space-y-1 p-1">
                           {allFiles.map((file) => {
-                            const isExcluded = excludedFiles.has(file.path);
+                            const isExcluded = isExcludedFile(file.path, excludedFiles);
                             const toggleExcluded = () => {
-                              setExcludedFiles((prev) => {
-                                const next = new Set(prev);
-                                if (next.has(file.path)) {
-                                  next.delete(file.path);
-                                } else {
-                                  next.add(file.path);
-                                }
-                                return next;
-                              });
+                              setExcludedFiles((prev) =>
+                                toggleExcludedFile(file.path, prev, allFiles),
+                              );
                             };
                             return (
                               <div
