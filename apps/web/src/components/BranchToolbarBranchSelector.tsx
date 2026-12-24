@@ -36,6 +36,7 @@ import {
   type DraftId,
 } from "../composerDraftStore";
 import { writeTextToClipboard } from "../hooks/useCopyToClipboard";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { readLocalApi } from "../localApi";
 import { useOpenPrLink } from "../lib/openPullRequestLink";
 import { usePaginatedBranches } from "../state/queries";
@@ -789,6 +790,8 @@ export function BranchToolbarBranchSelector({
     },
     messages,
   );
+  // "From main (remote)" is cut to "From …n (remote)" on a phone. The menu says the rest.
+  const branchNameOnly = useMediaQuery("max-sm") && displayMode === "toolbar";
 
   const branchPrBranch = resolveBranchToolbarPrBranch({
     activeThreadBranch,
@@ -1016,7 +1019,7 @@ export function BranchToolbarBranchSelector({
             />
             <ComposerContextLabel displayMode={displayMode}>
               <MiddleTruncate
-                value={triggerLabel}
+                value={(branchNameOnly && resolvedActiveBranch) || triggerLabel}
                 variant="cap-aligned"
                 className="w-full"
                 aria-hidden
