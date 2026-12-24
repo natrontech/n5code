@@ -555,7 +555,7 @@ function RightPanelEmptyState(props: {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       role="group"
-      aria-label={gt`Open a surface`}
+      aria-label={gt`Open next to the chat`}
       data-surface-launcher-keys={
         props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
       }
@@ -566,7 +566,7 @@ function RightPanelEmptyState(props: {
     >
       <div className="w-full max-w-xs py-6">
         <h3 className="mb-3 text-center font-medium text-foreground text-sm">
-          <T>Open a surface</T>
+          <T>Open next to the chat</T>
         </h3>
         <div className="flex flex-col gap-0.5">
           {actions.map((action) =>

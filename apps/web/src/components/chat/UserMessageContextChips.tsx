@@ -586,7 +586,7 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
             </FileQuoteCard>
           );
         }
-        return (
+        const chip = (
           <UserMessageContextPopover
             copyMarkdown={context.copyMarkdown}
             accessibleLabel={accessibleLabel}
@@ -597,6 +597,14 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
           >
             {details}
           </UserMessageContextPopover>
+        );
+        // Natron: whoever reads along sees what was asked, not only on which line.
+        return isPullRequest || !record.text ? (
+          chip
+        ) : (
+          <span className="block">
+            {chip} <span className="whitespace-pre-wrap">{record.text}</span>
+          </span>
         );
       },
     },

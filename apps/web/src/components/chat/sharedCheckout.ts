@@ -5,13 +5,11 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import type { ScopedProjectRef, ThreadId } from "@t3tools/contracts";
 
-/** In the middle of a turn: an answer or an approval lets the agent go on writing. */
-const MID_TURN: ReadonlySet<ThreadListStatus> = new Set([
-  "preparing",
-  "working",
-  "approval",
-  "input",
-]);
+/**
+ * In the middle of a turn: an answer or an approval lets the agent go on writing. A thread still
+ * "preparing" has no worktree yet, but is about to get one.
+ */
+const MID_TURN: ReadonlySet<ThreadListStatus> = new Set(["working", "approval", "input"]);
 
 /** Natron: who else has an agent at work in the project's own folder, or null. */
 export function otherInCheckout(

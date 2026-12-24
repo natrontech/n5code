@@ -2048,6 +2048,7 @@ describe("MessagesTimeline attachments", () => {
         context: { version: 1, records: [comment] },
       }),
     ]);
+    await expect.element(page.getByText("Is this still needed?")).toBeVisible();
     await click(screen.button(/^Review comment,/));
     const dialog = page.getByRole("dialog");
     await expect.element(dialog.getByText("Is this still needed?")).toBeVisible();

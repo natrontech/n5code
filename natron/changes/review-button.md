@@ -1,0 +1,3 @@
+- **Review what an agent changed with one click.** The head of a thread shows how many lines the agent added and removed. A click opens the changes. On a new installation the code shows right away instead of folded file names; elsewhere, Settings > Diffs has the switch.
+- **Comments on code are readable in the chat.** A comment you send from the review now shows its text in the thread, so everyone sees what was asked.
+- **No false warning about a shared folder.** While a thread is still getting its own worktree, it no longer says that a colleague's agent works in the same folder.
