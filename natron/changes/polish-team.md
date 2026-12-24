@@ -1,0 +1,1 @@
+- **Team shows whole titles.** On a phone or a tablet, a thread was cut to "Checkout: keep ...". Titles now take up to two lines, with the status and the project below them. A schedule that needs a person has the schedule icon, not a circle with initials like a colleague's.

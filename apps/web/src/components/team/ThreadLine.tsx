@@ -18,21 +18,23 @@ import type { InboxPullRequest } from "~/state/inbox";
 const ROW =
   "flex items-center gap-3 px-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
-/** A thread, linked: two lines with a mark, or one line indented under its person. */
+/** A thread, linked: with a mark, or indented under its person, where it takes one line unless `narrow`. */
 export function ThreadLine(props: {
   readonly thread: EnvironmentThreadShell;
   readonly place: string;
   readonly mark?: ReactNode;
   /** What a colleague wants of this person. It counts more here than what the agent does. */
   readonly message?: string | undefined;
-  /** For the Inbox: the title gets the width, and a run that simply finished needs no "Done". */
+  /** For the Inbox and Team: the title gets the width, and the status sits below it. */
   readonly narrow?: boolean;
 }) {
   const gt = useGT();
   const { thread, mark, narrow = false } = props;
   const done =
     thread.latestRun?.status === "completed" && resolveThreadListStatus(thread) === "ready";
-  const status = narrow && done ? null : runStatusPresentation(gt, thread);
+  // Under a person, "Done" tells what they did last from what still runs.
+  const status = narrow && done && mark !== undefined ? null : runStatusPresentation(gt, thread);
+  const oneLine = mark === undefined && !narrow;
   const work = (
     <>
       <ThreadWork thread={thread} />
@@ -48,19 +50,14 @@ export function ThreadLine(props: {
       className={cn(ROW, mark === undefined && "py-1.5 ps-12")}
     >
       {mark}
-      <span
-        className={cn(
-          "flex min-w-0 flex-1",
-          mark === undefined ? "items-baseline gap-2" : "flex-col",
-        )}
-      >
+      <span className={cn("flex min-w-0 flex-1", oneLine ? "items-baseline gap-2" : "flex-col")}>
         <span className={cn("text-sm", narrow ? "line-clamp-2 wrap-anywhere" : "truncate")}>
           {thread.title}
         </span>
         <span
           className={cn(
             "group/line flex min-w-0 gap-2 text-xs text-muted-foreground",
-            mark === undefined && "max-w-1/2 shrink-0 max-sm:hidden",
+            oneLine && "max-w-1/2 shrink-0 max-sm:hidden",
             props.message !== undefined && "hidden",
           )}
         >
