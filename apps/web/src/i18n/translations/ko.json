@@ -14591,6 +14591,13 @@
   "bcdbd67c1aa33eca": "닫힘",
   "a47b852425d1385a": "병합됨",
   "1b604ba15b1939c0": "호스트에서 열기",
+  "320847cf0ccc9754": ["Merge on ", ["host"]],
+  "55fe0639113e5c1f": ["Approve on ", ["host"]],
+  "164c4ba48d64ddff": [
+    "This box's account can't do this. On ",
+    ["host"],
+    " you do it under your own name."
+  ],
   "90affb45e8855742": [["host"], "에서 열기"],
   "3e8600bbd366d3b6": "링크 복사",
   "dbffeb94bb6f66bb": "기타 복사",

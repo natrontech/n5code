@@ -15376,6 +15376,13 @@
   "bcdbd67c1aa33eca": "Stängd",
   "a47b852425d1385a": "Mergad",
   "1b604ba15b1939c0": "Öppna på värden",
+  "320847cf0ccc9754": ["Merge on ", ["host"]],
+  "55fe0639113e5c1f": ["Approve on ", ["host"]],
+  "164c4ba48d64ddff": [
+    "This box's account can't do this. On ",
+    ["host"],
+    " you do it under your own name."
+  ],
   "90affb45e8855742": ["Öppna på ", ["host"]],
   "3e8600bbd366d3b6": "Kopiera länk",
   "dbffeb94bb6f66bb": "Kopiera annat",

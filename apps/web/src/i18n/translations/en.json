@@ -15251,6 +15251,13 @@
   "bcdbd67c1aa33eca": "Closed",
   "a47b852425d1385a": "Merged",
   "1b604ba15b1939c0": "Open on host",
+  "320847cf0ccc9754": ["Merge on ", ["host"]],
+  "55fe0639113e5c1f": ["Approve on ", ["host"]],
+  "164c4ba48d64ddff": [
+    "This box's account can't do this. On ",
+    ["host"],
+    " you do it under your own name."
+  ],
   "90affb45e8855742": ["Open on ", ["host"]],
   "3e8600bbd366d3b6": "Copy link",
   "dbffeb94bb6f66bb": "Copy other",
