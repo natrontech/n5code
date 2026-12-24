@@ -1,0 +1,1 @@
+- **Scheduled runs open their pull request by themselves.** On a box, N5 no longer stops an agent in Auto mode to ask whether it may run the repository's push hooks. In Plan mode and in Supervised threads it still asks.

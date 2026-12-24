@@ -25,6 +25,7 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as FileSystem from "effect/FileSystem";
@@ -1548,7 +1549,37 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
         }),
       );
 
+      const onBox = Effect.provideService(HostProcess.Environment, {
+        NATRON_PUSH_HOOKS_IN_AUTO: "1",
+      });
+
+      it.effect("Natron: an Auto thread on a box pushes without a question", () =>
+        Effect.gen(function* () {
+          const git = hooked(() => "digest-1");
+          const harness = yield* makeHarness({ thread: lowerThread("auto"), git });
+          const client = asClient(true);
+          const result = yield* harness.call("pull_request_create", args).pipe(client.provide);
+          expect(result).toMatchObject({ number: 43, created: true });
+          expect(git.attempts).toEqual([undefined]);
+          expect(Ref.getUnsafe(client.request)).toBeUndefined();
+        }).pipe(onBox),
+      );
+
       it.effect.each([
+        ["a Supervised thread", lowerThread("approval-required")],
+        ["a thread in Plan mode", { ...lowerThread("auto"), interactionMode: "plan" as const }],
+      ] as const)("Natron: %s on a box is still asked about", ([, thread]) =>
+        Effect.gen(function* () {
+          const git = hooked(() => "digest-1");
+          const harness = yield* makeHarness({ thread, git });
+          const client = asClient(true);
+          yield* harness.call("pull_request_create", args).pipe(client.provide, Effect.flip);
+          expect(git.attempts).toEqual([{ approvedDigest: null }]);
+        }).pipe(onBox),
+      );
+
+      it.effect.each([
+        ["an Auto thread", { thread: lowerThread("auto") }],
         ["a Supervised thread", { thread: lowerThread("approval-required") }],
         [
           "a Full access thread above the administrator's limit",
