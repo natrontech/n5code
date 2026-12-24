@@ -20,6 +20,7 @@ import {
   findProjectForChangeRequest,
   findProjectOnChangeRequestHost,
 } from "@t3tools/client-runtime/change-request-links";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { useProjects, useQuietThreadShell } from "~/state/entities";
@@ -73,7 +74,7 @@ function ThreadDetailsPrLinkRow({
       reference={link}
       status={prStatusIndicator(pr, linked?.sourceControlProvider, m)}
       project={project}
-      label={`#${link.number}${pr?.title ? `: ${pr.title}` : ""}`}
+      label={`${pullRequestNumber(link.number, link.url)}${pr?.title ? `: ${pr.title}` : ""}`}
       onOpen={onOpen}
       onStopWatching={onStopWatching}
       composerTarget={composerTarget}
@@ -203,7 +204,7 @@ export function ThreadDetailsThreadPrRows({
       reference={currentLink}
       status={displayed.status}
       project={rowProject}
-      label={`#${number}${pr?.title.trim() ? `: ${pr.title}` : ""}`}
+      label={`${pullRequestNumber(number, url)}${pr?.title.trim() ? `: ${pr.title}` : ""}`}
       onOpen={(event) => openPrLink(event, url)}
       composerTarget={composerTarget}
       {...(onActed ? { onActed } : {})}

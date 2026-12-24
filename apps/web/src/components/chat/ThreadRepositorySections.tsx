@@ -19,6 +19,7 @@ import type {
   TaskFolder,
   ThreadId,
 } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { useAtomValue } from "@effect/atom-react";
 import {
   ChevronDownIcon,
@@ -137,7 +138,7 @@ const RepositorySection = memo(function RepositorySection(props: {
             <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
               {summary.pullRequest ? (
                 <span className="font-sans font-normal text-muted-foreground">
-                  #{summary.pullRequest.number}
+                  {pullRequestNumber(summary.pullRequest.number, summary.pullRequest.url)}
                 </span>
               ) : null}
               {summary.changedFiles > 0 ? (

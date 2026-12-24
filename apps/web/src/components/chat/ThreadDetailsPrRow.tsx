@@ -10,6 +10,7 @@ import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ProjectId, PullRequestRef } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import {
   ArrowUpRightIcon,
   EyeIcon,
@@ -352,7 +353,9 @@ export function ThreadDetailsPrRow({
                 >
                   {detail.title}
                 </span>
-                <span className="shrink-0 text-muted-foreground">#{detail.number}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  {pullRequestNumber(detail.number, detail.url)}
+                </span>
               </div>
               <div className="grid gap-1.5 pl-0.5 text-xs text-muted-foreground">
                 <div className="flex min-w-0 items-center gap-2">
@@ -571,7 +574,9 @@ export function ThreadDetailsPrRow({
       {icon}
       {part === "heading" ? (
         <span className="flex min-w-0 items-center gap-1">
-          <span className="shrink-0 tabular-nums">#{number}</span>
+          <span className="shrink-0 tabular-nums">
+            {pullRequestNumber(number, detail?.url ?? pr?.url ?? linkedReference?.host)}
+          </span>
           <span className="truncate" dir={textDirection(text)}>
             {text}
           </span>

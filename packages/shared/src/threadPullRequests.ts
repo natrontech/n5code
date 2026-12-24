@@ -1,5 +1,6 @@
 import type { ThreadLinkedPullRequest, ThreadPullRequestLink } from "@t3tools/contracts";
 
+import { pullRequestNumber } from "./pullRequestNumber.ts";
 import { parseUrl } from "./url.ts";
 
 /** Tombstones prevent sync from re-adding hidden members. */
@@ -81,6 +82,7 @@ export function threadPullRequestSearchTerms(thread: {
 }): string[] {
   return threadSearchPullRequests(thread).flatMap((pullRequest) => [
     `#${pullRequest.number}`,
+    pullRequestNumber(pullRequest.number, pullRequest.references.join(" ")),
     ...pullRequest.references,
     ...(pullRequest.title ? [pullRequest.title] : []),
   ]);

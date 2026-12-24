@@ -2,6 +2,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { T } from "gt-react";
 import { CircleDotIcon, FilePenIcon } from "lucide-react";
 
@@ -71,7 +72,7 @@ function PullRequestOrIssue(props: { readonly thread: EnvironmentThreadShell }) 
             isDraft={pullRequest.snapshot?.isDraft ?? false}
             className="size-3.5"
           />
-          #{pullRequest.number}
+          {pullRequestNumber(pullRequest.number, pullRequest.url)}
         </>
       ) : (
         <>

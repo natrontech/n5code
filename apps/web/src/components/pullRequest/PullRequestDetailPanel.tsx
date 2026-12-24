@@ -96,6 +96,7 @@ import {
   pullRequestAuthenticationSettingsProvider,
   sourceControlClients,
 } from "@t3tools/client-runtime/source-control-clients";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { PullRequestThreadLinks } from "./PullRequestThreadLinks";
 import { vcsEnvironment } from "~/state/vcs";
 import { RelativeTime } from "~/components/RelativeTime";
@@ -744,7 +745,7 @@ export function PullRequestDetailPanel({
     event.stopPropagation();
     if (!event.repeat)
       copyReference(
-        `#${reference.number}`,
+        pullRequestNumber(reference.number, detail?.url ?? reference.host),
         resolve(
           msg`Failed to copy ${select(
             { term: changeRequestTermKind(terminology) },
