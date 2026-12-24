@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { CalendarClockIcon } from "lucide-react";
@@ -79,7 +80,7 @@ export function PullRequestLine(props: {
   readonly mark: ReactNode;
 }) {
   const { thread, link, turn } = props.entry;
-  const name = `${link.repository.split("/").at(-1)} #${link.number}`;
+  const name = `${link.repository.split("/").at(-1)} ${pullRequestNumber(link.number, link.url)}`;
   return (
     <Link
       to="/pull-requests"
