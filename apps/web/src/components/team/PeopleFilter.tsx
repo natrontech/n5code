@@ -132,7 +132,7 @@ export function PeopleFilter(props: {
               className={cn(
                 "flex min-w-0 cursor-pointer items-center rounded-md outline-none [-webkit-app-region:no-drag] hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 title
-                  ? "h-7 gap-1.5 px-2.5 text-base font-semibold"
+                  ? "h-7 gap-1.5 px-2.5 text-base font-semibold max-md:gap-0.5 max-md:px-0.5"
                   : "h-8 flex-1 gap-2 px-1 text-sm font-medium",
               )}
             />
