@@ -1,3 +1,4 @@
+import { randomUUID } from "~/lib/utils";
 import type { Spot } from "./report";
 
 const MAX_TEXT = 60;
@@ -70,5 +71,5 @@ export function describeSpot(element: Element, area: DOMRect | null): Spot {
     `way: ${way.slice(-MAX_STEPS).join(" > ")}`,
     `classes: ${element.getAttribute("class") ?? ""}`,
   ];
-  return { id: crypto.randomUUID(), label, details: lines.join("\n") };
+  return { id: randomUUID(), label, details: lines.join("\n") };
 }

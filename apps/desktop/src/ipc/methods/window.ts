@@ -130,7 +130,10 @@ export const captureWindow = DesktopIpc.makeIpcMethod({
     const electronWindow = yield* ElectronWindow.ElectronWindow;
     const window = yield* electronWindow.currentMainOrFirst;
     if (Option.isNone(window)) return null;
-    return yield* Effect.tryPromise(() => window.value.webContents.capturePage()).pipe(
+    return yield* Effect.tryPromise({
+      try: () => window.value.webContents.capturePage(),
+      catch: () => "CaptureFailed" as const,
+    }).pipe(
       Effect.map((image) => (image.isEmpty() ? null : Uint8Array.from(image.toJPEG(85)))),
       Effect.orElseSucceed(() => null),
     );

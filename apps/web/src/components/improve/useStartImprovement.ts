@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import {
+  type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
@@ -73,7 +74,7 @@ function useLaunchSettings() {
   };
 }
 
-type Failure = Parameters<typeof squashAtomCommandFailure>[0];
+type Failure = Extract<AtomCommandResult<unknown, unknown>, { readonly _tag: "Failure" }>;
 
 /** Says why something did not work, unless the person stopped it themselves. */
 function useSayFailure() {
@@ -213,7 +214,7 @@ export function useIdeaCommands(project: EnvironmentProject) {
     return false;
   };
   return {
-    keep: (prompt: string, runAt = new Date().toISOString()) => save(prompt, runAt, null),
+    keep: (prompt: string, runAt?: string) => save(prompt, runAt ?? new Date().toISOString(), null),
     toTop: (idea: ScheduledTask, ideas: ReadonlyArray<ScheduledTask>) =>
       save(idea.prompt, firstTurn(ideas, Date.now()), idea),
     drop: async (idea: ScheduledTask) => {

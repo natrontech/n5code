@@ -147,7 +147,7 @@ function Pointer() {
     <div className="pointer-events-none fixed inset-0 z-[200]">
       {picking && mark !== null ? (
         <div
-          className="absolute rounded-sm outline-2 outline-offset-1 outline-warning"
+          className="absolute rounded-sm outline-2 outline-warning"
           style={{
             left: mark.box.x,
             top: mark.box.y,
