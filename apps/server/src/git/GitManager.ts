@@ -868,7 +868,7 @@ function toStatusPr(pr: PullRequestInfo): {
 
 function normalizePullRequestReference(reference: string): string {
   const trimmed = reference.trim();
-  const hashNumber = /^#(\d+)$/.exec(trimmed);
+  const hashNumber = /^[#!](\d+)$/.exec(trimmed);
   return hashNumber?.[1] ?? trimmed;
 }
 
