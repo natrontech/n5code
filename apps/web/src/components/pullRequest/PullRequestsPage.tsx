@@ -115,6 +115,7 @@ import { PanelLayoutControls, RightPanelMaximizeControl } from "../chat/PanelLay
 import { Button } from "../ui/button";
 import { SidebarInset, useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
 import { copyActiveReference } from "~/lib/copyThreadReference";
@@ -1188,7 +1189,9 @@ export function PullRequestsPage() {
   const rightPanelAvailable = selectedPullRequestSurface !== null;
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const [maximized, setMaximized] = useState(false);
-  const rightPanelMaximized = rightPanelState.isOpen && maximized;
+  // A phone has no room for the list beside the panel.
+  const panelFillsPage = useMediaQuery("max-md") && rightPanelPresent;
+  const rightPanelMaximized = rightPanelState.isOpen && (maximized || panelFillsPage);
   if (!rightPanelState.isOpen && maximized) setMaximized(false);
   const toggleRightPanelMaximized = () => {
     if (rightPanelState.isOpen) {
@@ -1353,7 +1356,7 @@ export function PullRequestsPage() {
       )}
       data-workspace-titlebar-controls
     >
-      {rightPanelState.isOpen ? (
+      {rightPanelState.isOpen && !panelFillsPage ? (
         <RightPanelMaximizeControl
           maximized={rightPanelMaximized}
           onToggle={toggleRightPanelMaximized}

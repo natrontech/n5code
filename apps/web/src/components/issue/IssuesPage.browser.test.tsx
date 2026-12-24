@@ -9,6 +9,7 @@ import {
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
 
@@ -129,6 +130,13 @@ function setup() {
   return { registry, [Symbol.dispose]: () => registry.dispose() };
 }
 
+/** Below 768 px an open issue covers the list. */
+async function useDesktopViewport() {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1280, 800);
+  return { [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height) };
+}
+
 const panelSurfaces = () =>
   selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ISSUES_PANEL_REF).surfaces;
 
@@ -176,6 +184,7 @@ function issuePage(key: string, title: string, next: string): IssueListResult {
 
 describe("IssuesPage selection", () => {
   it("hides the issue panel when Back clears the selection and reopens it on Forward", async () => {
+    await using _viewport = await useDesktopViewport();
     using setupState = setup();
     setupState.registry.set(answers, [[environmentId, issuePage("7", "Selected issue", "next")]]);
     const listOnly = { who: "all", status: "open" };
@@ -207,6 +216,25 @@ describe("IssuesPage selection", () => {
     await screen.rerender(ui());
     await expect.element(row).toHaveAttribute("aria-current", "true");
     expect(panelOpen()).toBe(true);
+  });
+
+  it("keeps the way back to the list on a phone, where the open issue fills the page", async () => {
+    using setupState = setup();
+    setupState.registry.set(answers, [[environmentId, issuePage("7", "Selected issue", "next")]]);
+    await using screen = await render(
+      <RegistryContext value={setupState.registry}>
+        <IssuesPage />
+      </RegistryContext>,
+    );
+    const row = screen.getByRole("button", { name: /Selected issue/ }).element();
+    await act(() => (row as HTMLButtonElement).click());
+
+    const toggle = screen.getByRole("button", { name: "Toggle right panel" });
+    await expect.poll(() => toggle.element().closest("[data-right-panel-tabbar]")).not.toBeNull();
+    expect(row.closest("[inert]")).not.toBeNull();
+
+    await act(() => (toggle.element() as HTMLButtonElement).click());
+    await expect.poll(() => row.closest("[inert]")).toBeNull();
   });
 
   it("copies the open issue link on Cmd/Ctrl+Shift+C with feedback", async () => {
