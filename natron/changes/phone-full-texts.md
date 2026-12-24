@@ -1,0 +1,1 @@
+- **Full texts on a phone.** Connectors show their whole description, and Usage names its filters instead of "All e…".

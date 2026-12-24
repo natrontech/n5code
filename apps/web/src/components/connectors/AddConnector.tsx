@@ -217,7 +217,7 @@ function ConnectorOffers(props: {
             <ConnectorMark connector={connector} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{connector.brand}</p>
-              <p className="truncate text-xs text-muted-foreground">{connector.about}</p>
+              <p className="line-clamp-2 text-xs text-muted-foreground">{connector.about}</p>
             </div>
             <Button
               size="sm"
