@@ -20,7 +20,7 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
@@ -461,8 +461,12 @@ it.each([false])(
   },
 );
 
-// The default size of a browser test. Two tests need a wider panel for the comparison target.
-beforeEach(() => page.viewport(414, 896));
+/** The panel takes 42 % of the window, and hides the comparison target below 30rem. */
+async function useDesktopViewport() {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1280, 800);
+  return { [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height) };
+}
 
 it("says a turn diff cut off at the server's size limit is incomplete", async () => {
   using context = setup("origin/orphan");
@@ -565,7 +569,7 @@ it("keeps the scope readable in a phone-width panel", async () => {
 });
 
 it("selects the first matching base ref on Enter after searching", async () => {
-  await page.viewport(800, 800);
+  await using _viewport = await useDesktopViewport();
   using context = setup("origin/orphan");
   useDiffPanelStore.getState().selectBranchBaseRef(context.threadRef, "main");
   await using screen = await render(
@@ -742,7 +746,7 @@ it("skips diff, patch, status, checkpoint, and ref queries while hidden and load
 });
 
 it("defers listRefs queries until the base-ref picker is opened", async () => {
-  await page.viewport(800, 800);
+  await using _viewport = await useDesktopViewport();
   using context = setup("origin/orphan");
   let localRefReads = 0;
   let remoteRefReads = 0;
