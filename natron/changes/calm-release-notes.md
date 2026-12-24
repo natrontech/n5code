@@ -1,0 +1,1 @@
+- **Release notes you can scan.** An update with more than ten changes lists their titles, and a click opens the text. New things come first, then the fixes.

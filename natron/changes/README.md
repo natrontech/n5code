@@ -10,6 +10,7 @@ the [releases page](https://github.com/natrontech/n5code/releases).
 ```
 
 - One line per change: a bold title that ends with a period, then what people can do now or what stopped going wrong. Write for someone who uses N5 and never saw the code.
+- The notes list new things first, then the fixes. An entry counts as a fix when the commit that adds it starts with `fix`.
 - This repository is public: no customer, host or person names.
 - No entry is needed when nobody notices the change. Title that pull request `chore:`, `refactor:`, `test:`, `docs:`, `ci:` or `build:`.
 - Don't edit an entry after its release. If the feature changes, add a new one. If it goes away, delete the file and say so in a new one.
