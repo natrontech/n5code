@@ -1,0 +1,1 @@
+- **Pull requests show the way to merge.** A box works on GitHub and GitLab as one shared account. Where that account may not merge, or a person has to approve, the page now has a button that opens the pull request on the host, where you do it under your own name.

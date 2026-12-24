@@ -15510,6 +15510,13 @@
   "bcdbd67c1aa33eca": "Geschlossen",
   "a47b852425d1385a": "Gemergt",
   "1b604ba15b1939c0": "Auf dem Host öffnen",
+  "320847cf0ccc9754": ["Auf ", ["host"], " mergen"],
+  "55fe0639113e5c1f": ["Auf ", ["host"], " genehmigen"],
+  "164c4ba48d64ddff": [
+    "Das Konto dieser Box darf das nicht. Auf ",
+    ["host"],
+    " machst du es unter deinem eigenen Namen."
+  ],
   "90affb45e8855742": ["Auf ", ["host"], " öffnen"],
   "3e8600bbd366d3b6": "Link kopieren",
   "dbffeb94bb6f66bb": "Anderes kopieren",
