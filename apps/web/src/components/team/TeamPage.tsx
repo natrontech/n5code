@@ -41,6 +41,7 @@ interface ActiveThread {
   readonly thread: EnvironmentThreadShell;
   /** Who started it: a person's label, or a scheduled task's title. */
   readonly by: string;
+  readonly scheduled: boolean;
 }
 
 /** Who works on what, across every environment this client knows. */
@@ -65,7 +66,7 @@ export function TeamPage() {
     if (thread.deletedAt !== null) continue;
     const status = currentStatus(thread);
     const schedule = threadSchedule(thread, scheduleByThread);
-    const entry = { thread, by: schedule ?? starterName(thread) };
+    const entry = { thread, by: schedule ?? starterName(thread), scheduled: schedule !== null };
     if (NEEDS_PERSON.has(status)) needsPerson.push(entry);
     if (schedule !== null && WORKING.has(status)) schedules.push(entry);
   }
@@ -106,7 +107,8 @@ export function TeamPage() {
                         key={threadKey(entry.thread.environmentId, entry.thread.id)}
                         thread={entry.thread}
                         place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
-                        mark={<PersonMark label={entry.by} />}
+                        mark={entry.scheduled ? <ScheduleMark /> : <PersonMark label={entry.by} />}
+                        narrow
                       />
                     ))}
                   />
@@ -162,6 +164,7 @@ export function TeamPage() {
                       thread={entry.thread}
                       place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
                       mark={<ScheduleMark />}
+                      narrow
                     />
                   ))}
                 </SettingsGroup>
@@ -219,7 +222,11 @@ function PersonRow(props: {
             </span>
           ) : null}
           <span
-            className={cn("truncate text-xs text-muted-foreground", person.you && "max-sm:hidden")}
+            className={cn(
+              // The device gives way before the name does.
+              "shrink-999 truncate text-xs text-muted-foreground",
+              person.you && "max-sm:hidden",
+            )}
           >
             {where.join(" · ")}
           </span>
@@ -247,6 +254,7 @@ function PersonRow(props: {
             key={threadKey(thread.environmentId, thread.id)}
             thread={thread}
             place={props.placeOf(thread)}
+            narrow
           />
         ))}
       />
