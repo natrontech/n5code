@@ -15,6 +15,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
+import { ReviewNextStep } from "./ThreadHeaderChanges";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
@@ -135,16 +136,28 @@ export function RightPanelSurfaceContent(props: {
       );
     case "diff":
       return (
-        <Suspense fallback={null}>
-          <DiffPanel
-            key={scopedThreadKey(threadRef)}
-            mode="embedded"
-            threadRef={props.serverThreadRef}
-            composerDraftTarget={props.composerDraftTarget}
-            workspaceMutationId={props.workspaceRevision}
-            visible={visible}
-          />
-        </Suspense>
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="min-h-0 flex-1">
+            <Suspense fallback={null}>
+              <DiffPanel
+                key={scopedThreadKey(threadRef)}
+                mode="embedded"
+                threadRef={props.serverThreadRef}
+                composerDraftTarget={props.composerDraftTarget}
+                workspaceMutationId={props.workspaceRevision}
+                visible={visible}
+              />
+            </Suspense>
+          </div>
+          {props.serverThreadRef && props.files.workspaceRoot ? (
+            <ReviewNextStep
+              threadRef={props.serverThreadRef}
+              cwd={props.files.workspaceRoot}
+              name={props.files.projectName ?? ""}
+              workspaceMutationId={props.workspaceRevision}
+            />
+          ) : null}
+        </div>
       );
     case "pull-request": {
       const pullRequest = props.pullRequest;
