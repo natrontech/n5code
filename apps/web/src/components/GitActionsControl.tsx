@@ -1172,6 +1172,8 @@ function CheckoutGitActionsControl({
   const noneSelected = selectedFiles.length === 0;
   const selectedInsertions = selectedFiles.reduce((sum, f) => sum + f.insertions, 0);
   const selectedDeletions = selectedFiles.reduce((sum, f) => sum + f.deletions, 0);
+  // Natron: the server lists new files without counting their lines; no number beats a wrong zero.
+  const selectionCounted = selectedFiles.every((f) => f.insertions + f.deletions > 0);
 
   const initAction = useVcsInitAction(sourceControlScope);
   const runImmediateGitAction = useGitStackedAction(sourceControlScope);
@@ -2030,7 +2032,7 @@ function CheckoutGitActionsControl({
                                       : gt`Open ${{ path: file.path }} in editor`
                                   }
                                   aria-description={
-                                    isExcluded
+                                    isExcluded || file.insertions + file.deletions === 0
                                       ? undefined
                                       : gt`${{ additions: file.insertions }} additions, ${{ deletions: file.deletions }} deletions`
                                   }
@@ -2049,7 +2051,7 @@ function CheckoutGitActionsControl({
                                       <span className="text-muted-foreground">
                                         <T>Excluded</T>
                                       </span>
-                                    ) : (
+                                    ) : file.insertions + file.deletions === 0 ? null : (
                                       <>
                                         <span className="text-diff-addition">
                                           +{formatDiffCount(file.insertions)}
@@ -2068,22 +2070,24 @@ function CheckoutGitActionsControl({
                         </div>
                       </ScrollArea>
                     </div>
-                    <div
-                      role="group"
-                      aria-label={gt`${{ additions: selectedInsertions }} additions, ${{ deletions: selectedDeletions }} deletions`}
-                      className="flex justify-end font-mono"
-                    >
-                      <span aria-hidden="true" className="text-diff-addition">
-                        +{formatDiffCount(selectedInsertions)}
-                      </span>
-                      <span aria-hidden="true" className="text-muted-foreground">
-                        {" "}
-                        /{" "}
-                      </span>
-                      <span aria-hidden="true" className="text-diff-deletion">
-                        -{formatDiffCount(selectedDeletions)}
-                      </span>
-                    </div>
+                    {selectionCounted ? (
+                      <div
+                        role="group"
+                        aria-label={gt`${{ additions: selectedInsertions }} additions, ${{ deletions: selectedDeletions }} deletions`}
+                        className="flex justify-end font-mono"
+                      >
+                        <span aria-hidden="true" className="text-diff-addition">
+                          +{formatDiffCount(selectedInsertions)}
+                        </span>
+                        <span aria-hidden="true" className="text-muted-foreground">
+                          {" "}
+                          /{" "}
+                        </span>
+                        <span aria-hidden="true" className="text-diff-deletion">
+                          -{formatDiffCount(selectedDeletions)}
+                        </span>
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </div>
