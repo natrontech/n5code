@@ -1,0 +1,1 @@
+- **About tells the truth about your data.** It said N5 collects usage data and linked T3's privacy policy. N5 sends no usage data, and now it says so. The buttons for T3's phone apps are gone.
