@@ -17,6 +17,8 @@ import {
   type ProjectId,
   type PullRequestActor,
   type PullRequestActionInput,
+  type PullRequestCheckLogsInput,
+  type PullRequestCheckStatus,
   type PullRequestListInput,
   type PullRequestListStatsInput,
   type PullRequestListStatsResult,
@@ -2016,6 +2018,23 @@ export function createPullRequestEnvironmentAtoms<R, E>(
       tag: WS_METHODS.pullRequestsArtifacts,
       execute: (input) => routedRequest(WS_METHODS.pullRequestsArtifacts, input),
       staleTimeMs: 60_000,
+    }),
+    checkLogs: createEnvironmentQueryAtomFamily(runtime, {
+      label: "environment-data:pull-requests:check-logs",
+      staleTimeMs: 15_000,
+      // Keyed by status as well, so a check that finishes shows its whole log.
+      execute: ({
+        cacheStatus: _cacheStatus,
+        ...input
+      }: PullRequestCheckLogsInput & { readonly cacheStatus: PullRequestCheckStatus }) =>
+        routedRequest(WS_METHODS.pullRequestsCheckLogs, input),
+    }),
+    rerunChecks: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:pull-requests:rerun-checks",
+      tag: WS_METHODS.pullRequestsRerunChecks,
+      execute: (input) => routedRequest(WS_METHODS.pullRequestsRerunChecks, input),
+      scheduler: commandScheduler,
+      concurrency: serialPerEnvironment,
     }),
     threadComments: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:pull-requests:thread-comments",

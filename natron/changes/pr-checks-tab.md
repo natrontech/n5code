@@ -1,0 +1,3 @@
+- **Checks have their own tab on a pull request.** It lists every check with its state and how long it took, and shows the log of a check right there. The first failed one is already open.
+- **Re-run a check from N5.** A finished check has "Re-run", and "Re-run failed checks" starts all failed ones again.
+- **The checks state is easy to click.** "1 of 1 running" beside a pull request's tabs opens the new tab. Before, only the small icon reacted.

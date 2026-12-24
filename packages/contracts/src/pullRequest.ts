@@ -116,6 +116,9 @@ export const PullRequestCheck = Schema.Struct({
   status: PullRequestCheckStatus,
   description: Schema.NullOr(Schema.String),
   url: Schema.NullOr(Schema.String),
+  startedAt: Schema.optional(Schema.String),
+  /** Absent while the check runs, and where the host reports no times. */
+  completedAt: Schema.optional(Schema.String),
   required: Schema.optional(Schema.Boolean),
   /**
    * Not a check: it stands for ones the host could not list, such as workflow runs awaiting
@@ -326,6 +329,10 @@ export const PullRequestCapabilities = Schema.Struct({
   checksAlwaysReport: Schema.optional(Schema.Boolean),
   /** The diff can read one file the paged diff withheld as too large (`PullRequestDiffInput.path`). */
   withheldFileDiff: Schema.optional(Schema.Boolean),
+  /** The server reads the host's check logs. */
+  checkLogs: Schema.optional(Schema.Boolean),
+  /** The server can re-run the host's checks. */
+  checkRerun: Schema.optional(Schema.Boolean),
 });
 export type PullRequestCapabilities = typeof PullRequestCapabilities.Type;
 
@@ -498,6 +505,40 @@ export const PullRequestArtifacts = Schema.Struct({
   html: Schema.optional(Schema.String),
 });
 export type PullRequestArtifacts = typeof PullRequestArtifacts.Type;
+
+export const PullRequestCheckLogsInput = Schema.Struct({
+  ...PullRequestRef.fields,
+  check: TrimmedNonEmptyString,
+});
+export type PullRequestCheckLogsInput = typeof PullRequestCheckLogsInput.Type;
+
+export const PullRequestCheckLogs = Schema.Array(
+  Schema.Struct({
+    name: Schema.String,
+    url: Schema.NullOr(Schema.String),
+    /** Null when the host holds no log for this check; `detail` says why. */
+    log: Schema.NullOr(Schema.String),
+    truncated: Schema.Boolean,
+    detail: Schema.NullOr(Schema.String),
+  }),
+);
+export type PullRequestCheckLogs = typeof PullRequestCheckLogs.Type;
+
+/** Without `check`, every failing check. */
+export const PullRequestRerunChecksInput = Schema.Struct({
+  ...PullRequestRef.fields,
+  check: Schema.optional(TrimmedNonEmptyString),
+});
+export type PullRequestRerunChecksInput = typeof PullRequestRerunChecksInput.Type;
+
+export const PullRequestRerunChecksResult = Schema.Array(
+  Schema.Struct({
+    name: Schema.String,
+    rerun: Schema.Boolean,
+    detail: Schema.NullOr(Schema.String),
+  }),
+);
+export type PullRequestRerunChecksResult = typeof PullRequestRerunChecksResult.Type;
 
 /** `query` asks the host for matches past the first page of candidates. */
 export const PullRequestReviewerCandidatesInput = Schema.Struct({
