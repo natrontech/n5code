@@ -27,7 +27,7 @@ import { useTheme } from "~/hooks/useTheme";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { failurePosition, readableCheckLog } from "./checkLog";
+import { readableCheckLog } from "./checkLog";
 import {
   pullRequestFindingKey,
   readableFailure,
@@ -44,11 +44,13 @@ function checkDuration(check: PullRequestCheck): number | null {
   return elapsed > 0 ? elapsed : null;
 }
 
-/** Opens a log at its failure, with room to read what led to it. */
+/** Opens a log at its last error, with room to read what led to it. Cleanup steps can follow it. */
 function scrollToFailure(element: HTMLElement | null) {
   if (!element) return;
-  const position = Number(element.dataset.failure);
-  element.scrollTop = position * element.scrollHeight - element.clientHeight * 0.75;
+  const failure = [...element.querySelectorAll<HTMLElement>("[data-error-line]")].at(-1);
+  element.scrollTop = failure
+    ? failure.offsetTop - element.clientHeight * 0.75
+    : element.scrollHeight;
 }
 
 function CheckLog({
@@ -76,48 +78,63 @@ function CheckLog({
 
   if (entry === undefined) {
     return error ? (
-      <p className="text-xs text-destructive">{error}</p>
+      <p className="px-4 pb-3 text-xs text-destructive">{error}</p>
     ) : (
-      <Spinner tone="muted" size="sm" />
+      <div className="px-4 pb-3">
+        <Spinner tone="muted" size="sm" />
+      </div>
     );
   }
   if (text === "") {
     return (
-      <p className="whitespace-pre-wrap text-xs text-muted-foreground wrap-anywhere">
+      <p className="px-4 pb-3 whitespace-pre-wrap text-xs text-muted-foreground wrap-anywhere">
         {check.status === "pending"
           ? gt`There is no log yet. It appears when the check is done.`
           : (entry.detail ?? gt`This check has no log.`)}
       </p>
     );
   }
+  const red = TERMINAL_PALETTES[resolvedTheme][1];
+  const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
   return (
-    <>
+    <div
+      key={text.length}
+      ref={scrollToFailure}
+      tabIndex={0}
+      role="region"
+      aria-label={gt`Log of ${{ check: check.name }}`}
+      className="relative max-h-[50dvh] overflow-y-auto border-t border-border/60 bg-muted/40 px-4 py-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
       {entry.truncated ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="pb-3 text-muted-foreground">
           {entry.detail ?? gt`Only the end of the log is shown.`}
         </p>
       ) : null}
-      <pre
-        key={text.length}
-        ref={scrollToFailure}
-        data-failure={failurePosition(text)}
-        tabIndex={0}
-        role="region"
-        aria-label={gt`Log of ${{ check: check.name }}`}
-        className="max-h-96 overflow-auto rounded-md border bg-muted/30 p-3 font-mono text-xs leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        {terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]).map((span, index) =>
-          span.style === null ? (
-            span.text
-          ) : (
-            // oxlint-disable-next-line react/no-array-index-key -- spans never reorder and are rebuilt with the text
-            <span key={index} style={span.style}>
+      <pre className="font-mono leading-relaxed whitespace-pre-wrap wrap-anywhere">
+        {spans.map((span, index) => {
+          if (span.style === null) return span.text;
+          const wholeLine =
+            (spans[index - 1]?.text.endsWith("\n") ?? true) &&
+            (spans[index + 1]?.text.startsWith("\n") ?? true);
+          const errorLine = wholeLine && span.style.color === red;
+          return (
+            <span
+              // oxlint-disable-next-line react/no-array-index-key -- spans never reorder and are rebuilt with the text
+              key={index}
+              data-error-line={errorLine || undefined}
+              className={
+                errorLine
+                  ? "-mx-4 inline-block w-[calc(100%+2rem)] bg-destructive/8 px-4"
+                  : undefined
+              }
+              style={span.style}
+            >
               {span.text}
             </span>
-          ),
-        )}
+          );
+        })}
       </pre>
-    </>
+    </div>
   );
 }
 
@@ -208,12 +225,12 @@ export default function PullRequestChecksTab({
     <div
       tabIndex={-1}
       data-workspace-focus-default
-      className="min-h-0 overflow-y-auto px-4 pb-20 outline-none"
+      className="min-h-0 overflow-y-auto pb-20 outline-none"
     >
       {mayRerun && failing.length > 1 ? (
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end border-b border-border/60 px-4 py-2">
           <Button size="xs" variant="outline" disabled={rerunning} onClick={() => void rerun()}>
-            <RotateCwIcon />
+            {rerunning ? <Spinner size="sm" /> : <RotateCwIcon />}
             <T>Re-run failed checks</T>
           </Button>
         </div>
@@ -225,12 +242,12 @@ export default function PullRequestChecksTab({
         const finished = isFailing(check) || check.status === "success";
         return (
           // oxlint-disable-next-line react/no-array-index-key -- check names can repeat; these rows have no local state
-          <section key={`${index}:${check.name}`} className="border-b border-border/60 py-1">
+          <section key={`${index}:${check.name}`} className="border-b border-border/60">
             <button
               type="button"
               aria-expanded={open}
               onClick={() => setChosen(open ? null : check.name)}
-              className="group flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="group flex w-full items-center gap-2 border-l-2 border-transparent py-2.5 pr-4 pl-3.5 text-left text-xs outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:bg-accent/50"
             >
               <PullRequestCheckStatusIcon status={check.status} />
               <span className="min-w-0 flex-1 text-sm wrap-anywhere">{check.name}</span>
@@ -244,8 +261,8 @@ export default function PullRequestChecksTab({
               />
             </button>
             {open ? (
-              <div className="flex flex-col gap-2 px-2 pt-1 pb-2">
-                <div className="flex flex-wrap items-center gap-1">
+              <>
+                <div className="flex flex-wrap items-center gap-1 px-4 pb-3">
                   {mayRerun && finished ? (
                     <Button
                       size="xs"
@@ -253,7 +270,7 @@ export default function PullRequestChecksTab({
                       disabled={rerunning}
                       onClick={() => void rerun(check.name)}
                     >
-                      <RotateCwIcon />
+                      {rerunning ? <Spinner size="sm" /> : <RotateCwIcon />}
                       <T>Re-run</T>
                     </Button>
                   ) : null}
@@ -274,6 +291,7 @@ export default function PullRequestChecksTab({
                     <Button
                       size="xs"
                       variant="ghost"
+                      className="ml-auto"
                       onClick={() => {
                         if (check.url) void openLink(check.url).catch(console.error);
                       }}
@@ -284,7 +302,9 @@ export default function PullRequestChecksTab({
                   )}
                 </div>
                 {check.description ? (
-                  <p className="text-xs text-muted-foreground wrap-anywhere">{check.description}</p>
+                  <p className="px-4 pb-3 text-xs text-muted-foreground wrap-anywhere">
+                    {check.description}
+                  </p>
                 ) : null}
                 {capabilities.checkLogs === true && check.placeholder !== true ? (
                   <CheckLog
@@ -295,7 +315,7 @@ export default function PullRequestChecksTab({
                     refreshRef={refreshRef}
                   />
                 ) : null}
-              </div>
+              </>
             ) : null}
           </section>
         );

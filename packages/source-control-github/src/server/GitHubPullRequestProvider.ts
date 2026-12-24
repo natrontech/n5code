@@ -820,7 +820,14 @@ export const make = Effect.gen(function* () {
         .pipe(Effect.mapError(fail("runAction"))),
 
     getCheckLogs: (input) => cli.readCheckLogs(input).pipe(Effect.mapError(fail("getCheckLogs"))),
-    rerunChecks: (input) => cli.rerunChecks(input).pipe(Effect.mapError(fail("rerunChecks"))),
+    rerunChecks: (input) =>
+      cli.rerunChecks(input).pipe(
+        // For about 2 seconds after a re-run, GitHub reports no checks at all for the commit.
+        Effect.tap((outcomes) =>
+          outcomes.some((outcome) => outcome.rerun) ? Effect.sleep("4 seconds") : Effect.void,
+        ),
+        Effect.mapError(fail("rerunChecks")),
+      ),
 
     updateChangeRequest: (input) =>
       cli
