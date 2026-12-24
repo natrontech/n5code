@@ -1,4 +1,4 @@
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { APP_LINK_ORIGIN, DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 
 import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
 
@@ -12,6 +12,14 @@ export type HostedAppChannel = "latest" | "nightly";
 
 export function configuredHostedAppUrl(): string {
   return import.meta.env.VITE_HOSTED_APP_URL?.trim() || DEFAULT_HOSTED_APP_URL;
+}
+
+/**
+ * Natron: where copied links lead. Upstream's hosted app knows none of our boxes, and a prompt in
+ * its address would leave them, so without a hosted app of our own a link opens the app itself.
+ */
+export function copiedLinkOrigin(): string {
+  return import.meta.env.VITE_HOSTED_APP_URL?.trim() || APP_LINK_ORIGIN;
 }
 
 function configuredBackendUrl(): string {
