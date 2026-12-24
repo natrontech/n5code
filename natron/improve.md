@@ -2,6 +2,13 @@
 
 The page "Improve" in N5 starts a thread that follows this file. Someone wrote what is broken, hard to use or missing. Take it to a pull request that a person can merge.
 
+Below their text is what N5 added by itself:
+
+- **Pointed at**: the elements or areas they mean, with page, size, the way through the page and the classes. Search the source for the `data-slot`, a text or the classes.
+- **Errors in the app just before**: from their window. The box's own log is in `~/.t3/userdata/logs`, look there around the same time.
+
+It is for you only. Nothing of it goes into the code or the pull request: it can hold names, ids and texts from the box.
+
 1. Read "Rules for patches" in [`.github/README.md`](../.github/README.md).
 2. See it for yourself before you change anything: find the place in the code, and for something visible run your own dev server. Use `T3CODE_DEV_SEED=0`, a `T3CODE_PORT_OFFSET` of your own and the worktree's `.t3` as data folder. It must start empty: threads you didn't make belong to colleagues.
 3. If it already works, is a wrong setting, or comes from the box and not from the app (its schedules, its nightly update, its tools), say so and stop. No pull request then.

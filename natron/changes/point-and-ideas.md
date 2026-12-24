@@ -1,0 +1,3 @@
+- **Point at what you mean.** "Point at it" on the page "Improve" lets you click any element of N5 or drag over an area, also in an open menu or dialog. The agent gets the exact place, and in the desktop app a picture of it. Command palette: "Point at something to improve".
+- **Errors come along.** If N5 had errors in the last half hour, the report has them. You see them before you send it and can take them out.
+- **Ideas for later.** "Later" keeps a report as an idea that everyone on the box sees. A schedule can work through the list from the top, or you start one yourself.

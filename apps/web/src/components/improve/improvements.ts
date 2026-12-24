@@ -9,7 +9,7 @@ import { isScheduled, personsTurn } from "~/state/inbox";
 import { currentStatus, NEEDS_PERSON, WORKING } from "~/state/n5";
 import type { ChangeGroup } from "./changes";
 
-export const N5_REPOSITORY = "natrontech/n5code";
+const N5_REPOSITORY = "natrontech/n5code";
 
 export const isN5Project = (project: EnvironmentProject) =>
   !project.archivedAt &&
@@ -52,7 +52,7 @@ function releaseOf(mergedAt: string, releases: ReadonlyArray<Release>): Release 
 }
 
 /** Where a thread in N5's own repository stands. Null when nothing came or comes of it. */
-export function improvementOf(
+function improvementOf(
   thread: EnvironmentThreadShell,
   releases: ReadonlyArray<Release>,
 ): Improvement | null {
@@ -116,7 +116,3 @@ export function plainTitle(title: string) {
   const text = title.replace(/^[a-z]+(\([^)]*\))?!?:\s+/, "");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
-
-/** What the agent gets: the rules are in the repository, where everyone can improve them too. */
-export const improvePrompt = (text: string, app: string, box: string) =>
-  `Follow natron/improve.md in this repository.\n\n${text}\n\nSeen in N5 ${app}, on a box that runs ${box}.`;
