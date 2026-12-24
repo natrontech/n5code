@@ -84,7 +84,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         ) : null}
       </div>
       {/* The button that hides this list floats in the gap; it outlives the list. */}
-      <div className="relative z-10 flex md:ps-8">{newThread}</div>
+      <div className="relative z-10 flex md:ps-6">{newThread}</div>
     </div>
   );
 });
