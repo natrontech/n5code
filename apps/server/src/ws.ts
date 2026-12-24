@@ -4071,7 +4071,15 @@ const layerWsRpc = (
             ),
           [WS_METHODS.scheduledTasksRunNow]: (input) =>
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
-              Effect.andThen(scheduledTasks.runNow(input)),
+              Effect.andThen(serverAuth.listClientSessions(currentSession.sessionId)),
+              Effect.map((sessions) => ({
+                sessionId: currentSession.sessionId,
+                label: EnvironmentAuth.clientSessionLabel(
+                  sessions.find((session) => session.current)?.client,
+                ),
+              })),
+              Effect.orElseSucceed(() => undefined),
+              Effect.flatMap((startedBy) => scheduledTasks.runNow(input, startedBy)),
             ),
           [WS_METHODS.scheduledTasksRotateWebhookToken]: (input) =>
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(

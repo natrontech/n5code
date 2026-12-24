@@ -127,6 +127,10 @@ export const OrchestrationV2ClientOrigin = Schema.Struct({
   label: Schema.String,
   // Natron: on a schedule's runs, the client that made the schedule. It outlives a one-time one.
   maker: Schema.optional(Schema.Struct({ sessionId: TrimmedNonEmptyString, label: Schema.String })),
+  // Natron: on a schedule's run, the client that pressed Run now. Unset when it ran by itself.
+  startedBy: Schema.optional(
+    Schema.Struct({ sessionId: TrimmedNonEmptyString, label: Schema.String }),
+  ),
   // Natron: on a thread, who last settled, snoozed or archived it. Only when that wasn't the
   // person behind it.
   putAwayBy: Schema.optional(Schema.String),

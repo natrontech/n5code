@@ -11,15 +11,22 @@ interface Client {
 
 interface Origin extends Client {
   readonly maker?: Client | undefined;
+  readonly startedBy?: Client | undefined;
   readonly putAwayBy?: string | undefined;
 }
 
-export const scheduleClientOrigin = (taskId: string, title: string, creator?: Origin) => {
+export const scheduleClientOrigin = (
+  taskId: string,
+  title: string,
+  creator?: Origin,
+  startedBy?: Client,
+) => {
   const maker = personBehind(creator);
   return {
     sessionId: `${PREFIX}${taskId}`,
     label: title,
     ...(maker ? { maker: { sessionId: maker.sessionId, label: maker.label } } : {}),
+    ...(startedBy ? { startedBy } : {}),
   };
 };
 
@@ -43,9 +50,9 @@ export const scheduledTaskIdOfOrigin = (
     ? origin.sessionId.slice(PREFIX.length)
     : null;
 
-/** The client a person used: to start it, or to make the schedule that did. */
+/** The client a person used: to start it, by hand too, or to make the schedule that did. */
 export const personBehind = (origin: Origin | null | undefined): Client | null | undefined =>
-  scheduledTaskIdOfOrigin(origin) === null ? origin : origin?.maker;
+  scheduledTaskIdOfOrigin(origin) === null ? origin : (origin?.startedBy ?? origin?.maker);
 
 /** How tools and commits name who asked: the person's label, or "schedule: <task title>". */
 export const requesterLabel = (origin: { readonly sessionId: string; readonly label: string }) =>
