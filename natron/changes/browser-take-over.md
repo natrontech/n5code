@@ -1,0 +1,1 @@
+- **Take over a thread's browser.** If a colleague still has control, for example because the thread is open on their other screen, "Take over" hands it to you. Before, you and the agent had to wait until they let go.
