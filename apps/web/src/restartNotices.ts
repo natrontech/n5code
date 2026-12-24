@@ -23,18 +23,18 @@ export function withoutAnsweredRestarts(rows: Rows): Rows {
   let shown = rows;
   if (notices.length > 0) {
     const ids = new Set<string>();
-    const answers = new Set<string>();
+    const answers = new Map<string, (typeof rows)[number]["item"]["runId"]>();
     for (const { item } of rows) {
       ids.add(item.id);
-      if (item.type === "user_message") answers.add(item.messageId);
+      if (item.type === "user_message") answers.set(item.messageId, item.runId);
     }
+    // An answer in the same run came before the restart, and the work went on until then.
     const askingRunIds = new Set(
-      rows.flatMap(({ item }) =>
-        item.type === "user_input_request" &&
-        (item.status === "waiting" || answers.has(`async-answer:${item.requestId}`))
-          ? [item.runId]
-          : [],
-      ),
+      rows.flatMap(({ item }) => {
+        if (item.type !== "user_input_request") return [];
+        const answeredIn = answers.get(`async-answer:${item.requestId}`) ?? item.runId;
+        return item.status === "waiting" || answeredIn !== item.runId ? [item.runId] : [];
+      }),
     );
     const answered = new Set(
       notices.filter(

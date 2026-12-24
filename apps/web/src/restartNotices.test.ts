@@ -67,6 +67,14 @@ const question = (run: string, status: string) =>
     questions: [],
     status,
   });
+const answer = (run: string) =>
+  row({
+    id: "turn-item:answer",
+    run,
+    type: "user_message",
+    messageId: "async-answer:request-1",
+    text: "Blue",
+  });
 
 const first = "run:thread:thread-1:ordinal:1";
 const second = "run:thread:thread-1:ordinal:2";
@@ -88,14 +96,8 @@ describe("restart notices", () => {
     expect(withoutAnsweredRestarts([open, notice(first)])).toEqual([open]);
 
     const answered = question(first, "completed");
-    const answer = row({
-      id: "turn-item:answer",
-      run: second,
-      type: "user_message",
-      messageId: "async-answer:request-1",
-      text: "Blue",
-    });
-    expect(withoutAnsweredRestarts([answered, notice(first), answer])).toEqual([answered, answer]);
+    const later = answer(second);
+    expect(withoutAnsweredRestarts([answered, notice(first), later])).toEqual([answered, later]);
   });
 
   it("keeps the notice after a question that was answered before the restart or dismissed", () => {
@@ -103,5 +105,7 @@ describe("restart notices", () => {
       const rows = [question(first, status), notice(first)];
       expect(withoutAnsweredRestarts(rows)).toBe(rows);
     }
+    const rows = [question(first, "completed"), answer(first), notice(first)];
+    expect(withoutAnsweredRestarts(rows)).toBe(rows);
   });
 });
