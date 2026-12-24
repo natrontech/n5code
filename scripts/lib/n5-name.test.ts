@@ -35,6 +35,19 @@ describe("n5Name", () => {
     expect(n5Name(text)).not.toMatch(/t3\.codes\/(?:install|download)/);
   });
 
+  // npm's `t3` is upstream's program, and new projects carry the link into people's repositories.
+  it.each([
+    ["apps/server/src/project/ManagedProjectFolders.ts", "[N5 Code](https://github.com/natro"],
+    ["apps/server/src/preview/ServerBrowserStream.ts", "sudo $(command -v t3) browser setup"],
+    ["packages/client-runtime/src/preview/serverBrowserStream.ts", "sudo $(command -v t3) browser"],
+    ["apps/web/src/hooks/useStartTriage.ts", '"t3 triage"'],
+    ["apps/web/src/lib/bootError.ts", '"t3 triage"'],
+  ])("names N5's own program and page in %s", (path, ours) => {
+    const text = n5Name(NodeFS.readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+    expect(text).toContain(ours);
+    expect(text).not.toMatch(/npx t3|\]\(https:\/\/t3\.codes/);
+  });
+
   it.each([
     "T3 Connect",
     "link a paid T3 Chat account",
@@ -43,7 +56,6 @@ describe("n5Name", () => {
     "T3 Code app for iPhone and Android",
     "Written by T3 Code: runs the desktop app's bundled t3 CLI.",
     "Description=T3 Code server",
-    "Created in [T3 Code](https://t3.codes).",
     "T3CODE_HOME",
   ])("keeps %s", (text) => {
     expect(n5Name(text)).toBe(text);
