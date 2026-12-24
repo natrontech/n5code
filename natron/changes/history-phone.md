@@ -1,0 +1,1 @@
+- **History is readable on a phone.** Titles, project names and the reason a run stopped get a second line instead of ending after a few letters.

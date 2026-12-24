@@ -34,7 +34,11 @@ export function LastReply(props: { readonly thread: EnvironmentThreadShell }) {
   );
   const reply = status === "failed" ? thread.runtime?.lastError : replies.data?.[thread.id];
   return (
-    <span ref={ref} className="min-w-0 truncate" data-last-reply="">
+    <span
+      ref={ref}
+      className="min-w-0 truncate @max-md:line-clamp-2 @max-md:whitespace-normal"
+      data-last-reply=""
+    >
       {/* A box on an older version answers with the title. */}
       {reply && reply !== thread.title
         ? replyLine(stopped ? runStopReasonLabel(reply, m) : reply)
