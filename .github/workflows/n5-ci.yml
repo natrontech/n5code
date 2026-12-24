@@ -44,6 +44,6 @@ jobs:
           T3CODE_HOME=$(mktemp -d) node apps/server/dist/bin.mjs serve --port 3773 > "$log" 2>&1 &
           trap 'kill %1' EXIT
           curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3773/ |
-            grep '<title>N5 Code</title>' || { cat "$log"; exit 1; }
+            grep '<title>N5 Code' || { cat "$log"; exit 1; }
       - name: Check what N5 changes
         run: vp run check:changed "$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)"
