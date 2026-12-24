@@ -321,7 +321,7 @@ export class PullRequestService extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<ProviderCheckLog>, PullRequestError>;
     /** Re-runs the failing checks, or only the named check. */
     readonly rerunChecks: (
-      input: PullRequestRef & { readonly check?: string },
+      input: PullRequestRef & { readonly check?: string | undefined },
     ) => Effect.Effect<ReadonlyArray<ProviderCheckRerun>, PullRequestError>;
     readonly update: (input: PullRequestUpdateInput) => Effect.Effect<void, PullRequestError>;
     readonly comment: (input: PullRequestCommentInput) => Effect.Effect<void, PullRequestError>;
@@ -659,7 +659,11 @@ function withRateLimitBackoff(
 
   const wrapped = {
     kind: api.kind,
-    capabilities: api.capabilities,
+    capabilities: {
+      ...api.capabilities,
+      ...(api.getCheckLogs === undefined ? {} : { checkLogs: true }),
+      ...(api.rerunChecks === undefined ? {} : { checkRerun: true }),
+    },
     ...(api.mergeMessageRewrite === undefined
       ? {}
       : { mergeMessageRewrite: api.mergeMessageRewrite }),
@@ -4862,7 +4866,7 @@ const make = Effect.gen(function* () {
       });
   const selectChecks = Effect.fn("PullRequestService.selectChecks")(function* (
     project: SupportedProject,
-    input: PullRequestRef & { readonly check?: string },
+    input: PullRequestRef & { readonly check?: string | undefined },
     operation: string,
   ) {
     const ref = {

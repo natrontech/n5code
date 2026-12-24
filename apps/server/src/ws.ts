@@ -4582,6 +4582,10 @@ const layerWsRpc = (
                 };
               }),
             ),
+          [WS_METHODS.pullRequestsCheckLogs]: (input) =>
+            withPullRequestViewer(input, pullRequests.checkLogs({ ...input, tailLines: 1_000 })),
+          [WS_METHODS.pullRequestsRerunChecks]: (input) =>
+            withPullRequestViewer(input, pullRequests.rerunChecks(input)),
           [WS_METHODS.pullRequestsReviewGuide]: (input) =>
             withPullRequestViewer(input, reviewGuides.get(input)),
           [WS_METHODS.pullRequestsGenerateReviewGuide]: (input) =>

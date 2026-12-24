@@ -710,6 +710,8 @@ function toCheckEntries(raw: ReadonlyArray<CheckFields> | null | undefined): Rea
     const name = trimmed(check.name) ?? trimmed(check.context);
     if (name === null) return [];
     const status = toCheckStatus(check);
+    const startedAt = realTimestamp(check.startedAt);
+    const completedAt = realTimestamp(check.completedAt);
     const run = check.workflowRun;
     if (status === "cancelled" && run != null) {
       // Branch protection names required checks, so only a newer same-name check replaces one.
@@ -723,13 +725,12 @@ function toCheckEntries(raw: ReadonlyArray<CheckFields> | null | undefined): Rea
           status,
           description: trimmed(check.description),
           url: trimmed(check.detailsUrl) ?? trimmed(check.targetUrl),
+          ...(startedAt === null ? {} : { startedAt }),
+          ...(completedAt === null ? {} : { completedAt }),
           ...(typeof check.isRequired === "boolean" ? { required: check.isRequired } : {}),
         },
         workflowName: trimmed(check.workflowName),
-        at:
-          status === "pending"
-            ? STILL_RUNNING
-            : (realTimestamp(check.completedAt) ?? realTimestamp(check.startedAt)),
+        at: status === "pending" ? STILL_RUNNING : (completedAt ?? startedAt),
       },
     ];
   });

@@ -259,6 +259,10 @@ import {
   PullRequestActivity,
   PullRequestArtifacts,
   PullRequestArtifactsInput,
+  PullRequestCheckLogs,
+  PullRequestCheckLogsInput,
+  PullRequestRerunChecksInput,
+  PullRequestRerunChecksResult,
   PullRequestChangeBreakdown,
   PullRequestCommentInput,
   PullRequestCommentUpdateInput,
@@ -750,6 +754,8 @@ export const WS_METHODS = {
   pullRequestsChecks: "pullRequests.checks",
   pullRequestsActivity: "pullRequests.activity",
   pullRequestsArtifacts: "pullRequests.artifacts",
+  pullRequestsCheckLogs: "pullRequests.checkLogs",
+  pullRequestsRerunChecks: "pullRequests.rerunChecks",
   pullRequestsReviewGuide: "pullRequests.reviewGuide",
   pullRequestsGenerateReviewGuide: "pullRequests.generateReviewGuide",
   pullRequestsThreadComments: "pullRequests.threadComments",
@@ -1483,6 +1489,18 @@ const WsPullRequestsActivityRpc = Rpc.make(WS_METHODS.pullRequestsActivity, {
 const WsPullRequestsArtifactsRpc = Rpc.make(WS_METHODS.pullRequestsArtifacts, {
   payload: PullRequestArtifactsInput,
   success: PullRequestArtifacts,
+  error: PullRequestRpcError,
+});
+
+const WsPullRequestsCheckLogsRpc = Rpc.make(WS_METHODS.pullRequestsCheckLogs, {
+  payload: PullRequestCheckLogsInput,
+  success: PullRequestCheckLogs,
+  error: PullRequestRpcError,
+});
+
+const WsPullRequestsRerunChecksRpc = Rpc.make(WS_METHODS.pullRequestsRerunChecks, {
+  payload: PullRequestRerunChecksInput,
+  success: PullRequestRerunChecksResult,
   error: PullRequestRpcError,
 });
 
@@ -2925,6 +2943,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsPullRequestsChecksRpc,
   WsPullRequestsActivityRpc,
   WsPullRequestsArtifactsRpc,
+  WsPullRequestsCheckLogsRpc,
+  WsPullRequestsRerunChecksRpc,
   WsPullRequestsReviewGuideRpc,
   WsPullRequestsGenerateReviewGuideRpc,
   WsPullRequestsThreadCommentsRpc,

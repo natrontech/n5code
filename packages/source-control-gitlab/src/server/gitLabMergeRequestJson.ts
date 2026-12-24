@@ -371,6 +371,7 @@ export const PIPELINE_STAGES_GRAPHQL_QUERY = `query($fullPath: ID!, $iid: String
             jobs(first: 100) {
               nodes {
                 id name status allowFailure retried webPath detailedStatus { label detailsPath }
+                startedAt finishedAt
                 downstreamPipeline { status path }
               }
               pageInfo { hasNextPage }
@@ -392,6 +393,8 @@ const RawStageJobSchema = Schema.Struct({
   allowFailure: Schema.optional(Schema.NullOr(Schema.Boolean)),
   retried: Schema.optional(Schema.NullOr(Schema.Boolean)),
   webPath: OptionalString,
+  startedAt: OptionalString,
+  finishedAt: OptionalString,
   detailedStatus: Schema.optional(
     Schema.NullOr(Schema.Struct({ label: OptionalString, detailsPath: OptionalString })),
   ),
@@ -515,6 +518,8 @@ export function decodePipelineStageChecksJson(
       const status = toPipelineStatus(downstream ? downstream.status : job.status);
       // Stage jobs also include external commit statuses and bridges with job-shaped URLs.
       // Only a native build has a trace and retry endpoint on the pipeline's project (possibly a fork).
+      const startedAt = downstream ? null : trimmed(job.startedAt);
+      const completedAt = downstream ? null : trimmed(job.finishedAt);
       const jobId = /^gid:\/\/gitlab\/Ci::Build\/([1-9]\d*)$/.exec(job.id ?? "")?.[1];
       checks.push({
         name: `${name} / ${trimmed(job.name)}`,
@@ -525,6 +530,8 @@ export function decodePipelineStageChecksJson(
             ? trimmed(downstream.path)
             : (trimmed(job.detailedStatus?.detailsPath) ?? trimmed(job.webPath)),
         ),
+        ...(startedAt === null ? {} : { startedAt }),
+        ...(completedAt === null ? {} : { completedAt }),
         ...(downstream || projectId === undefined || jobId === undefined
           ? {}
           : { nativeId: `${projectId}/${jobId}` }),

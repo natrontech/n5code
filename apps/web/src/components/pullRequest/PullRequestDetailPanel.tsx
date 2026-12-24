@@ -108,7 +108,6 @@ import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import {
-  PullRequestChecksStatusLine,
   PullRequestDetailHeaderBody,
   PullRequestPrivateBadge,
   PullRequestDetailTabBar,
@@ -187,7 +186,6 @@ import {
   shouldRefreshPullRequestActivityRead,
 } from "./pullRequestDetail.logic";
 import { resolvePickableEnvironments } from "./pullRequestProjectAssignment.logic";
-import { PullRequestChecksPopover } from "./PullRequestChecksPopover";
 import {
   PullRequestActorLabel,
   PullRequestMetaLine,
@@ -326,6 +324,7 @@ const TABS: ReadonlyArray<{ value: PullRequestDetailTab; label: string | Msg }> 
   { value: "summary", label: msg({ context: "pull request tab" })`Summary` },
   { value: "guide", label: msg({ context: "pull request tab" })`Guide` },
   { value: "timeline", label: msg({ context: "pull request tab" })`Timeline` },
+  { value: "checks", label: msg({ context: "pull request tab" })`Checks` },
   { value: "code", label: msg({ context: "pull request tab" })`Code` },
   { value: "artifacts", label: msg({ context: "pull request tab" })`Artifacts` },
 ];
@@ -333,6 +332,7 @@ const TABS: ReadonlyArray<{ value: PullRequestDetailTab; label: string | Msg }> 
 // Defer the diff viewer's worker pool until Code is approached.
 const loadCodeTab = () => import("./PullRequestCodeTab");
 const PullRequestCodeTab = lazy(loadCodeTab);
+const PullRequestChecksTab = lazy(() => import("./PullRequestChecksTab"));
 const PullRequestArtifactsTab = lazy(() => import("./PullRequestArtifactsTab"));
 
 function reportCheckoutCommandError(error: Error, m: MessageResolver) {
@@ -905,9 +905,11 @@ export function PullRequestDetailPanel({
     return invalidated._tag === "Success";
   };
   const refreshArtifacts = useRef<(() => void) | null>(null);
+  const refreshCheckLog = useRef<(() => void) | null>(null);
   const refreshFromHost = async () => {
     await refetchFromHost();
     refreshArtifacts.current?.();
+    refreshCheckLog.current?.();
   };
   const timelineAnchor =
     revealAnchor?.kind !== "timeline"
@@ -1725,6 +1727,10 @@ export function PullRequestDetailPanel({
     : detail
       ? summarizePullRequestChecks(detail.checks, resolve)
       : null;
+  const checksPresentation =
+    checksState === null ? null : pullRequestChecksStatePresentation(checksState, resolve);
+  const ChecksIcon = checksPresentation?.Icon ?? CircleDotIcon;
+  const checksTone = checksPresentation?.toneClassName;
   const reviewOutcomes =
     detail && activity !== null && !detail.commentsTruncated
       ? latestPullRequestReviewOutcomes(detail.comments, detail.commits)
@@ -2259,7 +2265,7 @@ export function PullRequestDetailPanel({
             onValueChange={selectTab}
             onTabIntent={handleTabIntent}
           >
-            {tab === "summary" ? (
+            {tab === "summary" || tab === "checks" ? (
               showsApproveWorkflows ? (
                 <PullRequestApproveWorkflowsButton
                   pullRequestKey={pullRequestKey}
@@ -2267,27 +2273,22 @@ export function PullRequestDetailPanel({
                   perform={perform}
                 />
               ) : (
-                <PullRequestChecksStatusLine
-                  className="text-muted-foreground"
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="ml-auto"
+                  // Stays mounted on the Checks tab, so keyboard focus is not lost on the way there.
+                  aria-disabled={tab === "checks"}
                   aria-label={
                     checksSummary
                       ? gt`Checks: ${{ summary: checksSummary }}`
                       : gt({ context: "CI checks section" })`Checks`
                   }
-                  icon={
-                    checksState !== null ? (
-                      <PullRequestChecksPopover
-                        checks={detail.checks}
-                        stale={checksStale}
-                        checksState={checksState}
-                        threadRef={threadRef}
-                      />
-                    ) : (
-                      <CircleDotIcon aria-hidden className="size-3.5" />
-                    )
-                  }
-                  label={checksSummary}
-                />
+                  onClick={() => selectTab("checks")}
+                >
+                  <ChecksIcon aria-hidden className={cn("size-3.5", checksTone)} />
+                  {checksSummary}
+                </Button>
               )
             ) : tab === "timeline" ? (
               <div className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -2461,6 +2462,26 @@ export function PullRequestDetailPanel({
                   headSha={shownHeadSha}
                   cwd={detail.workspaceRoot}
                   host={{ url: artifactsUrl, openLabel: openOnHostText, threadRef }}
+                />
+              </Suspense>
+            ) : null}
+            {mountedTabs.has("checks") && !backgroundThread ? (
+              <Suspense
+                fallback={tab === "checks" && <DiffPanelLoadingState label={gt`Loading…`} />}
+              >
+                <PullRequestChecksTab
+                  key={tabScopeKey}
+                  active={tab === "checks"}
+                  refreshRef={refreshCheckLog}
+                  environmentId={environmentId}
+                  reference={reference}
+                  detail={detail}
+                  canRerun={canWriteSourceControl}
+                  openLabel={openOnHostText}
+                  threadRef={threadRef}
+                  pendingFinding={handoff}
+                  fixCheckLabel={handoffLabels.fixCheck}
+                  {...(canFixFindings ? { onFixFinding: startFixFindingStable } : {})}
                 />
               </Suspense>
             ) : null}

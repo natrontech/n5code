@@ -1885,7 +1885,7 @@ export function resolveDisplayedPullRequestDetail(input: {
 }
 
 export function pullRequestTabUsesActivity(tab: PullRequestDetailTab): boolean {
-  return tab !== "guide" && tab !== "artifacts";
+  return tab !== "guide" && tab !== "checks" && tab !== "artifacts";
 }
 
 export function shouldLoadPullRequestActivity(input: {
