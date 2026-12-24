@@ -1017,7 +1017,17 @@ export function BranchToolbarBranchSelector({
                 displayMode === "panel" && THREAD_DETAILS_PANEL_ICON_CLASS,
               )}
             />
-            <ComposerContextLabel displayMode={displayMode}>
+            <ComposerContextLabel
+              displayMode={displayMode}
+              // A long branch is cut, so it doesn't turn every label beside it into an icon.
+              className={
+                displayMode === "panel"
+                  ? undefined
+                  : branchNameOnly
+                    ? "max-w-16"
+                    : "@max-xl/composer-surface:max-w-28"
+              }
+            >
               <MiddleTruncate
                 value={(branchNameOnly && resolvedActiveBranch) || triggerLabel}
                 variant="cap-aligned"
