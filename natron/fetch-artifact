@@ -1,0 +1,31 @@
+#!/bin/bash
+# natron/fetch-artifact <name> <folder>: unpack an artifact of this run, fetched
+# in 32 parts at once. GitHub's build storage gives our Mac in Bern about
+# 0.25 MB/s per connection, and actions/download-artifact uses one: 10 minutes
+# for the JS bundle (2026-12-24). Fails when anything is off, so the workflow
+# can fall back to that action. macOS' own bash, curl and jq are enough.
+set -euo pipefail
+name=${1:?usage: natron/fetch-artifact <name> <folder>} to=${2:?a folder} parts=32
+api=$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions
+tmp=$(mktemp -d "${RUNNER_TEMP:-/tmp}/artifact.XXXXXX"); trap 'rm -rf "$tmp"' EXIT
+id='' size='' digest=''
+
+# Token and signed address go in through stdin: other users of the Mac can read a command line.
+github() { printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN" | curl -fsS --retry 3 --max-time 60 -K - "$@"; }
+
+read -r id size digest < <(github "$api/runs/$GITHUB_RUN_ID/artifacts?name=$name" |
+  jq -r '.artifacts | max_by(.id) | "\(.id) \(.size_in_bytes) \(.digest)"')
+[[ "$size" =~ ^[1-9][0-9]*$ && "$digest" == sha256:* ]] || { echo "no artifact $name in this run" >&2; exit 1; }
+url=$(github -o /dev/null -w '%{redirect_url}' "$api/artifacts/$id/zip")
+
+step=$((size / parts + 1))
+for ((i = 0; i * step < size; i++)); do
+  [[ $i -eq 0 ]] || echo next
+  printf 'url = "%s"\nrange = %d-%d\noutput = "%s/%03d"\n' "$url" $((i * step)) $(((i + 1) * step - 1)) "$tmp" "$i"
+  printf 'fail\nsilent\nshow-error\nhttp1.1\nretry = 3\nretry-all-errors\nspeed-limit = 10000\nspeed-time = 30\n'
+done | curl --parallel --parallel-immediate --parallel-max "$parts" --fail-early -K -
+cat "$tmp"/[0-9]* > "$tmp/zip"
+echo "${digest#sha256:}  $tmp/zip" | shasum -a 256 -c - >/dev/null
+mkdir -p "$to"
+unzip -qo "$tmp/zip" -d "$to"
+echo "$name: $((size / 1000000)) MB in ${SECONDS}s"
