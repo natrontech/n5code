@@ -20,7 +20,7 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
@@ -461,6 +461,9 @@ it.each([false])(
   },
 );
 
+// The default size of a browser test. Two tests need a wider panel for the comparison target.
+beforeEach(() => page.viewport(414, 896));
+
 it("says a turn diff cut off at the server's size limit is incomplete", async () => {
   using context = setup("origin/orphan");
   state.checkpoints = [
@@ -540,7 +543,29 @@ it("opens a tool call diff expanded and uses the path its agent recorded", async
   );
 });
 
+it("keeps the scope readable in a phone-width panel", async () => {
+  using context = setup("origin/orphan");
+  await using screen = await render(
+    <RegistryContext.Provider value={context.registry}>
+      <DiffPanel
+        threadRef={context.threadRef}
+        composerDraftTarget={context.threadRef}
+        workspaceMutationId={null}
+        visible
+      />
+    </RegistryContext.Provider>,
+  );
+  const scope = screen.getByRole("button", { name: /^Diff scope:/ });
+  await expect.element(scope).toBeVisible();
+  const label = scope.element().querySelector("span")!;
+  expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  await expect
+    .element(screen.getByRole("combobox", { name: /Change comparison target/ }))
+    .not.toBeInTheDocument();
+});
+
 it("selects the first matching base ref on Enter after searching", async () => {
+  await page.viewport(800, 800);
   using context = setup("origin/orphan");
   useDiffPanelStore.getState().selectBranchBaseRef(context.threadRef, "main");
   await using screen = await render(
@@ -717,6 +742,7 @@ it("skips diff, patch, status, checkpoint, and ref queries while hidden and load
 });
 
 it("defers listRefs queries until the base-ref picker is opened", async () => {
+  await page.viewport(800, 800);
   using context = setup("origin/orphan");
   let localRefReads = 0;
   let remoteRefReads = 0;
