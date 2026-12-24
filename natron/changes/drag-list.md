@@ -1,0 +1,1 @@
+- **Resizing the thread list works again.** While you dragged its edge, the list slid behind the bar on the left and tore away from the page next to it.
