@@ -22,6 +22,9 @@ describe("n5Name", () => {
     expect(n5Name("Leave empty to use the T3 home folder. Open pages in T3's browser.")).toBe(
       "Leave empty to use the N5 home folder. Open pages in N5's browser.",
     );
+    expect(n5Name("T3 system footprint. Not a child of the T3 Server. Restart a T3 server.")).toBe(
+      "N5 system footprint. Not a child of the N5 Server. Restart an N5 server.",
+    );
   });
 
   // Whoever follows such a link would get upstream's app.
@@ -54,6 +57,9 @@ describe("n5Name", () => {
   it.each([
     "T3 Connect",
     "link a paid T3 Chat account",
+    "add this machine to the T3 account",
+    "Send this report to the T3 team?",
+    "names a T3 server inside sentences",
     "T3 Code (Alpha)",
     "T3 Code SnapShots",
     "T3 Code app for iPhone and Android",

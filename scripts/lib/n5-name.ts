@@ -8,20 +8,19 @@ import type { Plugin } from "vite-plus";
 
 /**
  * Natron: the app is called N5, but upstream's texts say T3 Code. This plugin swaps the name while
- * building, so no upstream file differs and an update brings no conflicts.
- *
- * Kept: upstream's phone app, services, website and star prompt, the names of installed helpers
- * and old profiles, and texts the app finds its own `t3` command and installed service by.
+ * building, so an update brings no conflicts. Kept: upstream's phone app, services, team, website
+ * and star prompt, installed helpers, old profiles, and texts the app finds its `t3` command,
+ * installed service or translations by ("names a T3 server" is a translation context).
  */
 const OUR_NAME =
-  /(?<!Written by |Enjoying |helps |Description[=>])\b(?:([Aa])(\s+))?T3(?='s browser\b|\s+(?:Code(?!\]\(|\s+(?:\(|·|SnapShots|GNOME|app for iPhone|on your phone|phone\s+app)|\w)|threads?\b|tools?\b|home\b))/g;
+  /(?<!Written by |Enjoying |helps |Description[=>]|names (?:a )?)\b(?:([Aa])(\s+))?T3(?='s browser\b|\s+(?:Code(?!\]\(|\s+(?:\(|·|SnapShots|GNOME|app for iPhone|on your phone|phone\s+app)|\w)|Server\b|(?!(?:account|relay|team|feedback)\b)[a-z]))/g;
 
 /**
  * On a server a bare "T3 Code" stays too: other programs get it as our name. OpenAI picks Codex's
  * models by it, and git stores it as the author of checkpoints.
  */
 const OUR_NAME_IN_SENTENCES = new RegExp(
-  `${/(?!(?<=["'`])T3 Code["'`])/.source}${OUR_NAME.source}|${/\bT3(?= server\b)/.source}`,
+  `${/(?!(?<=["'`])T3 Code["'`])/.source}${OUR_NAME.source}`,
   "g",
 );
 
