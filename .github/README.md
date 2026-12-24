@@ -87,6 +87,13 @@ Keep the stack small:
   regenerates the catalogs. A changed source string loses its existing
   translations: carry them over by hand.
 
+## Improve N5 from inside N5
+
+Open "Improve" in N5 on a box that has this repository as a project, and say
+what should be better. An agent there takes it to a pull request by the rules
+in [`natron/improve.md`](../natron/improve.md). The same page shows how far each
+change is and what the last releases brought.
+
 ## Develop on a devbox
 
 Nothing from this repository runs on your laptop: you edit there, a devbox

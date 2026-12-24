@@ -11,9 +11,9 @@ import {
 import type { MessageResolver } from "../../i18n/messages";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { openDesktopUpdateReleaseNotes } from "../desktopUpdate.toast";
-
-/** Natron: above this many changes, each one shows its title and folds its text. */
-const FOLD_TEXTS_ABOVE = 10;
+import { groupChanges } from "../improve/changes";
+import { shortVersion } from "../improve/improvements";
+import { UpdateChanges } from "../improve/UpdateChanges";
 
 type DesktopUpdateShell = Pick<DesktopBridge, "openExternal">;
 
@@ -75,8 +75,8 @@ export function SidebarUpdateReleaseNotes({
   const releasedAt = state.releaseNotes.find(
     (releaseNote) => releaseNote.version === version,
   )?.releasedAt;
-  const foldTexts =
-    state.releaseNotes.reduce((count, { items }) => count + items.length, 0) > FOLD_TEXTS_ABOVE;
+  // Natron: N5's notes name what is new and what is fixed. Several releases read as one.
+  const own = state.releaseNotes.some(({ sections }) => sections !== undefined);
 
   return (
     <div className="flex max-h-[calc(var(--available-height)-0.5rem)] min-h-0 w-fit max-w-[min(24rem,calc(100vw-2rem))] flex-col text-left text-pretty">
@@ -84,12 +84,15 @@ export function SidebarUpdateReleaseNotes({
         <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state, m)}</div>
         {version ? (
           <div className="mt-0.5 text-xs leading-4 text-muted-foreground">
-            {releasedAt ? `${version} · ${formatReleaseAge(releasedAt, m)}` : version}
+            {releasedAt
+              ? `${shortVersion(version)} · ${formatReleaseAge(releasedAt, m)}`
+              : shortVersion(version)}
           </div>
         ) : null}
       </div>
       <div className="min-h-0 max-h-[min(28rem,calc(100vh-6rem))] overflow-y-auto px-1 pt-3 pb-1">
-        {state.releaseNotes.map((releaseNote, index) => {
+        {own ? <UpdateChanges groups={groupChanges(state.releaseNotes)} /> : null}
+        {(own ? [] : state.releaseNotes).map((releaseNote, index) => {
           const releaseUrl = getDesktopUpdateReleaseUrl(releaseNote.version);
           const omittedItemCount = Math.max(0, releaseNote.totalItems - releaseNote.items.length);
           const linkLabel =
@@ -134,18 +137,6 @@ export function SidebarUpdateReleaseNotes({
                 <ul className="space-y-1.5 pl-4 text-xs leading-5 text-popover-foreground/90">
                   {keyReleaseNoteItems(releaseNote.items).map(({ item, key }) => {
                     const highlight = /^\*\*([^*]+)\*\* (.+)$/.exec(item);
-                    if (highlight && foldTexts) {
-                      return (
-                        <li className="break-words" key={key}>
-                          <details>
-                            <summary className="cursor-pointer list-outside rounded-sm font-medium marker:text-muted-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
-                              {highlight[1]}
-                            </summary>
-                            <p className="text-muted-foreground">{highlight[2]}</p>
-                          </details>
-                        </li>
-                      );
-                    }
                     return (
                       <li className="list-disc break-words" key={key}>
                         {highlight ? (
@@ -171,7 +162,7 @@ export function SidebarUpdateReleaseNotes({
             </section>
           );
         })}
-        {state.omittedReleaseCount > 0 ? (
+        {!own && state.omittedReleaseCount > 0 ? (
           <div className="mt-3">
             <ReleaseLink releaseUrl={getDesktopUpdateReleaseHistoryUrl()} shell={shell}>
               {gt`${plural(

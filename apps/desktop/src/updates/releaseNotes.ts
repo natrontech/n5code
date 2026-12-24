@@ -58,7 +58,8 @@ function stripMarkup(input: string, keepBold = false): string {
   const markdown = decodeHtmlEntities(
     input
       .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<li\b[^>]*>/gi, "\n- ")
+      // GitHub's feed wraps the text in a paragraph when blank lines separate the items.
+      .replace(/<li\b[^>]*>(?:\s*<p\b[^>]*>)?\s*/gi, "\n- ")
       .replace(/<h([1-6])\b[^>]*>/gi, (_, level: string) => `\n${"#".repeat(Number(level))} `)
       .replace(/<\/(?:p|div|li|h[1-6]|ul|ol|blockquote)>/gi, "\n")
       .replace(/<\/?(?:strong|b)\b[^>]*>/gi, "**")
@@ -104,6 +105,7 @@ function extractReleaseNoteSummary(summary: string): ExtractedReleaseNoteItems {
   let footer: string | undefined;
   const intro: string[] = [];
   const items: string[] = [];
+  const sections: { title: string; start: number }[] = [];
   for (const rawLine of stripMarkup(summary, true).split("\n")) {
     const line = rawLine
       .trim()
@@ -115,6 +117,7 @@ function extractReleaseNoteSummary(summary: string): ExtractedReleaseNoteItems {
       footer = plain.slice(4);
       continue;
     }
+    if (plain.startsWith("### ")) sections.push({ title: plain.slice(4), start: items.length });
     if (plain === "" || /^#{1,6}\s+/.test(plain)) continue;
     if (stats === undefined && /^v\S+ · /.test(plain)) {
       stats = plain.slice(plain.indexOf(" · ") + 3);
@@ -132,6 +135,7 @@ function extractReleaseNoteSummary(summary: string): ExtractedReleaseNoteItems {
     ...(intro.length > 0 ? { intro: intro.join(" ") } : {}),
     ...(stats ? { stats } : {}),
     ...(footer ? { footer } : {}),
+    ...(sections.length > 0 ? { sections } : {}),
   };
 }
 

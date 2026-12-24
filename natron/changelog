@@ -24,15 +24,17 @@ notes)
   # What is new first, then the fixes, then what came with a T3 Code release.
   new='' fixed='' upstream=''
   for f in $(added); do
-    entry=$(git show "$to:$f")$'\n\n'
+    # No blank line between entries: GitHub's feed would send another kind of list, which
+    # apps up to natron.393 show as one paragraph.
+    entry=$(git show "$to:$f")$'\n'
     case $f:$(git log --no-merges --diff-filter=A --format=%s -1 "$to" -- "$f") in
-      */upstream-*) upstream+=$entry ;;
+      */upstream-*) upstream+=$entry$'\n' ;;
       *:fix*) fixed+=$entry ;;
       *) new+=$entry ;;
     esac
   done
-  [ -z "$new" ] || printf '### New\n\n%s' "$new"
-  [ -z "$fixed" ] || printf '### Fixed\n\n%s' "$fixed"
+  [ -z "$new" ] || printf '### New\n\n%s\n' "$new"
+  [ -z "$fixed" ] || printf '### Fixed\n\n%s\n' "$fixed"
   printf %s "$upstream"
   ;;
 check)

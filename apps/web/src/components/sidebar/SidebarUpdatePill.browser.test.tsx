@@ -5,7 +5,6 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 import { render, stubGlobal } from "../../../test/render";
 import { SidebarUpdatePill } from "./SidebarUpdatePill";
-import { SidebarUpdateReleaseNotes } from "./SidebarUpdateReleaseNotes";
 import type { UpdateEverythingRow } from "./updateEverything.logic";
 
 const mocks = vi.hoisted(() => {
@@ -157,16 +156,4 @@ describe("SidebarUpdatePill update everything", () => {
     await expect.element(page.getByRole("button", { name: "Cancel" })).toBeVisible();
     expect(checkForUpdate).not.toHaveBeenCalled();
   });
-});
-
-it("folds the texts of a long list of changes below their titles", async () => {
-  const items = Array.from({ length: 11 }, (_, index) => `**Change ${index}.** Text ${index}.`);
-  const state = nightlyUpdate([
-    { version: "0.0.50-nightly.2", items, totalItems: items.length, stats: "11 changes" },
-  ]);
-  await using _screen = await render(<SidebarUpdateReleaseNotes shell={undefined} state={state} />);
-
-  await expect.element(page.getByText("Text 3.")).not.toBeVisible();
-  await userEvent.click(page.getByText("Change 3."));
-  await expect.element(page.getByText("Text 3.")).toBeVisible();
 });
