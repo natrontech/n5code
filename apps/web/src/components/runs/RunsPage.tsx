@@ -550,13 +550,13 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
           to="/$environmentId/$threadId"
           params={{ environmentId: thread.environmentId, threadId: thread.id }}
           // The link covers its row, so the whole row opens the thread.
-          className="block truncate text-sm font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          className="block truncate text-sm font-medium text-foreground outline-none @max-md:line-clamp-2 @max-md:whitespace-normal after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
           {thread.title}
         </Link>
         <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
           {project === null ? null : (
-            <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5">
+            <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5 @max-md:max-w-full">
               <ProjectFavicon project={project} className="size-3.5" />
               <span className="truncate">{projectTitle}</span>
             </span>
