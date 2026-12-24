@@ -17,11 +17,13 @@ import { TakeOverThread } from "./TakeOverThread";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { ThreadScheduleRows } from "./ThreadScheduleRows";
-import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
+import {
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+  THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS,
+} from "./threadDetailsPanelStyles";
 
 // The transparent border lines these rows up with the ThreadDetailsControl below them.
-const ROW_CLASS =
-  "flex h-8 min-w-0 items-center gap-2.5 border border-transparent px-2.5 text-sm font-medium text-foreground/80";
+const ROW_CLASS = `flex items-center ${THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS}`;
 
 /** Natron: whose thread it is, who else sees it, and which connectors its agent gets. */
 export function ThreadDetailsSharing(props: {

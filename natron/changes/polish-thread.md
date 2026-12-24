@@ -1,0 +1,3 @@
+- **A phone says that a message declines an approval.** While an agent waits for your approval, the message box said "Ask anything..." there. Now it says what sending does, as on a computer.
+- **"Your threads" is no longer cut off.** The title above the thread list fits in the browser at the list's normal width, in German too.
+- **Thread details use one text size.** Whose thread it is and who sees it were a bit larger than the lines around them.
