@@ -36,6 +36,10 @@ const OUR_PAGES = [
     "https://github.com/natrontech/n5code/releases/latest",
   ],
   ["https://t3.codes/download", "https://github.com/natrontech/n5code/releases/latest"],
+  ["[T3 Code](https://t3.codes)", "[N5 Code](https://github.com/natrontech/n5code)"],
+  // npm's `t3` is upstream's program; ours is installed as `t3`, which sudo does not find itself.
+  ['"npx t3 triage"', '"t3 triage"'],
+  ["sudo npx t3 browser setup", "sudo $(command -v t3) browser setup"],
 ] as const;
 
 const rename = (text: string, name: RegExp): string =>

@@ -1,0 +1,2 @@
+- **Problems with N5 stay with N5.** The page shown when N5 can't start linked to T3's public bug tracker, and some hints told people to run `npx t3`, which downloads T3's program. The link is gone and the hints name N5's own `t3`.
+- **New projects say "Created in N5 Code".** Their README linked to T3 Code.
