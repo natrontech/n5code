@@ -106,4 +106,35 @@ describe("normalizeDesktopUpdateReleaseNotes", () => {
       },
     ]);
   });
+
+  it("reads both kinds of list GitHub's feed sends, and keeps N5's headings", () => {
+    const { releaseNotes } = normalizeDesktopUpdateReleaseNotes(
+      [
+        "<h3>New</h3>",
+        "<ul>\n<li><strong>Ask a colleague.</strong> They find it in their inbox.</li>\n</ul>",
+        "<h3>Fixed</h3>",
+        "<ul>\n<li>\n<p><strong>No longer cut off.</strong> The title fits.</p>\n</li>",
+        "<li>\n<p><strong>One size.</strong> The text matches.</p>\n</li>\n</ul>",
+        "<details>\n<summary>Full changelog</summary>\n<ul><li>raw</li></ul>\n</details>",
+      ].join("\n"),
+      "1.2.4-natron.5",
+      "latest",
+    );
+
+    expect(releaseNotes).toEqual([
+      {
+        version: "1.2.4-natron.5",
+        items: [
+          "**Ask a colleague.** They find it in their inbox.",
+          "**No longer cut off.** The title fits.",
+          "**One size.** The text matches.",
+        ],
+        totalItems: 3,
+        sections: [
+          { title: "New", start: 0 },
+          { title: "Fixed", start: 1 },
+        ],
+      },
+    ]);
+  });
 });

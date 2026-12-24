@@ -1,0 +1,1 @@
+- **The notes of an update are readable again.** The popup showed several changes as one long paragraph. Now it lists what is new and what is fixed, each with its title.
