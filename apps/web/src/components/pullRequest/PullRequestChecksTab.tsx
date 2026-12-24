@@ -230,7 +230,7 @@ export default function PullRequestChecksTab({
               type="button"
               aria-expanded={open}
               onClick={() => setChosen(open ? null : check.name)}
-              className="group flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="group flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-xs outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             >
               <PullRequestCheckStatusIcon status={check.status} />
               <span className="min-w-0 flex-1 text-sm wrap-anywhere">{check.name}</span>

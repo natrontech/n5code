@@ -108,7 +108,6 @@ import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import {
-  PullRequestChecksStatusLine,
   PullRequestDetailHeaderBody,
   PullRequestPrivateBadge,
   PullRequestDetailTabBar,
@@ -2274,9 +2273,10 @@ export function PullRequestDetailPanel({
                   perform={perform}
                 />
               ) : (
-                <button
-                  type="button"
-                  className="flex min-w-4 flex-1 cursor-pointer rounded-sm px-1 py-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-disabled:cursor-default aria-disabled:text-muted-foreground"
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="ml-auto"
                   // Stays mounted on the Checks tab, so keyboard focus is not lost on the way there.
                   aria-disabled={tab === "checks"}
                   aria-label={
@@ -2286,11 +2286,9 @@ export function PullRequestDetailPanel({
                   }
                   onClick={() => selectTab("checks")}
                 >
-                  <PullRequestChecksStatusLine
-                    icon={<ChecksIcon aria-hidden className={cn("size-3.5", checksTone)} />}
-                    label={checksSummary}
-                  />
-                </button>
+                  <ChecksIcon aria-hidden className={cn("size-3.5", checksTone)} />
+                  {checksSummary}
+                </Button>
               )
             ) : tab === "timeline" ? (
               <div className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
