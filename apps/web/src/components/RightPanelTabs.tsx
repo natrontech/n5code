@@ -106,6 +106,7 @@ import { useBrowserDefaults } from "~/browser/browserDefaults";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { useTheme } from "~/hooks/useTheme";
 import { useDeviceState } from "~/state/device";
 import type { PreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
@@ -678,7 +679,7 @@ function surfaceTitle(
         getTerminalLabel(surface.activeTerminalId, resolve)
       );
     case "pull-request":
-      return `#${surface.number}`;
+      return pullRequestNumber(surface.number, surface.url ?? surface.host);
     case "pull-requests":
       return resolve(msg("Linked items"));
     case "subagents":

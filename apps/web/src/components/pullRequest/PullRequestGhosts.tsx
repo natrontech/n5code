@@ -16,6 +16,7 @@ import {
   sourceControlClients,
   type ChangeRequestTerminology,
 } from "@t3tools/client-runtime/source-control-clients";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -188,7 +189,9 @@ export function PullRequestDetailGhost({
                     },
                   )} #${{ number: seed.number }} on host`}
                 >
-                  <span className={statePresentation?.toneClassName}>#{seed.number}</span>
+                  <span className={statePresentation?.toneClassName}>
+                    {pullRequestNumber(seed.number, seed.url)}
+                  </span>
                   <ExternalLinkIcon aria-hidden className="size-2.5" />
                 </InlineButton>
               </>

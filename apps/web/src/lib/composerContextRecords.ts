@@ -33,6 +33,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { mSource, msg, plural as gtPlural, part, select } from "gt-react";
+import { pullRequestNumber as formatNumber } from "@t3tools/shared/pullRequestNumber";
 import { upgradeLegacyContextMessage } from "@t3tools/shared/composerContextLegacy";
 import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
@@ -122,7 +123,7 @@ export function reviewCommentContextLabel(
 ): string {
   const pullRequestNumber = pullRequestContextNumber(comment);
   if (isPullRequestSummaryContext(comment) && pullRequestNumber !== null) {
-    return `#${pullRequestNumber}`;
+    return formatNumber(pullRequestNumber, comment.pullRequest?.url);
   }
   const diffRange = /^([+-]?)(\d+)(?: to \1(\d+))?$/u.exec(comment.rangeLabel);
   const rangeLabel = diffRange

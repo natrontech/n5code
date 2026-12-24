@@ -22,6 +22,7 @@ import {
   visibleThreadPullRequests,
 } from "@t3tools/client-runtime/thread-pull-requests";
 import { canStartThreadPullRequestWatch } from "@t3tools/client-runtime/thread-pull-request-compatibility";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import * as Schema from "effect/Schema";
 import {
   ArrowDownUpIcon,
@@ -283,7 +284,7 @@ function LinkRowImpl({
               }
             >
               {showRepository ? null : <span className="sr-only">{`${link.repository} `}</span>}
-              {`#${link.number}`}
+              {pullRequestNumber(link.number, link.url)}
             </SharedTooltipTrigger>
           }
           title={status?.title ?? link.repository}

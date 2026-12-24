@@ -7,6 +7,7 @@ import {
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useRef, useState } from "react";
 
@@ -114,7 +115,7 @@ function LinkPullRequestPreview({
   const identity = (
     <p className="flex min-w-0 items-baseline gap-1 text-muted-foreground text-xs">
       <MiddleTruncate value={`${link.host}/${link.repository}`} />
-      <span className="shrink-0 tabular-nums">#{link.number}</span>
+      <span className="shrink-0 tabular-nums">{pullRequestNumber(link.number, link.url)}</span>
     </p>
   );
   if (preview === null) return identity;

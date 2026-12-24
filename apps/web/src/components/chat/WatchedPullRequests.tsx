@@ -9,6 +9,7 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { pullRequestWatchTaskId } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { Atom } from "effect/reactivity";
 import { useGT, useMessages, plural, part } from "gt-react";
 import { useState, type MouseEvent } from "react";
@@ -106,7 +107,7 @@ function WatchedPullRequest({
           <div className="grid max-w-80 gap-1 text-left text-xs wrap-anywhere whitespace-normal">
             <span className="font-medium">{title}</span>
             <span className="text-muted-foreground">
-              {link.repository} #{link.number}
+              {link.repository} {pullRequestNumber(link.number, link.url)}
               {pr.title ? ` · ${state.label}` : null}
             </span>
             {pr.baseBranch && pr.headBranch ? (
