@@ -5,6 +5,7 @@ import {
   isOwnOrigin,
   isPersonName,
   marksRead,
+  personBehind,
   putAway,
   SCHEDULE_STOPPED,
   scheduleClientOrigin,
@@ -43,6 +44,16 @@ describe("isOwnOrigin", () => {
     expect(isOwnOrigin({ sessionId: "yesterday", label: "N5 Code Desktop" }, alone)).toBe(true);
     expect(isOwnOrigin(scheduleClientOrigin("task", "nightly"), alone)).toBe(false);
   });
+});
+
+it("names whoever pressed Run now before whoever made the schedule", () => {
+  const maker = { sessionId: "laptop", label: "jan" };
+  const starter = { sessionId: "other", label: "Person B" };
+  expect(personBehind(scheduleClientOrigin("task", "Nightly check", maker))).toEqual(maker);
+  expect(personBehind(scheduleClientOrigin("task", "Nightly check", maker, starter))).toEqual(
+    starter,
+  );
+  expect(personBehind(scheduleClientOrigin("task", "Nightly check"))).toBe(undefined);
 });
 
 describe("concernsPerson", () => {

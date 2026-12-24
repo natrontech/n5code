@@ -633,7 +633,11 @@ function SidebarRail({
         );
       });
       // Match the offcanvas left offset so releasing a drag cannot restart the slide.
-      if (canCollapse) sidebarContainer.style.left = collapsePending ? `${-value}px` : "0px";
+      if (canCollapse) {
+        sidebarContainer.style.left = collapsePending
+          ? `calc(var(--n5-rail-inset) - ${value}px)`
+          : "var(--n5-rail-inset)";
+      }
     };
     widthTargets.forEach((element) => {
       element.style.setProperty("transition-duration", "0ms");

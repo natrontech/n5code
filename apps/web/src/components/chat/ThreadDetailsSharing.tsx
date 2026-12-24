@@ -5,23 +5,18 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { CalendarClockIcon, PlugIcon, UsersIcon } from "lucide-react";
+import { PlugIcon, UsersIcon } from "lucide-react";
 
 import { PersonMark } from "~/components/team/PersonMark";
 import { useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
-import {
-  useIsShared,
-  useOtherScheduleMaker,
-  useOtherStarter,
-  useOwnName,
-  useOwnPerson,
-} from "~/state/n5";
+import { useIsShared, useOtherStarter, useOwnName, useOwnPerson } from "~/state/n5";
 import { useEnvironmentSessionId } from "~/state/session";
 import { AskToLook, LookRequestRow } from "./LookRequest";
 import { TakeOverThread } from "./TakeOverThread";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { ThreadScheduleRows } from "./ThreadScheduleRows";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
 // The transparent border lines these rows up with the ThreadDetailsControl below them.
@@ -46,11 +41,11 @@ export function ThreadDetailsSharing(props: {
   const own = useOwnPerson();
   const shared = useIsShared(environmentId);
   const other = useOtherStarter(environmentId, thread?.createdByClient);
-  const scheduleMaker = useOtherScheduleMaker(environmentId, thread?.createdByClient);
   const origin =
     threadId === null && sessionId !== null
       ? { sessionId, label: ownName ?? "" }
       : (thread?.createdByClient ?? undefined);
+  const scheduleId = scheduledTaskIdOfOrigin(origin);
   const settings = environment?.serverConfig?.settings;
   const connectors =
     settings === undefined
@@ -69,25 +64,22 @@ export function ThreadDetailsSharing(props: {
       showHeading={false}
     >
       <div>
-        {threadId === null || !origin || sessionId === null ? null : (
+        {threadId === null || !origin || sessionId === null ? null : scheduleId !== null ? (
+          <ThreadScheduleRows
+            environmentId={environmentId}
+            taskId={scheduleId}
+            origin={origin}
+            rowClassName={ROW_CLASS}
+          />
+        ) : (
           <div className={ROW_CLASS}>
-            {other !== null && scheduledTaskIdOfOrigin(other) !== null ? (
-              <CalendarClockIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-            ) : (
-              <PersonMark label={other?.label ?? own} small />
-            )}
+            <PersonMark label={other?.label ?? own} small />
             <span className="min-w-0 flex-1 truncate">
-              {other === null
-                ? gt`Your thread`
-                : scheduledTaskIdOfOrigin(other) === null
-                  ? gt`${{ name: other.label }}'s thread`
-                  : [scheduleMaker, gt`Schedule ${{ name: other.label }}`]
-                      .filter((part) => part !== null)
-                      .join(" · ")}
+              {other === null ? gt`Your thread` : gt`${{ name: other.label }}'s thread`}
             </span>
-            {other !== null && scheduledTaskIdOfOrigin(other) === null ? (
+            {other === null ? null : (
               <TakeOverThread environmentId={environmentId} threadId={threadId} />
-            ) : null}
+            )}
           </div>
         )}
         {!shared ? null : (

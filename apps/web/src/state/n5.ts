@@ -399,12 +399,12 @@ export const useIsOthersThread = (
   origin: EnvironmentThreadShell["createdByClient"],
 ) => useOtherStarter(environmentId, personBehind(origin) ?? null) !== null;
 
-/** Who made the schedule that started a thread, by name. Null for this person's own schedules. */
+/** Who is behind a schedule's run, by name: whoever started it by hand, or made the schedule. */
 export function useOtherScheduleMaker(
   environmentId: EnvironmentId,
   origin: EnvironmentThreadShell["createdByClient"],
 ): string | null {
-  const label = useOtherStarter(environmentId, origin?.maker ?? null)?.label;
+  const label = useOtherStarter(environmentId, origin?.startedBy ?? origin?.maker ?? null)?.label;
   return isPersonName(label) ? label : null;
 }
 
