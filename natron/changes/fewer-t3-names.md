@@ -1,0 +1,1 @@
+- **Fewer T3 names.** Diagnostics, the server, the shared browser and the `t3` command now say N5 wherever they mean this app. The "Agent feedback" switch in Settings > Labs is gone: its reports were meant for the T3 team, and N5 sends them nothing.
