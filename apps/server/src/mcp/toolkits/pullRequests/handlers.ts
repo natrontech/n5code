@@ -22,6 +22,7 @@ import {
   type ThreadPullRequestLink,
   TrimmedNonEmptyString,
 } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { PullRequestProviderError } from "@t3tools/source-control-core/server/PullRequestProvider";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -1426,6 +1427,13 @@ const make = Effect.gen(function* () {
         const fullAccess =
           TaskFolders.projectCommandsForAgent(thread.linkOrigin, thread, maxRuntimeMode) ===
           "permitted";
+        // Natron: in Auto mode the agent's own `git push` runs these hooks without a question. A
+        // box where nobody waits to answer sets NATRON_PUSH_HOOKS_IN_AUTO=1 for the same here.
+        const autoOnBox =
+          thread.runtimeMode === "auto" &&
+          thread.interactionMode === "default" &&
+          TaskFolders.projectCommandsForLink(thread.linkOrigin) === "permitted" &&
+          (yield* HostProcess.Environment).NATRON_PUSH_HOOKS_IN_AUTO?.trim() === "1";
         let hooksSkipped = false;
         const createOnceApproved = Effect.gen(function* () {
           // A client asked by the last call's answer is back with the reply. It is read before
@@ -1476,7 +1484,7 @@ const make = Effect.gen(function* () {
               : pushHooksRefused(answer);
           }
         });
-        const created = yield* fullAccess
+        const created = yield* fullAccess || autoOnBox
           ? create().pipe(Effect.catchTags({ GitPushHooksUnapprovedError: createFailure }))
           : createOnceApproved;
         if (created.url === undefined) {
