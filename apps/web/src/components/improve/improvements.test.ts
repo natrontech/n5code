@@ -27,6 +27,7 @@ const thread = (id: string, over: Record<string, unknown> = {}) =>
     snoozedUntil: null,
     createdByClient: { sessionId: "one", label: "Person B" },
     pullRequests: [],
+    runtime: null,
     updatedAt: "2026-12-24T11:00:00.000Z",
     latestRun: null,
     ...over,
