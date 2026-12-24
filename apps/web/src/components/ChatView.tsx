@@ -4217,7 +4217,7 @@ export default function ChatView(props: ChatViewProps) {
                 ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
-              {...(isGitRepo && diffAvailable && !diffOpen
+              {...(diffAvailable && !diffOpen
                 ? { changesCwd: gitCwd, onOpenChanges: openChangesFromThreadPanelStable }
                 : {})}
             />

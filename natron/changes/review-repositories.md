@@ -1,0 +1,2 @@
+- **The review covers every repository of a thread.** With several repositories, the count in the head adds them all up and opens one that has changes. Below the code you see which others changed, one click away, and "Commit, push & PR" belongs to the repository on screen.
+- **New files count in the thread details.** A second repository with only new files showed +0 / -0.
