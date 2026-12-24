@@ -1,0 +1,1 @@
+- **The commit dialog lists every new file.** A new folder was one line such as `src/`, so you couldn't see or deselect the files in it. Each file now has its own line and its line count.
