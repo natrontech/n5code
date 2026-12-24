@@ -23,6 +23,7 @@ import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
+import { PointAtN5 } from "../components/improve/PointAtN5";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
 import { AskDialogHost } from "../components/chat/LookRequest";
@@ -235,6 +236,7 @@ function RootRouteBranch() {
       </AppSidebarLayout>
       {/* Beside the layout, so a pop-out does not read the main window's sidebar state. */}
       <ThreadPopoutHost />
+      <PointAtN5 />
     </CommandPalette>
   );
 

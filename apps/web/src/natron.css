@@ -223,3 +223,9 @@
     animation: n5-pop-in 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
+
+/* Somebody points at a place in N5: the whole page is a target, the window's title bar too. */
+html[data-n5-pointing] * {
+  cursor: crosshair !important;
+  -webkit-app-region: no-drag !important;
+}

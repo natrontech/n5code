@@ -116,7 +116,3 @@ export function plainTitle(title: string) {
   const text = title.replace(/^[a-z]+(\([^)]*\))?!?:\s+/, "");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
-
-/** What the agent gets: the rules are in the repository, where everyone can improve them too. */
-export const improvePrompt = (text: string, app: string, box: string) =>
-  `Follow natron/improve.md in this repository.\n\n${text}\n\nSeen in N5 ${app}, on a box that runs ${box}.`;

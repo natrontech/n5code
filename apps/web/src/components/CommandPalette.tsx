@@ -88,6 +88,7 @@ import {
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
+  SquareDashedMousePointerIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
@@ -142,6 +143,7 @@ import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
+import { useReport } from "./improve/report";
 import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
@@ -1705,6 +1707,16 @@ function OpenCommandPaletteDialog(props: {
       run: () => startTriage(triageEnvironmentId),
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:improve",
+    searchTerms: ["improve", "n5", "report", "bug", "broken", "idea", "feature", "feedback"],
+    title: gt`Point at something to improve`,
+    description: gt`Pick an element or area of N5 and say what should be better`,
+    icon: <SquareDashedMousePointerIcon className={ITEM_ICON_CLASS} />,
+    run: async () => useReport.setState({ pointing: "pick" }),
+  });
 
   const desktopBridge = window.desktopBridge;
   if (desktopBridge?.chooseCustomFrontend && desktopBridge.restoreBundledFrontend) {

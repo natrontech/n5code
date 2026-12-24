@@ -1137,6 +1137,8 @@ export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
   chooseCustomFrontend?: () => Promise<void>;
+  /** Natron: the app's own window as a JPEG, for a report about it. */
+  captureWindow?: () => Promise<Uint8Array | null>;
   readonly connectConfig?: {
     readonly clerkPublishableKey: string;
     readonly clerkJwtTemplate: string;

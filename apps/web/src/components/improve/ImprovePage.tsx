@@ -20,6 +20,7 @@ import { useProjects, useQuietThreadShells } from "~/state/entities";
 import { useEnvironments } from "~/state/environments";
 import { threadKey } from "~/state/n5";
 import { ChangeList } from "./ChangeList";
+import { IdeaList } from "./IdeaList";
 import { ImproveCard } from "./ImproveCard";
 import { ImprovementLine } from "./ImprovementLine";
 import { isN5Project, listImprovements, type Release, shortVersion } from "./improvements";
@@ -88,10 +89,11 @@ export function ImprovePage() {
               <section className="flex flex-col gap-2.5">
                 <ImproveCard project={project} />
                 <p className="px-3 text-xs/5 text-pretty text-muted-foreground">
-                  {gt`An agent on ${{ box: box?.label ?? "" }} opens a pull request. The source is public, so leave customers and their data out.`}
+                  {gt`An agent on ${{ box: box?.label ?? "" }} works on it. The source is public, so leave customers and their data out.`}
                 </p>
               </section>
             )}
+            {project === null ? null : <IdeaList project={project} />}
             {improvements.length === 0 ? null : (
               <section className="flex flex-col gap-2.5">
                 <h2 className="px-3 text-sm font-medium">{gt`On the way`}</h2>
@@ -165,7 +167,7 @@ function ReleaseRow(props: {
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open/release:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <div className="px-3 pt-1 pb-5">
+      <div className="px-3 pt-1 pb-5 sm:pe-10">
         <ChangeList groups={release.groups} />
       </div>
     </details>

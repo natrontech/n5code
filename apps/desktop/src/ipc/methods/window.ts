@@ -121,6 +121,25 @@ export const chooseCustomFrontend = DesktopIpc.makeIpcMethod({
   }),
 });
 
+// Natron: only N5's own window, for a report about N5. Snap Shot takes others and asks macOS first.
+export const captureWindow = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.CAPTURE_WINDOW_CHANNEL,
+  payload: Schema.Void,
+  result: Schema.NullOr(Schema.Uint8Array),
+  handler: Effect.fn("desktop.ipc.window.captureWindow")(function* () {
+    const electronWindow = yield* ElectronWindow.ElectronWindow;
+    const window = yield* electronWindow.currentMainOrFirst;
+    if (Option.isNone(window)) return null;
+    return yield* Effect.tryPromise({
+      try: () => window.value.webContents.capturePage(),
+      catch: () => "CaptureFailed" as const,
+    }).pipe(
+      Effect.map((image) => (image.isEmpty() ? null : Uint8Array.from(image.toJPEG(85)))),
+      Effect.orElseSucceed(() => null),
+    );
+  }),
+});
+
 export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
   channel: IpcChannels.GET_APP_BRANDING_CHANNEL,
   result: Schema.NullOr(DesktopAppBrandingSchema),

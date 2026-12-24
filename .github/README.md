@@ -90,9 +90,17 @@ Keep the stack small:
 ## Improve N5 from inside N5
 
 Open "Improve" in N5 on a box that has this repository as a project, and say
-what should be better. An agent there takes it to a pull request by the rules
-in [`natron/improve.md`](../natron/improve.md). The same page shows how far each
-change is and what the last releases brought.
+what should be better. "Point at it" adds the element or area you mean, and the
+app's last errors come along unless you take them out. Then:
+
+- "Fix it now" starts an agent, which takes it to a pull request by the rules in
+  [`natron/improve.md`](../natron/improve.md).
+- "Later" puts it on the list of ideas. A schedule in this project whose name
+  starts with `Loop:` can work through them from the top.
+
+The same page shows how far each change is and what the last releases brought.
+An idea is stored as a paused one-time schedule named `Idea: …`, so an agent on
+the box finds them with `list_scheduled_tasks`.
 
 ## Develop on a devbox
 
