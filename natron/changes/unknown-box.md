@@ -1,0 +1,1 @@
+- **Links to a box you don't have yet.** The page now says so and adds the box right there. The thread opens as soon as the box is connected.

@@ -8,7 +8,7 @@ import {
 } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import * as Option from "effect/Option";
-import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { T, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
@@ -16,8 +16,8 @@ import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
 import { ClosedThread } from "./team/ClosedThread";
-import { Button } from "./ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { UnknownBoxThread } from "./team/UnknownBoxThread";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
@@ -250,7 +250,7 @@ export function ThreadRouteView({
       redirect = <Navigate to="/" replace />;
     }
   } else if (renderState === "unreachable") {
-    view = <UnreachableEnvironmentState />;
+    view = <UnknownBoxThread environmentId={target.threadRef.environmentId} />;
   } else if (hiddenByTagFilter) {
     redirect = <Navigate to="/" replace />;
   } else if (loadFailure !== null) {
@@ -302,26 +302,6 @@ function ThreadLoadFailedState({ error }: { error: ThreadSyncError }) {
         </EmptyTitle>
         <EmptyDescription>{threadErrorText(error, messages)}</EmptyDescription>
       </EmptyHeader>
-    </Empty>
-  );
-}
-
-function UnreachableEnvironmentState() {
-  return (
-    <Empty className="flex-1">
-      <EmptyHeader>
-        <EmptyTitle>
-          <T>Thread unavailable</T>
-        </EmptyTitle>
-        <EmptyDescription>
-          <T>This thread is on an environment this app is not connected to.</T>
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button render={<Link to="/settings/connections" />} size="sm">
-          <T>Open Environments</T>
-        </Button>
-      </EmptyContent>
     </Empty>
   );
 }
