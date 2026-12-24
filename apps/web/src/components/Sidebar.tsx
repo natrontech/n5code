@@ -1255,8 +1255,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [threadOwner, setThreadOwner] = useSidebarThreadOwner();
   const isOwnerThread = useOwnerThreads(threadOwner);
   const ownersLoaded = useOwnersLoaded();
+  // Natron: the open thread keeps its row, also when it belongs to someone the list leaves out.
+  const openRowKey =
+    routeThreadRef === null
+      ? null
+      : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, allThreads));
+  const openRow = allThreads.find((thread) => threadShellKey(thread) === openRowKey);
+  const guestRowKey = openRow === undefined || isOwnerThread(openRow) ? null : openRowKey;
   const threads = allThreads.filter(
-    (thread) => !excludedEnvironmentIds.has(thread.environmentId) && isOwnerThread(thread),
+    (thread) =>
+      !excludedEnvironmentIds.has(thread.environmentId) &&
+      (isOwnerThread(thread) || threadShellKey(thread) === guestRowKey),
   );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
@@ -2613,6 +2622,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // Natron: another person's list, or learning whose threads are whose, moves nothing.
     threadOwner,
     ownersLoaded,
+    guestRowKey,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
