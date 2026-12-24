@@ -1,0 +1,3 @@
+- **A phone shows which model you pick.** The list of models was too narrow there and cut "Claude Sonnet 5.6" and "Claude Sonnet 5.5" to the same "Claude Sonnet...". It now uses the width of the screen.
+- **A long branch no longer hides the rest.** On a phone or in a narrow window, a long branch turned "New worktree" and "Full access" below the prompt into bare icons. Now only the branch name is shortened.
+- **"New thread" stays readable in the header.** Next to a long project name it was cut to "Ne...".

@@ -6,8 +6,10 @@ import { THREAD_DETAILS_PANEL_LABEL_CLASS } from "./chat/threadDetailsPanelStyle
 export function ComposerContextLabel({
   children,
   displayMode = "toolbar",
+  className,
 }: {
   children: ReactNode;
+  className?: string | undefined;
   displayMode?: "toolbar" | "panel";
 }) {
   return (
@@ -27,6 +29,7 @@ export function ComposerContextLabel({
           THREAD_DETAILS_PANEL_LABEL_CLASS,
           displayMode === "toolbar" &&
             "max-w-[240px] transition-opacity duration-180 ease-drawer group-data-[compact]/composer-context:opacity-0 motion-reduce:transition-none",
+          className,
         )}
       >
         {children}
