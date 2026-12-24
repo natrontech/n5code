@@ -1,0 +1,3 @@
+- **Send a thread to a colleague.** "Copy link" on a thread now gives a link that opens N5 itself. Before, it led to T3 Code's website, which knows none of our boxes.
+- **Paste a link into the search.** Cmd+K opens the thread behind a pasted link or thread ID, also from the `N5-Thread:` line of a commit.
+- **Prompts stay in N5.** "Copy prompt link" no longer puts the prompt into an address on T3 Code's website.

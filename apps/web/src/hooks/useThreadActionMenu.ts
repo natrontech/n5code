@@ -7,6 +7,7 @@ import {
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
+import { openAskDialog } from "../components/chat/askDialogState";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import {
   type AtomCommandResult,
@@ -33,7 +34,7 @@ import {
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
-import { notYoursLines } from "../components/team/othersWork";
+import { notYoursLines, notYoursToArchiveLines } from "../components/team/othersWork";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -56,7 +57,7 @@ import {
 import { usePrimaryEnvironmentId } from "../state/environments";
 import { readLocalApi } from "../localApi";
 import { settleAndAdvance, snoozeAndAdvance } from "../settleAndAdvance";
-import { configuredHostedAppUrl } from "../hostedPairing";
+import { copiedLinkOrigin } from "../hostedPairing";
 import {
   deriveLogicalProjectKeyFromSettings,
   derivePhysicalProjectKey,
@@ -86,6 +87,8 @@ export function useThreadActionMenu(input: {
   readonly onStartRename?: (() => void) | undefined;
   readonly onFind?: ((threadRef: ScopedThreadRef) => void) | undefined;
   readonly canShareWithGuest: boolean;
+  /** Natron: someone else works on the thread's box. */
+  readonly hasColleague: boolean;
   /** Only where the menu belongs to the open thread, which is what the shortcuts act on. */
   readonly shortcutLabel?: ThreadActionMenuState["shortcutLabel"];
 }) {
@@ -172,6 +175,7 @@ export function useThreadActionMenu(input: {
         supports,
         snoozePresets,
         canShareWithGuest,
+        ...(input.hasColleague ? { askedColleague: thread.lookRequest?.to ?? null } : {}),
         canMoveWorkspace:
           thread.lineage.relationshipToParent !== "subagent" &&
           threadCanStartHandoff(thread.handoff) &&
@@ -346,6 +350,9 @@ export function useThreadActionMenu(input: {
         case "share-guest":
           openGuestShareDialog(threadRef);
           return;
+        case "ask-colleague":
+          openAskDialog(threadRef);
+          return;
         case "turn-into-project": {
           const result = await turnThreadIntoProject(threadRef);
           if (result._tag === "Success") {
@@ -385,7 +392,7 @@ export function useThreadActionMenu(input: {
           return;
         case "copy-thread":
           void copyThreadReference(
-            threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), m),
+            threadChipCopyTarget(threadRef, thread.title, copiedLinkOrigin(), m),
           );
           return;
         case "repeat-on-schedule":
@@ -398,9 +405,12 @@ export function useThreadActionMenu(input: {
           copyThreadIdToClipboard(thread.id, { threadId: thread.id });
           return;
         case "archive": {
-          if (confirmThreadArchive) {
+          const notYours = notYoursToArchiveLines(thread, m);
+          if (confirmThreadArchive || notYours.length > 0) {
             const confirmed = await settlePromise(() =>
-              api.dialogs.confirm(m(msg`Archive thread "${{ title: thread.title }}"?`)),
+              api.dialogs.confirm(
+                [m(msg`Archive thread "${{ title: thread.title }}"?`), ...notYours].join("\n"),
+              ),
             );
             if (confirmed._tag === "Failure" || !confirmed.value) return;
           }

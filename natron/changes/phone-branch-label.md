@@ -1,0 +1,1 @@
+- **A new thread shows its branch on a phone.** Below the prompt it says "main" instead of "From …n (remote)", which also cut "New worktree" short.

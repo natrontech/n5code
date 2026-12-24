@@ -459,6 +459,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
+  // Natron: a warning often ends with what to do, so three lines of it show without a click.
+  const showWarningIndicator = workEntry.sourceActivityKind === "runtime.warning";
+  const clampLabel = showWarningIndicator && labelOnly && !expanded;
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
   const opensFileName = expanded && item?.type === "file_change";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the label fits on one line
@@ -466,10 +469,15 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     const label = labelRef.current;
     const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;
     if (!label || !measures || !previewText) return;
-    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
+    const measure = () =>
+      setLabelCutOff(
+        clampLabel
+          ? label.scrollHeight > label.clientHeight + 1
+          : label.scrollWidth > label.clientWidth,
+      );
     measure();
     return observeResize(label, measure);
-  }, [labelOnly, expanded, opensFileName, labelCutOff, previewText]);
+  }, [labelOnly, clampLabel, expanded, opensFileName, labelCutOff, previewText]);
   const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
   const selectableLabel = wrapLabel || opensFileName;
   const commandNotice =
@@ -580,7 +588,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     );
   }
   const toneIconClassName = workToneIconClassName(workEntry.tone);
-  const showWarningIndicator = workEntry.sourceActivityKind === "runtime.warning";
   const showFailedIndicator =
     !showWarningIndicator && workEntryDisplayIndicatesToolFailure(workEntry);
   const showDestructiveRowStyle =
@@ -745,7 +752,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           : undefined
       }
       toggle={rowToggleProps}
-      wrapLabel={wrapLabel}
+      wrapLabel={wrapLabel || clampLabel}
       icon={
         <span
           className={iconWrapperClass}
@@ -769,9 +776,11 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                 answerPreview || responseNote || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
                 wrapLabel
                   ? "whitespace-pre-wrap wrap-anywhere"
-                  : commandNotice
-                    ? "flex"
-                    : "truncate",
+                  : clampLabel
+                    ? "line-clamp-3 wrap-anywhere"
+                    : commandNotice
+                      ? "flex"
+                      : "truncate",
                 selectableLabel && "select-text!",
                 headingClass,
               )}
@@ -862,7 +871,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
             <span
               className={cn(
                 "flex size-4 shrink-0 items-center justify-center",
-                wrapLabel && "mt-1",
+                (wrapLabel || clampLabel) && "mt-1",
                 !expanded &&
                   "opacity-0 transition-opacity group-hover/timeline-row:opacity-100 group-focus-within/timeline-row:opacity-100 pointer-coarse:opacity-100",
               )}

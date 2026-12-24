@@ -10,7 +10,7 @@ import { readLastReplies } from "./lastReplies.ts";
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 const at = (minute: number) => `2026-12-01T00:0${minute}:00.000Z`;
 
-const seedThread = (id: string, runs: ReadonlyArray<ReadonlyArray<string>>) =>
+const seedThread = (id: string, runs: ReadonlyArray<ReadonlyArray<string>>, status = "completed") =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`INSERT INTO orchestration_v2_projection_threads ${sql.insert({
@@ -33,7 +33,7 @@ const seedThread = (id: string, runs: ReadonlyArray<ReadonlyArray<string>>) =>
         ordinal,
         provider: "claudeAgent",
         provider_instance_id: "claudeAgent",
-        status: "completed",
+        status,
         requested_at: at(ordinal),
         payload_json: "{}",
       })}`;
@@ -51,6 +51,48 @@ const seedThread = (id: string, runs: ReadonlyArray<ReadonlyArray<string>>) =>
       }
     }
   });
+
+const seedItem = (runId: string, ordinal: number, type: string, message: string, id = type) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`INSERT INTO orchestration_v2_projection_turn_items ${sql.insert({
+      turn_item_id: `turn-item:run:${runId}:signal:${id}`,
+      thread_id: runId.replace(/-run-\d+$/, ""),
+      run_id: runId,
+      ordinal,
+      type,
+      status: "completed",
+      updated_at: at(ordinal),
+      payload_json: encodeJson({ message }),
+    })}`;
+  });
+
+it.effect("reads why the latest run was stopped", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* seedThread("person", [["I start."]], "interrupted");
+    yield* seedItem("person-run-0", 1, "run_interrupt_request", "Stopped by Person B");
+    yield* seedItem("person-run-0", 2, "run_interrupt_result", "Stopped by the provider");
+    yield* seedThread("restart", [["I start."]], "cancelled");
+    yield* seedItem(
+      "restart-run-0",
+      1,
+      "system_notice",
+      "The server restarted.",
+      "server-recovery",
+    );
+    yield* seedThread("unknown", [["I start."]], "interrupted");
+    yield* seedItem("unknown-run-0", 1, "system_notice", "A tool is missing.");
+    const reasons = yield* readLastReplies(
+      sql,
+      ["person", "restart", "unknown"].map((id) => ThreadId.make(id)),
+    );
+    assert.deepStrictEqual(reasons, {
+      [ThreadId.make("person")]: "Stopped by Person B",
+      [ThreadId.make("restart")]: "The server restarted.",
+    });
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
 
 it.effect("reads how the latest run ended, and nothing for a silent one", () =>
   Effect.gen(function* () {

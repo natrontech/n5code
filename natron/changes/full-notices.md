@@ -1,0 +1,1 @@
+- **Notices you can read.** A yellow notice in a thread shows up to three lines instead of one, so the part that says what to do is no longer cut off.

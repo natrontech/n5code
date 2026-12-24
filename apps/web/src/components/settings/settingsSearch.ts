@@ -1147,12 +1147,6 @@ const SETTINGS_SEARCH_ITEMS = [
     desktopOnly: true,
   },
   {
-    id: "mobile-app",
-    title: msg("Mobile app"),
-    to: "/settings/about",
-    searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
-  },
-  {
     id: "welcome-page",
     title: msg("Welcome page"),
     to: "/settings/about",
@@ -1161,7 +1155,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "privacy-policy",
-    title: msg("Privacy policy"),
+    title: msg("Privacy"),
     to: "/settings/about",
     searchTerms: [msg("Legal"), msg("telemetry analytics usage data tracking legal opt out")],
   },
@@ -1309,7 +1303,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "mcp-servers",
-    title: msg("MCP servers"),
+    title: msg("Connectors"),
     to: "/settings/tools",
     scope: "environment",
     mcpGatewayOnly: true,

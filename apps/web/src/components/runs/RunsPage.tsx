@@ -5,6 +5,7 @@ import type {
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models";
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { BotIcon, CalendarClockIcon, FolderIcon, HistoryIcon, SearchIcon } from "lucide-react";
@@ -75,9 +76,17 @@ export interface RunsSearch {
 
 type RunsStatus = "working" | "needsPerson" | "failed";
 
+/** A schedule's run that ended midway: the rows runStatusPresentation shows as a yellow Stopped. */
+function wasCutOff({ latestRun, createdByClient }: EnvironmentThreadShell) {
+  return (
+    (latestRun?.status === "interrupted" || latestRun?.status === "cancelled") &&
+    scheduledTaskIdOfOrigin(createdByClient) !== null
+  );
+}
+
 function hasRunsStatus(thread: EnvironmentThreadShell, wanted: RunsStatus) {
   // Every failure is a run to find again, also a settled one.
-  if (wanted === "failed") return resolveThreadListStatus(thread) === "failed";
+  if (wanted === "failed") return resolveThreadListStatus(thread) === "failed" || wasCutOff(thread);
   const status = currentStatus(thread);
   return (wanted === "working" ? WORKING : NEEDS_PERSON).has(status);
 }
@@ -439,6 +448,7 @@ function RunStats(props: {
   const today = props.runs.filter((run) => run.atMs >= startOfDay).length;
   const counts = countThreads(props.runs.map((run) => run.thread));
   const failed = props.runs.filter((run) => hasRunsStatus(run.thread, "failed")).length;
+  const cutOff = props.runs.some(({ thread }) => thread.settledAt === null && wasCutOff(thread));
   const newestFailed = props.runs.find((run) => currentStatus(run.thread) === "failed");
   const toggle = (status: RunsStatus) => () =>
     props.onStatusChange(props.status === status ? null : status);
@@ -480,9 +490,11 @@ function RunStats(props: {
           onPress={toggle("needsPerson")}
         />
         <RunStat
-          label={gt`Failed`}
+          label={gt`Failed or cut off`}
           value={failed}
-          className={counts.failed > 0 ? "text-destructive" : undefined}
+          className={
+            counts.failed > 0 ? "text-destructive" : cutOff ? "text-warning-foreground" : undefined
+          }
           pressed={props.status === "failed"}
           onPress={toggle("failed")}
         />
@@ -550,13 +562,14 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
           to="/$environmentId/$threadId"
           params={{ environmentId: thread.environmentId, threadId: thread.id }}
           // The link covers its row, so the whole row opens the thread.
-          className="block truncate text-sm font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          className="block truncate text-sm font-medium text-foreground outline-none @max-md:line-clamp-2 @max-md:whitespace-normal after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
           {thread.title}
         </Link>
-        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+        {/* Beside the project, a phone would show only the first few letters of how it ended. */}
+        <span className="flex min-w-0 items-center gap-x-2 text-muted-foreground @max-md:flex-wrap">
           {project === null ? null : (
-            <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5">
+            <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5 @max-md:max-w-full">
               <ProjectFavicon project={project} className="size-3.5" />
               <span className="truncate">{projectTitle}</span>
             </span>

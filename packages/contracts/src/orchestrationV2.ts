@@ -127,7 +127,8 @@ export const OrchestrationV2ClientOrigin = Schema.Struct({
   label: Schema.String,
   // Natron: on a schedule's runs, the client that made the schedule. It outlives a one-time one.
   maker: Schema.optional(Schema.Struct({ sessionId: TrimmedNonEmptyString, label: Schema.String })),
-  // Natron: on a thread, who last settled or snoozed it when that wasn't the person behind it.
+  // Natron: on a thread, who last settled, snoozed or archived it. Only when that wasn't the
+  // person behind it.
   putAwayBy: Schema.optional(Schema.String),
 });
 export type OrchestrationV2ClientOrigin = typeof OrchestrationV2ClientOrigin.Type;
@@ -3650,6 +3651,8 @@ export const OrchestrationV2Command = Schema.Union([
     type: Schema.Literal("thread.archive"),
     commandId: CommandId,
     threadId: ThreadId,
+    // Natron: the connection it came from, filled in by the server.
+    visitor: Schema.optional(OrchestrationV2ClientOrigin),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.guest-share.close"),
@@ -4714,7 +4717,10 @@ export type OrchestrationV2ThreadFamily = typeof OrchestrationV2ThreadFamily.Typ
 
 export const OrchestrationV2GetThreadTitlesInput = Schema.Struct({
   threadIds: Schema.Array(ThreadId),
-  /** Natron: asks for the start of each thread's last reply instead. A new value reads again. */
+  /**
+   * Natron: asks for the start of each thread's last reply instead, or for why its last run was
+   * stopped. A new value reads again.
+   */
   lastRepliesAt: Schema.optional(Schema.String),
 });
 

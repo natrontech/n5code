@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -9,9 +11,11 @@ import { T, useGT } from "gt-react";
 import { EyeIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useColleagues, useOwnName } from "~/state/n5";
+import { useQuietThreadShell } from "~/state/entities";
+import { hasColleagueAtom, useColleagues, useOwnName } from "~/state/n5";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
+import { DialogWindow } from "../DialogWindow";
 import { PersonMark } from "../team/PersonMark";
 import { Button } from "../ui/button";
 import {
@@ -26,6 +30,7 @@ import {
 import { Radio, RadioGroup } from "../ui/radio-group";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
+import { askDialog, openAskDialog } from "./askDialogState";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import { askedTitle } from "./lookRequestText";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
@@ -69,6 +74,8 @@ function AskDialog(props: ThreadProps & { readonly to?: string; readonly onClose
   const { onClose, to } = props;
   const { set, pending } = useSetLookRequest(props);
   const colleagues = useColleagues(props.environmentId);
+  const threadRef = scopeThreadRef(props.environmentId, props.threadId);
+  const title = useQuietThreadShell(threadRef)?.title ?? "";
   const [picked, setPicked] = useState(to ?? null);
   const [note, setNote] = useState("");
   const chosen = picked ?? (colleagues.length === 1 ? colleagues[0] : undefined);
@@ -92,8 +99,8 @@ function AskDialog(props: ThreadProps & { readonly to?: string; readonly onClose
           <DialogTitle>
             {to === undefined ? gt`Ask a colleague to look` : gt`Answer ${{ name: to }}`}
           </DialogTitle>
-          <DialogDescription>
-            <T>They find this thread in their inbox. Its agent does not see your message.</T>
+          <DialogDescription className="wrap-anywhere">
+            {gt`They find "${{ title }}" in their inbox. Its agent does not see your message.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -139,20 +146,27 @@ function AskDialog(props: ThreadProps & { readonly to?: string; readonly onClose
   );
 }
 
-/** Opens the dialog. Not there while this person has no colleague on the box. */
-export function AskToLook(props: ThreadProps) {
-  const gt = useGT();
-  const [open, setOpen] = useState(false);
-  const colleagues = useColleagues(props.environmentId);
-  if (colleagues.length === 0) return null;
+/** The dialog, opened from a thread's menus and from its details. */
+export function AskDialogHost() {
+  const request = useAtomValue(askDialog.atom);
+  if (request === null) return null;
+  const close = () => askDialog.close(request);
   return (
-    <>
-      <ThreadDetailsControl onClick={() => setOpen(true)}>
-        <EyeIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-        <span className="truncate">{gt`Ask a colleague to look`}</span>
-      </ThreadDetailsControl>
-      {open ? <AskDialog {...props} onClose={() => setOpen(false)} /> : null}
-    </>
+    <DialogWindow key={request.id} onWindowClosed={close}>
+      <AskDialog {...request.threadRef} onClose={close} />
+    </DialogWindow>
+  );
+}
+
+/** Opens the dialog. Not there while this person has no colleague on the box. */
+export function AskToLook({ environmentId, threadId }: ThreadProps) {
+  const gt = useGT();
+  if (!useAtomValue(hasColleagueAtom(environmentId))) return null;
+  return (
+    <ThreadDetailsControl onClick={() => openAskDialog(scopeThreadRef(environmentId, threadId))}>
+      <EyeIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+      <span className="truncate">{gt`Ask a colleague to look`}</span>
+    </ThreadDetailsControl>
   );
 }
 

@@ -113,7 +113,7 @@ import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useActiveCopyReferenceTarget } from "../hooks/useActiveCopyReferenceTarget";
-import { configuredHostedAppUrl } from "../hostedPairing";
+import { copiedLinkOrigin } from "../hostedPairing";
 import { copyActiveReference, resolveActiveReferenceCopyTarget } from "../lib/copyThreadReference";
 import { moveDraftToProject } from "../lib/moveDraftToProject";
 import {
@@ -251,6 +251,7 @@ import {
 } from "./CommandPalette.logic";
 import { resolveEnvironmentOptionLabel } from "./BranchToolbar.logic";
 import { CommandPaletteContent, type PendingInputSelection } from "./CommandPaletteContent";
+import { pastedThreadItems, pastedThreadRefs } from "./CommandPalettePastedThread";
 import {
   selectCommandPaletteClientSettings,
   useEnvironmentLookups,
@@ -647,7 +648,7 @@ function OpenCommandPaletteDialog(props: {
             threadRef: scopeThreadRef(activeThread.environmentId, activeThread.id),
             title: activeThread.title,
           },
-          hostedAppUrl: configuredHostedAppUrl(),
+          hostedAppUrl: copiedLinkOrigin(),
         },
         messages,
       )
@@ -2284,7 +2285,26 @@ function OpenCommandPaletteDialog(props: {
 
   const isLinkedThreadSearch =
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
-  const searchedGroups = filterCommandPaletteGroups(
+  // Natron: a pasted thread link or ID opens that thread, whatever else would match.
+  const pastedItems = pastedThreadItems({
+    refs:
+      currentView === null
+        ? pastedThreadRefs(
+            deferredQuery,
+            environments.map((environment) => environment.environmentId),
+            [window.location.origin],
+          )
+        : [],
+    threadItems: allThreadItems,
+    title: gt`Open thread`,
+    icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+    environmentLabel: (environmentId) =>
+      environments.find((environment) => environment.environmentId === environmentId)?.label,
+    open: async (ref) => {
+      await navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
+    },
+  });
+  const matchingGroups = filterCommandPaletteGroups(
     {
       activeGroups,
       query: deferredQuery,
@@ -2328,6 +2348,10 @@ function OpenCommandPaletteDialog(props: {
     },
     messages,
   );
+  const searchedGroups =
+    pastedItems.length > 0
+      ? [{ value: "pasted-thread", label: gt`Threads`, items: pastedItems }]
+      : matchingGroups;
   // Jump shortcuts number the project rows as shown, so a pin cannot move a number to another row.
   const filteredGroups = searchedGroups.map((group) => {
     if (group.value !== NEW_THREAD_IN_GROUP) return group;

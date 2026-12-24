@@ -222,22 +222,26 @@ it("names who asks a colleague to look from the connection, and leaves the owner
   expect(ask({ ...command, lookRequest: null })).toHaveProperty("lookRequest", null);
 });
 
-it("names who opened a thread from the connection, never from the client's claim", () => {
-  const visit: OrchestrationV2Command = {
-    type: "thread.visit",
+it("names who opened or archived a thread from the connection, never from the client's claim", () => {
+  const claim = {
     commandId: CommandId.make("command:thread-management:visit"),
     threadId: ThreadId.make("thread:thread-management:visit"),
-    visitedAt: "2026-09-07T00:00:00.000Z",
     visitor: { sessionId: "forged", label: "Person B" },
   };
+  const commands: ReadonlyArray<OrchestrationV2Command> = [
+    { ...claim, type: "thread.visit", visitedAt: "2026-09-07T00:00:00.000Z" },
+    { ...claim, type: "thread.archive" },
+  ];
   const provenance = { createdBy: "user", creationSource: "web" } as const;
   const createdByClient = { sessionId: "real", label: "Person C" };
-  expect(
-    ThreadManagementService.withCreationProvenance(visit, { ...provenance, createdByClient }),
-  ).toHaveProperty("visitor", createdByClient);
-  expect(ThreadManagementService.withCreationProvenance(visit, provenance)).not.toHaveProperty(
-    "visitor",
-  );
+  for (const command of commands) {
+    expect(
+      ThreadManagementService.withCreationProvenance(command, { ...provenance, createdByClient }),
+    ).toHaveProperty("visitor", createdByClient);
+    expect(ThreadManagementService.withCreationProvenance(command, provenance)).not.toHaveProperty(
+      "visitor",
+    );
+  }
 });
 
 it.effect(

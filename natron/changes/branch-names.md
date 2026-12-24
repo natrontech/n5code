@@ -1,0 +1,2 @@
+- **Branches named after the work.** A new thread's branch is called `feat/add-search` or `fix/login-timeout` instead of `t3/add-search`. For a fixed prefix or your own rules, open Settings, Worktrees. Existing branches keep their names.
+- **Two more texts say N5.** "T3 home folder" in Settings and "T3's browser" in the command's help had been left out.

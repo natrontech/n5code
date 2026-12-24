@@ -1,0 +1,1 @@
+- **History says why a run stopped.** A stopped or failed run shows the reason in its line, such as the time limit, a restart or the name of who stopped it. Stopped schedule runs are always yellow.

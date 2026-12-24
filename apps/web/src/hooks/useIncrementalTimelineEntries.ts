@@ -1,5 +1,6 @@
 import { useLocale, useMessages } from "gt-react";
 import { useState } from "react";
+import { withoutAnsweredRestarts } from "../restartNotices";
 import {
   deriveTimelineEntriesFromVisibleTurnItemsWithState,
   type TimelineEntriesInput,
@@ -101,6 +102,7 @@ export function useIncrementalTimelineEntries(
     timelineInput.resolve,
     {
       ...timelineInput,
+      visibleTurnItems: withoutAnsweredRestarts(timelineInput.visibleTurnItems),
       resolve: timelineInput.resolve ?? resolve,
       locale,
     },

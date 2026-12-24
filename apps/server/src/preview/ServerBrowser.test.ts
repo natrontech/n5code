@@ -1783,6 +1783,63 @@ it.effect("a new frame cap restarts the screencast for the same viewer, which ke
   ).pipe(Effect.provide(layer)),
 );
 
+it.effect("tells the other viewers who took control, and stops when they let go", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { browser, tabId } = yield* ready;
+      const person = yield* browser.attachViewer({ ...viewerInput(tabId, true), name: "Person B" });
+      const other = yield* browser.attachViewer(viewerInput(tabId, true));
+      const control = (viewer: ServerBrowser.ServerBrowserViewer) =>
+        Effect.map(Queue.clear(viewer.output), (items) =>
+          items.findLast((item) => item._tag === "control"),
+        );
+
+      yield* person.input({ type: "takeControl" });
+      expect(yield* control(other)).toMatchObject({
+        controller: "another-viewer",
+        controllerName: "Person B",
+      });
+      const own = yield* control(person);
+      expect(own).toMatchObject({ controller: "you" });
+      expect(own).not.toHaveProperty("controllerName");
+
+      yield* person.input({ type: "releaseControl" });
+      expect(yield* control(other)).not.toHaveProperty("controllerName");
+    }),
+  ).pipe(Effect.provide(layer)),
+);
+
+it.effect("hands control to a viewer who takes over, and lets go of the other's keys", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { browser, tabId } = yield* ready;
+      const person = yield* browser.attachViewer(viewerInput(tabId, true));
+      const typed = contexts[0]!.sessions.at(-1)!.send;
+      const other = yield* browser.attachViewer({ ...viewerInput(tabId, true), name: "Person B" });
+      const sent = contexts[0]!.sessions.at(-1)!.send;
+      yield* person.input({ type: "takeControl" });
+      yield* person.input({ type: "key", action: "down", key: "a", code: "KeyA", text: "a" });
+      expect(typed).toHaveBeenCalledWith("Input.dispatchKeyEvent", expect.anything());
+      typed.mockClear();
+      yield* Queue.clear(person.output);
+
+      yield* other.input({ type: "takeControl" });
+
+      expect(sent).toHaveBeenCalledWith(
+        "Input.dispatchKeyEvent",
+        expect.objectContaining({ type: "keyUp", key: "a" }),
+      );
+      const states = (yield* Queue.clear(person.output)).filter((item) => item._tag === "control");
+      expect(states.at(-1)).toMatchObject({
+        controller: "another-viewer",
+        controllerName: "Person B",
+      });
+      yield* person.input({ type: "key", action: "down", key: "b", code: "KeyB", text: "b" });
+      expect(typed).not.toHaveBeenCalledWith("Input.dispatchKeyEvent", expect.anything());
+    }),
+  ).pipe(Effect.provide(layer)),
+);
+
 it.effect(
   "pausing a controlling viewer releases held keys and mouse buttons in order while keeping control",
   () =>

@@ -101,7 +101,9 @@ import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { copyActiveReference } from "~/lib/copyThreadReference";
+import { cn } from "~/lib/utils";
 import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
 import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
@@ -456,6 +458,8 @@ export function IssuesPage() {
     durationMs,
   );
   const renderedSurface = presence.value?.activeSurface ?? null;
+  // A phone has no room for the list beside the panel.
+  const panelFillsPage = useMediaQuery("max-md") && rightPanelState.isOpen && presence.present;
   const panelEnvironmentId =
     (renderedSurface?.environmentId as EnvironmentId | undefined) ??
     capableEnvironments[0]?.environmentId ??
@@ -829,13 +833,39 @@ export function IssuesPage() {
     </div>
   );
 
+  const panelControls = (
+    <PanelLayoutControls
+      showTerminalControl={false}
+      showThreadPanelControl={false}
+      terminalAvailable={false}
+      terminalOpen={false}
+      terminalShortcutLabel={null}
+      threadPanelOpen={false}
+      threadPanelPresentation="inline"
+      threadPanelShortcutLabel={null}
+      onToggleThreadPanel={() => undefined}
+      rightPanelAvailable={panelSurface !== null}
+      rightPanelOpen={rightPanelState.isOpen}
+      rightPanelShortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggle")}
+      rightPanelUnavailableLabel={gt`Select an issue first`}
+      onToggleTerminal={() => undefined}
+      onToggleRightPanel={toggleRightPanel}
+    />
+  );
+
   return (
     <SidebarInset
       {...workspaceAreaProps("issues", 1)}
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
       <div className="relative flex min-h-0 flex-1">
-        <div className="@container/issue-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
+        <div
+          inert={panelFillsPage}
+          className={cn(
+            "@container/issue-list flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background",
+            panelFillsPage ? "w-0 flex-none" : "flex-1",
+          )}
+        >
           <WorkspacePageHeader
             electron={isElectron}
             reserveNativeControls={!rightPanelState.isOpen}
@@ -854,23 +884,7 @@ export function IssuesPage() {
               className="flex items-center gap-1 [-webkit-app-region:no-drag]"
               data-workspace-titlebar-controls
             >
-              <PanelLayoutControls
-                showTerminalControl={false}
-                showThreadPanelControl={false}
-                terminalAvailable={false}
-                terminalOpen={false}
-                terminalShortcutLabel={null}
-                threadPanelOpen={false}
-                threadPanelPresentation="inline"
-                threadPanelShortcutLabel={null}
-                onToggleThreadPanel={() => undefined}
-                rightPanelAvailable={panelSurface !== null}
-                rightPanelOpen={rightPanelState.isOpen}
-                rightPanelShortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggle")}
-                rightPanelUnavailableLabel={gt`Select an issue first`}
-                onToggleTerminal={() => undefined}
-                onToggleRightPanel={toggleRightPanel}
-              />
+              {panelFillsPage ? null : panelControls}
             </div>
           </WorkspacePageHeader>
 
@@ -884,7 +898,7 @@ export function IssuesPage() {
                     : "flex flex-wrap items-center gap-2"
                 }
               >
-                <div className="min-w-0 basis-full @lg/issue-list:min-w-48 @lg/issue-list:basis-0 @lg/issue-list:flex-1">
+                <div className="min-w-0 basis-full @3xl/issue-list:basis-0 @3xl/issue-list:flex-1">
                   <PullRequestSearchInput
                     value={search.q ?? ""}
                     label={gt`Search issues`}
@@ -972,6 +986,8 @@ export function IssuesPage() {
             ref={rightPanelTabsRef}
             mode="inline"
             open={rightPanelState.isOpen}
+            maximized={panelFillsPage}
+            layoutControls={panelFillsPage ? panelControls : undefined}
             keybindings={keybindings}
             getShortcutContext={getShortcutContext}
             widthStorageKey="t3code:issue-panel-width"

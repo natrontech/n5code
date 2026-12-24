@@ -932,6 +932,40 @@ describe("MessagesTimeline work rows", () => {
     },
   );
 
+  it("shows a warning in full, and three lines of a long one until it is opened", async () => {
+    setup();
+    const warning = "The server restarted before the agent was done. Send a message to go on.";
+    const renderWarning = async (text: string) => {
+      const screen = await renderTimeline(
+        deriveTimelineEntriesFromVisibleTurnItems({
+          visibleTurnItems: [
+            v2Item("system_notice", {
+              id: "warning",
+              runId: null,
+              message: text,
+              updatedAt: DateTime.makeUnsafe(CREATED_AT),
+            }),
+          ],
+          optimisticMessages: [],
+        }),
+      );
+      screen.container.style.width = "390px";
+      return screen;
+    };
+    {
+      await using screen = await renderWarning(warning);
+      const label = page.getByText(warning, { exact: true });
+      await vi.waitFor(() => expect(label.element().clientHeight).toBeGreaterThan(40));
+      expect(screen.buttons(warning)).toEqual([]);
+    }
+    await using screen = await renderWarning(`${warning} `.repeat(6).trim());
+    const toggle = await vi.waitFor(() => screen.button(/^The server restarted/));
+    const closedHeight = toggle.offsetHeight;
+    await click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.offsetHeight).toBeGreaterThan(closedHeight);
+  });
+
   it("toggles an answered feedback report from the keyboard", async () => {
     setup();
     using consoleError = vi.spyOn(console, "error");
@@ -2048,6 +2082,7 @@ describe("MessagesTimeline attachments", () => {
         context: { version: 1, records: [comment] },
       }),
     ]);
+    await expect.element(page.getByText("Is this still needed?")).toBeVisible();
     await click(screen.button(/^Review comment,/));
     const dialog = page.getByRole("dialog");
     await expect.element(dialog.getByText("Is this still needed?")).toBeVisible();

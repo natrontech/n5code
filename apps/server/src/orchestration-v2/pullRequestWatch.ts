@@ -5,6 +5,7 @@ import type {
   PullRequestDetail,
   ThreadPullRequestWatch,
 } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import * as DateTime from "effect/DateTime";
 
 /** Bounds consecutive comment-only wakes to stop bot reply loops; check, conflict, or push news resets it. */
@@ -524,13 +525,13 @@ export function pullRequestWatchEndMessage(input: {
     : "was closed without merging";
   return {
     text: [
-      `Pull request #${input.number} (${input.url}) ${how}, so T3 Code stopped watching it.`,
+      `Pull request ${pullRequestNumber(input.number, input.url)} (${input.url}) ${how}, so T3 Code stopped watching it.`,
       ...(merged ? [] : ["If it is reopened, call watch_pull_request to watch it again."]),
     ].join(" "),
     notification: {
       source: { kind: "monitor" },
       outcome: merged ? "completed" : "updated",
-      summary: `#${input.number}: ${merged ? "merged" : "closed"}, stopped watching`,
+      summary: `${pullRequestNumber(input.number, input.url)}: ${merged ? "merged" : "closed"}, stopped watching`,
     },
   };
 }
@@ -548,7 +549,7 @@ export function pullRequestWatchMessage(input: {
     commit: input.headSha === null ? "" : ` on ${input.headSha.slice(0, 7)}`,
   };
   const text = [
-    `Update on pull request #${input.number} (${input.url}), which T3 Code is watching for you:`,
+    `Update on pull request ${pullRequestNumber(input.number, input.url)} (${input.url}), which T3 Code is watching for you:`,
     ...changes.flatMap((change) => changeLines(change, context)),
     "",
     exhausted
@@ -574,7 +575,7 @@ export function pullRequestWatchMessage(input: {
         : changes.every((change) => change.kind === "checks-passed")
           ? "completed"
           : "updated",
-      summary: `#${input.number}: ${summary.join(", ")}`,
+      summary: `${pullRequestNumber(input.number, input.url)}: ${summary.join(", ")}`,
     },
   };
 }

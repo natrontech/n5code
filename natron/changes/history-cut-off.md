@@ -1,0 +1,1 @@
+- **History counts runs that were cut off.** A schedule's run that hit the time limit, or that a shutdown of the server ended, now counts in "Failed or cut off". Before, the page said "Failed 0" after a night of cut-off runs.

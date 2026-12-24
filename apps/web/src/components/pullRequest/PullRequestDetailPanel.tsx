@@ -96,6 +96,7 @@ import {
   pullRequestAuthenticationSettingsProvider,
   sourceControlClients,
 } from "@t3tools/client-runtime/source-control-clients";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { PullRequestThreadLinks } from "./PullRequestThreadLinks";
 import { vcsEnvironment } from "~/state/vcs";
 import { RelativeTime } from "~/components/RelativeTime";
@@ -137,6 +138,7 @@ import { SourceControlAppAccessNotice } from "../SourceControlAppAccessNotice";
 import { DiffPanelLoadingState } from "../DiffPanelShell";
 import { PullRequestsUnavailableState } from "./PullRequestsUnavailableState";
 import type { PullRequestAgentSelectionInput } from "./PullRequestCodeTab";
+import { OwnLoginAction, useOwnLoginStep } from "./OwnLoginAction";
 import { openOnHostLabel } from "./pullRequestLinkContextMenu";
 import { PullRequestMarkdownContext } from "./PullRequestMarkdown";
 import { pullRequestMarkdownExtensions } from "./pullRequestMarkdown.logic";
@@ -546,6 +548,7 @@ export function PullRequestDetailPanel({
   } = usePullRequestDetail(environmentId, reference, matchingListEntry, { loadActivity });
   const codeTabAvailable = detail === null || detail.capabilities.diff;
   const hostClient = sourceControlClients.get(detail?.provider);
+  const ownStep = useOwnLoginStep(environmentId, detail);
   const artifactsUrl = detail?.capabilities.artifacts
     ? hostClient.changeRequestArtifactsUrl?.(detail.url)
     : null;
@@ -742,7 +745,7 @@ export function PullRequestDetailPanel({
     event.stopPropagation();
     if (!event.repeat)
       copyReference(
-        `#${reference.number}`,
+        pullRequestNumber(reference.number, detail?.url ?? reference.host),
         resolve(
           msg`Failed to copy ${select(
             { term: changeRequestTermKind(terminology) },
@@ -1906,7 +1909,8 @@ export function PullRequestDetailPanel({
               <PullRequestPrimaryAction
                 mergeBlockedReason={mergeBlockedReason}
                 pullRequestKey={pullRequestKey}
-                primaryAction={primaryAction}
+                // The host refuses this merge until a person has approved.
+                primaryAction={ownStep && primaryAction === "merge" ? null : primaryAction}
                 autoMergeArmed={autoMergeArmed}
                 armedAutoMergeLabel={armedAutoMergeLabel}
                 pendingAutoMergeLabel={pendingAutoMergeLabel}
@@ -1917,6 +1921,9 @@ export function PullRequestDetailPanel({
                 perform={perform}
                 resolveConflicts={resolveConflictsControl}
               />
+              {ownStep ? (
+                <OwnLoginAction step={ownStep} url={detail.url} host={hostClient.label} />
+              ) : null}
               {checkoutControl}
               <PullRequestActionsMenu
                 environmentId={environmentId}

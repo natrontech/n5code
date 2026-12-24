@@ -106,6 +106,7 @@ import { useBrowserDefaults } from "~/browser/browserDefaults";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { useTheme } from "~/hooks/useTheme";
 import { useDeviceState } from "~/state/device";
 import type { PreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
@@ -555,7 +556,7 @@ function RightPanelEmptyState(props: {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       role="group"
-      aria-label={gt`Open a surface`}
+      aria-label={gt`Open next to the chat`}
       data-surface-launcher-keys={
         props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
       }
@@ -566,7 +567,7 @@ function RightPanelEmptyState(props: {
     >
       <div className="w-full max-w-xs py-6">
         <h3 className="mb-3 text-center font-medium text-foreground text-sm">
-          <T>Open a surface</T>
+          <T>Open next to the chat</T>
         </h3>
         <div className="flex flex-col gap-0.5">
           {actions.map((action) =>
@@ -678,7 +679,7 @@ function surfaceTitle(
         getTerminalLabel(surface.activeTerminalId, resolve)
       );
     case "pull-request":
-      return `#${surface.number}`;
+      return pullRequestNumber(surface.number, surface.url ?? surface.host);
     case "pull-requests":
       return resolve(msg("Linked items"));
     case "subagents":

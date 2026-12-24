@@ -33,6 +33,7 @@ import {
 } from "@t3tools/client-runtime/pull-request-list-merge";
 import { toSortableTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { foldPullRequestCompletionSearch } from "@t3tools/shared/pullRequestComposerTrigger";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import type { PullRequestListSort } from "./pullRequestListPreferences";
 
 export interface EnvironmentPullRequestStat extends PullRequestDiffStat {
@@ -297,7 +298,7 @@ export function matchesPullRequestQuery(entry: PullRequestListEntry, query: stri
   const normalizedQuery = foldPullRequestCompletionSearch(query.trim());
   if (normalizedQuery.length === 0) return true;
   const haystack = foldPullRequestCompletionSearch(
-    `#${entry.number} ${entry.title} ${entry.repository} ${entry.headBranch} ${entry.author?.login ?? ""}`,
+    `#${entry.number} ${pullRequestNumber(entry.number, entry.url)} ${entry.title} ${entry.repository} ${entry.headBranch} ${entry.author?.login ?? ""}`,
   );
   return normalizedQuery.split(/\s+/u).every((term) => haystack.includes(term));
 }

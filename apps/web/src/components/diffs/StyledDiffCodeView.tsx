@@ -32,6 +32,13 @@ export const DIFF_VIEW_UNSAFE_CSS = `${DIFF_SURFACE_THEME_UNSAFE_CSS}
   --diffs-fg-search-match-override: currentColor;
 }
 
+/* Natron: the comment button and the lines a comment marks are neutral, not the library's blue. */
+[data-utility-button],
+[data-selected-line] {
+  --diffs-modified-base: var(--code-foreground);
+  --diffs-selection-number-fg: var(--code-foreground);
+}
+
 :is(
   [data-line],
   [data-line-annotation],

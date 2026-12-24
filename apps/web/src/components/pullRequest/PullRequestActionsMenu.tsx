@@ -14,6 +14,7 @@ import type {
   PullRequestRef,
   ScopedThreadRef,
 } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import {
   ArrowUpRightIcon,
   BookOpenIcon,
@@ -494,7 +495,7 @@ export function PullRequestActionsMenu({
         <MenuItem
           onClick={() =>
             copyReference(
-              `#${reference.number}`,
+              pullRequestNumber(reference.number, detail.url),
               resolve(
                 msg`Failed to copy ${select(
                   { term: changeRequestTermKind(terminology) },

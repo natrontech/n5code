@@ -851,6 +851,31 @@ describe("sidebar settled pagination", () => {
     expect(screen.container.querySelector('[data-sidebar-row="shelf:settled"]')).toBeNull();
   });
 
+  // Natron: a colleague's thread opened from the Inbox or a link had no row in one's own list.
+  it("lists the open thread, also when it is not the chosen person's", async () => {
+    const key = "t3code.sidebarThreadOwner";
+    window.localStorage.setItem(key, JSON.stringify("person:Person B"));
+    using stack = new DisposableStack();
+    stack.defer(() => window.localStorage.removeItem(key));
+    stack.defer(() => vi.mocked(useThreadRouteTarget).mockReset());
+    const activeProject = project("active");
+    const threads = [threadShell(activeProject.id, 0), threadShell(activeProject.id, 1)];
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({
+      kind: "server",
+      threadRef: { environmentId: activeProject.environmentId, threadId: threads[1]!.id },
+    });
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
+    expect(screen.container.textContent).not.toContain("Thread 0");
+  });
+
   // regression: #55393 one offline environment's failed page blocked revealing rows other environments already loaded
   it("reveals loaded rows while another environment's page has failed", async () => {
     const originalShelf = vi.mocked(shelfHooks.useOlderSettledShelf).getMockImplementation()!;

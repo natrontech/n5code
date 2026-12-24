@@ -1,0 +1,1 @@
+- **Pull requests and issues fill the page on a phone.** The menu button no longer covers the tab, and an open issue has its button back to the list.

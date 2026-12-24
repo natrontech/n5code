@@ -6,6 +6,7 @@ import {
   PREVIEW_STREAM_UNAVAILABLE_CLOSE_CODE,
   PreviewStreamHostSetup,
 } from "@t3tools/contracts";
+import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -22,6 +23,7 @@ import {
 } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 
+import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import { authenticateMediaRequest, failEnvironmentInternal } from "../auth/http.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import { assetResponseHeaders } from "../http.ts";
@@ -113,6 +115,11 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
     return HttpServerResponse.text("Not Found", { status: 404 });
   }
   const sessions = yield* SessionStore.SessionStore;
+  const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+  const name = yield* serverAuth.listClientSessions(session.sessionId).pipe(
+    Effect.map((clients) => clients.find((client) => client.current)?.client.label),
+    Effect.orElseSucceed(() => undefined),
+  );
   const stream = Effect.scoped(
     Effect.gen(function* () {
       const attached = yield* browser
@@ -124,6 +131,7 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
           maxHeight: intParam(params, "maxHeight", 800, MAX_FRAME_HEIGHT),
           quality: intParam(params, "quality", DEFAULT_QUALITY, 100),
           ...(paused ? { paused: true } : {}),
+          ...(isPersonName(name) ? { name } : {}),
         })
         .pipe(
           Effect.map((viewer) => ({ _tag: "attached" as const, viewer })),

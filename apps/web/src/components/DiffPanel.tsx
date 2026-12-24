@@ -1318,9 +1318,8 @@ export default function DiffPanel({
     }
   };
 
-  // Two pickers leave no room for these in a phone-width panel, where a split view cannot fit anyway.
-  const narrowHeaderHidden =
-    repositorySections.length > 0 ? "@max-[30rem]/diff-header:hidden" : undefined;
+  // The pickers need this room in a phone-width panel, where a split view cannot fit anyway.
+  const narrowHeaderHidden = "@max-[30rem]/diff-header:hidden";
   const headerRow = (
     <>
       <div className="@container/diff-refs flex min-w-0 flex-1 items-center gap-3 [-webkit-app-region:no-drag]">
@@ -1604,7 +1603,10 @@ export default function DiffPanel({
         )}
         {canSelectBranchBase && (
           <div
-            className="flex min-w-0 max-w-full items-center gap-2 overflow-hidden text-xs text-muted-foreground"
+            className={cn(
+              "flex min-w-0 max-w-full items-center gap-2 overflow-hidden text-xs text-muted-foreground",
+              narrowHeaderHidden,
+            )}
             aria-label={gt`Comparing ${{ head: comparisonHeadRef }} against ${{ base: comparisonBaseRef }}`}
           >
             <Tooltip>
@@ -1835,24 +1837,26 @@ export default function DiffPanel({
         >
           <TextWrapIcon className="size-3.5" />
         </SharedTooltipTrigger>
-        <SharedTooltipTrigger
-          render={
-            <Toggle
-              aria-label={
-                diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
-              }
-              variant="ghost"
-              size="sm"
-              pressed={diffIgnoreWhitespace}
-              onPressedChange={(pressed) => {
-                useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
-              }}
-            />
-          }
-          label={diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`}
-        >
-          <PilcrowIcon className="size-3.5" />
-        </SharedTooltipTrigger>
+        <span className={cn("contents", narrowHeaderHidden)}>
+          <SharedTooltipTrigger
+            render={
+              <Toggle
+                aria-label={
+                  diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`
+                }
+                variant="ghost"
+                size="sm"
+                pressed={diffIgnoreWhitespace}
+                onPressedChange={(pressed) => {
+                  useDiffPanelSessionStore.getState().setIgnoreWhitespace(Boolean(pressed));
+                }}
+              />
+            }
+            label={diffIgnoreWhitespace ? gt`Show whitespace changes` : gt`Hide whitespace changes`}
+          >
+            <PilcrowIcon className="size-3.5" />
+          </SharedTooltipTrigger>
+        </span>
         {testFileCount > 0 && (
           <SharedTooltipTrigger
             render={

@@ -2,7 +2,7 @@
 
 import type { OrchestrationV2ThreadOpens } from "@t3tools/contracts";
 
-import { WORKTREE_BRANCH_PREFIX } from "./git.ts";
+import { WORKTREE_BRANCH_PREFIXES } from "./git.ts";
 import { graphemeCutIndex } from "./String.ts";
 
 const ALPHANUMERIC = /[\p{L}\p{N}]/u;
@@ -2091,21 +2091,21 @@ let lastLinkedItemQuery:
 
 /**
  * What a query names when it is a pull request or issue as a whole: a number with or without
- * "#", "pr", or "issue"; a key ("ENG-12"); "owner/repo#12" or "group/sub/repo#12"; or a link.
+ * "#", "!", "pr", or "issue"; a key ("ENG-12"); "owner/repo#12" or "group/sub/repo!12"; or a link.
  * Anything else is null.
  */
 function parseLinkedItemQuery(normalizedQuery: string): LinkedItemQuery | null {
   if (lastLinkedItemQuery?.query === normalizedQuery) return lastLinkedItemQuery.parsed;
   const query = (exactPhrase(normalizedQuery) ?? normalizedQuery).trim();
-  const number = /^(?:(pr|pull request|pull|issue)\s*)?#?\s*(\d+)$/.exec(query);
+  const number = /^(?:(pr|pull request|pull|issue)\s*)?[#!]?\s*(\d+)$/.exec(query);
   const parsed: LinkedItemQuery | null = number
     ? { ...(number[1] ? { kind: number[1] === "issue" ? "issue" : "pr" } : {}), key: number[2]! }
     : /^[a-z][a-z0-9_]*-\d+$/.test(query)
       ? { kind: "issue", key: query }
       : // "host/owner/repo/issues/7#123" is a link with a fragment, not a scoped reference.
-        /^[\w.-]+(?:\/[\w.-]+)+#\d+$/.test(query) &&
+        /^[\w.-]+(?:\/[\w.-]+)+[#!]\d+$/.test(query) &&
           !(LINK.test(query) && HAS_ITEM_ROUTE.test(query))
-        ? { scoped: query }
+        ? { scoped: query.replace("!", "#") }
         : LINK.test(query)
           ? { link: canonicalLink(query) }
           : null;
@@ -2261,13 +2261,13 @@ export interface SearchMatchHint {
 // "t3 connect" would match nearly every thread.
 // Only before more text, so typing "t3/" does not empty the list for a keystroke.
 const WORKTREE_BRANCH_PREFIX_PATTERN = new RegExp(
-  `^(?:(?:${WORKTREE_BRANCH_PREFIX}|t3code)/(?=\\S)|${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{8}$))`,
+  `^(?:(?:${WORKTREE_BRANCH_PREFIXES}|t3code)/(?=\\S)|${WORKTREE_BRANCH_PREFIXES}-(?=[0-9a-f]{8}$))`,
 );
 
 // The flat prefix anywhere in a query, while its hex is still being typed, so
 // "t3-abcd" and "connect t3-abcd1234" still reach the stripped branch field.
 const FLAT_BRANCH_QUERY_PREFIX_PATTERN = new RegExp(
-  `(^| )${WORKTREE_BRANCH_PREFIX}-(?=[0-9a-f]{1,8}(?: |$))`,
+  `(^| )${WORKTREE_BRANCH_PREFIXES}-(?=[0-9a-f]{1,8}(?: |$))`,
   "g",
 );
 
@@ -2406,8 +2406,8 @@ function prepareThreadQuery(normalizedQuery: string): PreparedThreadQuery {
   if (lastThreadQuery?.query === normalizedQuery) return lastThreadQuery;
   const phrase = exactPhrase(normalizedQuery);
   const stripped = (phrase ?? normalizedQuery)
-    .replace(/^(?:pr|pull request|pull)\s*(?=#?\d)/, "")
-    .replace(/^#\s*/, "")
+    .replace(/^(?:pr|pull request|pull)\s*(?=[#!]?\d)/, "")
+    .replace(/^(?:#|!(?=\d))\s*/, "")
     .replace(WORKTREE_BRANCH_PREFIX_PATTERN, "")
     .replace(FLAT_BRANCH_QUERY_PREFIX_PATTERN, "$1");
   const fieldQuery = phrase === null || stripped.length === 0 ? stripped : `"${stripped}"`;

@@ -7,7 +7,8 @@ import {
 } from "@t3tools/client-runtime/state/thread-status";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import type { ServerProvider } from "@t3tools/contracts";
+import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
+import type { ServerProvider, ThreadPullRequestLink } from "@t3tools/contracts";
 import { concernsPerson, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Atom } from "effect/reactivity";
 
@@ -112,6 +113,57 @@ const inboxThreadsAtom = Atom.family((now: string) =>
   }).pipe(Atom.withEquality(sameThreads), Atom.withLabel("web-n5-inbox-threads")),
 );
 
+/** "unchecked": the repository has no checks, so nothing vouches for the change yet. */
+export type PersonsTurn = "merge" | "review" | "unchecked";
+
+/** A pull request an agent opened that now waits for a person, and the thread it came from. */
+export interface InboxPullRequest {
+  readonly thread: EnvironmentThreadShell;
+  readonly link: ThreadPullRequestLink;
+  readonly turn: PersonsTurn;
+}
+
+/**
+ * What a person can do with a pull request an agent opened. Null while it is the agent's turn: a
+ * draft, checks that run or fail, conflicts, requested changes.
+ */
+export function personsTurn({ source, snapshot }: ThreadPullRequestLink): PersonsTurn | null {
+  // A thread that only reviews or watches a pull request didn't ask for it.
+  if (source !== "created" || snapshot?.state !== "open" || snapshot.isDraft) return null;
+  if (snapshot.mergeability === "conflicting") return null;
+  if (snapshot.reviewDecision === "changes-requested") return null;
+  if (snapshot.checksState != null && snapshot.checksState !== "passing") return null;
+  if (snapshot.reviewDecision === "review-required") return "review";
+  return snapshot.checksState == null ? "unchecked" : "merge";
+}
+
+const updatedAt = ({ link }: InboxPullRequest) => link.snapshot?.updatedAt ?? link.linkedAt;
+
+const samePullRequests = (
+  left: readonly InboxPullRequest[],
+  right: readonly InboxPullRequest[],
+): boolean =>
+  left.length === right.length &&
+  left.every(({ thread, link }, index) => {
+    const other = right[index];
+    return thread.id === other?.thread.id && link === other.link;
+  });
+
+/** Newest first, each once, for the same people as a question in its thread. */
+const inboxPullRequestsAtom = Atom.make((get): readonly InboxPullRequest[] => {
+  const byKey = new Map<string, InboxPullRequest>();
+  for (const thread of get(environmentThreadShells.visibleThreadShellsAtom)) {
+    if (thread.deletedAt !== null || WORKING.has(resolveThreadListRowStatus(thread))) continue;
+    const scope = get(alertScopeAtom(thread.environmentId));
+    if (!concernsPerson(thread.createdByClient, scope, false)) continue;
+    for (const link of thread.pullRequests) {
+      const turn = personsTurn(link);
+      if (turn !== null) byKey.set(threadPullRequestKeyOf(link), { thread, link, turn });
+    }
+  }
+  return [...byKey.values()].sort((left, right) => updatedAt(right).localeCompare(updatedAt(left)));
+}).pipe(Atom.withEquality(samePullRequests), Atom.withLabel("web-n5-inbox-pull-requests"));
+
 const fullLimits = (provider: ServerProvider) =>
   (provider.usageLimits?.windows ?? []).filter(
     (window) => window.usedPercent >= LIMIT_WARNING_PERCENT,
@@ -119,6 +171,7 @@ const fullLimits = (provider: ServerProvider) =>
 
 export function useInbox() {
   const threads = useAtomValue(inboxThreadsAtom(`${useNowMinute()}:00.000Z`));
+  const pullRequests = useAtomValue(inboxPullRequestsAtom);
   const boxes = useBoxTrouble();
   const upkeep = useAtomValue(upkeepFailuresAtom);
   const connectors = useAtomValue(mcpFailuresByEnvironmentAtom).flatMap(
@@ -139,6 +192,8 @@ export function useInbox() {
   return {
     waiting,
     finished: threads.filter((entry) => !entry.waiting),
+    /** Not counted as urgent: no agent stands still until someone merges. */
+    pullRequests,
     boxes,
     upkeep,
     connectors,

@@ -1,0 +1,1 @@
+- **Projects show the whole repository name on a phone.** "New thread" is an icon there, so the name has room.

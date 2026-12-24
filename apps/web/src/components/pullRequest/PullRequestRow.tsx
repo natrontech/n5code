@@ -2,6 +2,7 @@ import type { PullRequestAction } from "@t3tools/contracts";
 import { type EnvironmentPullRequestEntry } from "@t3tools/client-runtime/pull-request-list-merge";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { T, useMessages } from "gt-react";
 import { EyeIcon, SearchIcon, type LucideIcon } from "lucide-react";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
@@ -263,7 +264,7 @@ function PullRequestRowImpl({
                 });
               }}
             >
-              #{entry.number}
+              {pullRequestNumber(entry.number, entry.url)}
             </span>
           }
           title={entry.title}

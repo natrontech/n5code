@@ -39,6 +39,7 @@ import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useAtomValue } from "@effect/atom-react";
+import { hasColleagueAtom } from "~/state/n5";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -53,6 +54,7 @@ import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
+import { ThreadHeaderChanges } from "./ThreadHeaderChanges";
 import { ThreadHeaderOrigin } from "./ThreadHeaderOrigin";
 import { ThreadHeaderTriage } from "./ThreadHeaderTriage";
 import { ThreadViewers } from "./ThreadViewers";
@@ -72,6 +74,9 @@ interface ChatHeaderProps {
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  /** Natron: the folder whose changes the header counts, and what opens them. */
+  changesCwd?: string | null;
+  onOpenChanges?: () => void;
 }
 
 function resolveRenameCommit(input: {
@@ -97,6 +102,8 @@ export const ChatHeader = memo(function ChatHeader({
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
+  changesCwd,
+  onOpenChanges,
 }: ChatHeaderProps) {
   const gt = useGT();
   const projects = useProjects();
@@ -117,6 +124,7 @@ export const ChatHeader = memo(function ChatHeader({
     AuthOrchestrationOperateScope,
   );
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
+  const hasColleague = useAtomValue(hasColleagueAtom(activeThreadEnvironmentId));
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
@@ -232,6 +240,7 @@ export const ChatHeader = memo(function ChatHeader({
     onStartRename: startRename,
     onFind: onFindInThread,
     canShareWithGuest,
+    hasColleague,
     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
   });
   const openMenuFromTitle = (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -289,6 +298,8 @@ export const ChatHeader = memo(function ChatHeader({
       <MiddleTruncate
         data-slot="workspace-breadcrumb-text"
         value={activeProjectName ?? ""}
+        // Natron: on a phone the thread's title needs the room; the icon stays.
+        className="max-sm:sr-only"
         showTitle={false}
         variant="cap-aligned"
       />
@@ -299,7 +310,7 @@ export const ChatHeader = memo(function ChatHeader({
       ref={breadcrumbContainerRef}
       className={cn(
         "@container/thread-head flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
+        rightPanelOpen ? "pr-10" : "pr-27 sm:pr-24",
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -463,6 +474,9 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
+      {isServerThread && changesCwd && onOpenChanges ? (
+        <ThreadHeaderChanges threadRef={activeThreadRef} cwd={changesCwd} onOpen={onOpenChanges} />
+      ) : null}
       {isServerThread ? (
         <ThreadHeaderTriage threadRef={activeThreadRef} readMenu={readMenu} />
       ) : null}

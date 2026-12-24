@@ -38,6 +38,7 @@ import { type M, getMessages, msg, T, useGT, useMessages } from "gt-react";
 
 import { AgentCursorMark } from "~/components/preview/AgentBrowserCursor";
 import { CommandBlock } from "~/components/CommandBlock";
+import { PersonMark } from "~/components/team/PersonMark";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem } from "~/components/ui/menu";
@@ -944,6 +945,7 @@ export function ServerBrowserSurface(props: {
     event.stopPropagation();
   };
 
+  const controllerName = control?.canOperate ? control.controllerName : undefined;
   const handleInput = (event: FormEvent<HTMLTextAreaElement>) => {
     const native = event.nativeEvent;
     if (native instanceof InputEvent && native.isComposing) return;
@@ -967,23 +969,36 @@ export function ServerBrowserSurface(props: {
     >
       <div
         className={cn(
-          "visible relative z-20 flex shrink-0 items-center justify-between gap-2 border-border bg-background px-2 py-1",
+          "visible relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-border bg-background px-2 py-1",
           controlPosition === "bottom" ? "order-last border-t" : "border-b",
         )}
       >
-        <span role="status" className="text-xs text-muted-foreground">
-          {previewStreamControlLabel(control, resolve)}
+        <span
+          role="status"
+          className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          {controllerName ? <PersonMark label={controllerName} small /> : null}
+          <span className="min-w-0 truncate">
+            {controllerName
+              ? gt`${{ name: controllerName }} has control`
+              : previewStreamControlLabel(control, resolve)}
+          </span>
         </span>
         {control?.canOperate ? (
           <Button
             variant="outline"
             size="xs"
-            disabled={control.controller === "another-viewer"}
             onClick={() =>
               send({ type: control.controller === "you" ? "releaseControl" : "takeControl" })
             }
           >
-            {control.controller === "you" ? <T>Release control</T> : <T>Take control</T>}
+            {control.controller === "you" ? (
+              <T>Release control</T>
+            ) : control.controller === "another-viewer" ? (
+              gt`Take over`
+            ) : (
+              <T>Take control</T>
+            )}
           </Button>
         ) : null}
       </div>

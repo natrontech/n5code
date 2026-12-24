@@ -93,6 +93,7 @@ import { ThreadDetailsIssueRows } from "./chat/ThreadDetailsIssueRows";
 import { IssueGlyph, issueStatePresentation } from "./issue/issuePresentation";
 import { useSidebarLinkedIssueState } from "../state/issues";
 import type { ThreadIssueLink } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 
 export interface PrStatusIndicator {
   label: string;
@@ -970,7 +971,7 @@ function ThreadPullRequestMiniListItem({
         aria-hidden
         className={cn("size-3 shrink-0", presentation?.toneClassName ?? "stroke-muted-foreground")}
       />
-      <span className="shrink-0 font-mono tabular-nums">#{number}</span>
+      <span className="shrink-0 font-mono tabular-nums">{pullRequestNumber(number, url)}</span>
       <span className="min-w-0 truncate text-foreground/75" dir={textDirection(title)}>
         {title}
       </span>
@@ -1511,7 +1512,7 @@ export function ThreadSearchPullRequestNumber({
   // Only stacks omit the number in their accessible label.
   const label =
     number !== undefined && inGroup && badge?.kind === "stack"
-      ? `#${number}, ${presentation.label}`
+      ? `${pullRequestNumber(number, url)}, ${presentation.label}`
       : presentation.label;
   const state =
     badge && presentation.more > 0
@@ -1536,7 +1537,7 @@ export function ThreadSearchPullRequestNumber({
     >
       {number !== undefined ? (
         <>
-          <span className="font-mono">#{number}</span>
+          <span className="font-mono">{pullRequestNumber(number, url)}</span>
           {presentation.more > 0 ? <span className="opacity-60">+{presentation.more}</span> : null}
         </>
       ) : (

@@ -112,7 +112,7 @@ import {
 import { isModelPickerOpen } from "../modelPickerVisibility";
 import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
-import { configuredHostedAppUrl } from "../hostedPairing";
+import { copiedLinkOrigin } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
@@ -176,9 +176,16 @@ import {
   useEnvironmentScope,
   useEnvironmentsWithScope,
 } from "../state/session";
-import { ownerPerson, useOwnersLoaded, useOwnerThreads, useSidebarThreadOwner } from "../state/n5";
+import {
+  hasColleagueAtom,
+  ownerPerson,
+  useOwnersLoaded,
+  useOwnerThreads,
+  useSidebarThreadOwner,
+} from "../state/n5";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
+import { openAskDialog } from "./chat/askDialogState";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
@@ -275,7 +282,7 @@ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarNewThreadButton } from "./sidebar/SidebarNewThreadButton";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
-import { notYoursLines, othersThreadsLines } from "./team/othersWork";
+import { notYoursLines, notYoursToArchiveLines, othersThreadsLines } from "./team/othersWork";
 import { PeopleFilter } from "./team/PeopleFilter";
 import {
   composerDraftHasUserContent,
@@ -1248,8 +1255,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [threadOwner, setThreadOwner] = useSidebarThreadOwner();
   const isOwnerThread = useOwnerThreads(threadOwner);
   const ownersLoaded = useOwnersLoaded();
+  // Natron: the open thread keeps its row, also when it belongs to someone the list leaves out.
+  const openRowKey =
+    routeThreadRef === null
+      ? null
+      : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, allThreads));
+  const openRow = allThreads.find((thread) => threadShellKey(thread) === openRowKey);
+  const guestRowKey = openRow === undefined || isOwnerThread(openRow) ? null : openRowKey;
   const threads = allThreads.filter(
-    (thread) => !excludedEnvironmentIds.has(thread.environmentId) && isOwnerThread(thread),
+    (thread) =>
+      !excludedEnvironmentIds.has(thread.environmentId) &&
+      (isOwnerThread(thread) || threadShellKey(thread) === guestRowKey),
   );
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
@@ -2606,6 +2622,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // Natron: another person's list, or learning whose threads are whose, moves nothing.
     threadOwner,
     ownersLoaded,
+    guestRowKey,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
@@ -3419,6 +3436,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canShareWithGuest: appAtomRegistry.get(
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
+                ...(appAtomRegistry.get(hasColleagueAtom(threadRef.environmentId))
+                  ? { askedColleague: thread.lookRequest?.to ?? null }
+                  : {}),
                 canMoveWorkspace: canMoveThreadWorkspace(thread),
                 canContinueElsewhere:
                   threadCanStartHandoff(thread.handoff) &&
@@ -3519,6 +3539,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "share-guest":
             openGuestShareDialog(threadRef);
             return;
+          case "ask-colleague":
+            openAskDialog(threadRef);
+            return;
           case "move-workspace":
             openThreadWorkspaceDialog(threadRef, "project");
             return;
@@ -3562,7 +3585,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "copy-thread":
             void copyThreadReference(
-              threadChipCopyTarget(threadRef, thread.title, configuredHostedAppUrl(), messages),
+              threadChipCopyTarget(threadRef, thread.title, copiedLinkOrigin(), messages),
             );
             return;
           case "repeat-on-schedule":
@@ -3575,9 +3598,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             copyThreadIdToClipboard(thread.id, { threadId: thread.id });
             return;
           case "archive": {
-            if (confirmThreadArchive) {
+            const notYours = notYoursToArchiveLines(thread, messages);
+            if (confirmThreadArchive || notYours.length > 0) {
               const confirmed = await settlePromise(() =>
-                api.dialogs.confirm(gt`Archive thread "${{ title: thread.title }}"?`),
+                api.dialogs.confirm(
+                  [gt`Archive thread "${{ title: thread.title }}"?`, ...notYours].join("\n"),
+                ),
               );
               if (confirmed._tag === "Failure" || !confirmed.value) return;
             }

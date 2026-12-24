@@ -1,0 +1,1 @@
+- **The open thread is always in the list.** With the list set to your own threads, a colleague's thread you opened from the Inbox, the Team page or a link had no row. It now shows up, marked and with its owner's name, for as long as it is open.

@@ -1,6 +1,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { type M, useMessages, T, useGT, select } from "gt-react";
 import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
@@ -103,7 +104,7 @@ function NumberLink({
             },
           )} #${{ number: detail.number }} on host`}
         >
-          #{detail.number}
+          {pullRequestNumber(detail.number, detail.url)}
           <ExternalLinkIcon aria-hidden className="size-2.5" />
         </button>
       }

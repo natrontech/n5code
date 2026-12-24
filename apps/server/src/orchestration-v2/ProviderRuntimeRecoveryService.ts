@@ -836,7 +836,8 @@ export const make = Effect.gen(function* () {
             completedAt: now,
             updatedAt: now,
             type: "system_notice",
-            message: detail,
+            message:
+              "The server restarted before the agent was done. Send a message to go on from here.",
           },
         });
       }

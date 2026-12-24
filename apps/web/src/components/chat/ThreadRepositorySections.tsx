@@ -19,6 +19,7 @@ import type {
   TaskFolder,
   ThreadId,
 } from "@t3tools/contracts";
+import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { useAtomValue } from "@effect/atom-react";
 import {
   ChevronDownIcon,
@@ -27,7 +28,7 @@ import {
   PinOffIcon,
   PlusIcon,
 } from "lucide-react";
-import { useMessages, msg, T, useGT } from "gt-react";
+import { useMessages, msg, part, plural, T, useGT } from "gt-react";
 import { memo, useState } from "react";
 
 import { textDirection } from "~/textDirection";
@@ -40,6 +41,7 @@ import { vcsEnvironment } from "~/state/vcs";
 import { useThreadRepositoryPins, useThreadRepositoryPinsStore } from "~/threadRepositoryPinsStore";
 
 import { GitActionsControl } from "../GitActionsControl";
+import { resolveChangesTotals } from "../GitActionsControl.logic";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { useDiffTotalFormat } from "./DiffStatLabel";
@@ -92,6 +94,7 @@ const RepositorySection = memo(function RepositorySection(props: {
     }),
   );
   const summary = repositorySectionSummary(status.data);
+  const totals = resolveChangesTotals(status.data);
   const expandable = props.showActions || props.removable;
   const expanded = props.expanded && expandable;
   const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
@@ -137,21 +140,32 @@ const RepositorySection = memo(function RepositorySection(props: {
             <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
               {summary.pullRequest ? (
                 <span className="font-sans font-normal text-muted-foreground">
-                  #{summary.pullRequest.number}
+                  {pullRequestNumber(summary.pullRequest.number, summary.pullRequest.url)}
                 </span>
               ) : null}
-              {summary.changedFiles > 0 ? (
+              {totals !== null && totals.insertions + totals.deletions > 0 ? (
                 <span
                   role="group"
-                  aria-label={gt`${{ additions: summary.insertions }} additions, ${{ deletions: summary.deletions }} deletions`}
+                  aria-label={gt`${{ additions: totals.insertions }} additions, ${{ deletions: totals.deletions }} deletions`}
                   className="flex items-baseline gap-2"
                 >
                   <span aria-hidden="true" className="text-diff-addition-foreground">
-                    +{formatDiffTotal(summary.insertions)}
+                    +{formatDiffTotal(totals.insertions)}
                   </span>
                   <span aria-hidden="true" className="text-diff-deletion-foreground">
-                    -{formatDiffTotal(summary.deletions)}
+                    -{formatDiffTotal(totals.deletions)}
                   </span>
+                </span>
+              ) : summary.changedFiles > 0 ? (
+                // Without the branch's totals, new files are listed but their lines aren't counted.
+                <span className="font-sans font-normal text-muted-foreground">
+                  {gt`${plural(
+                    { count: summary.changedFiles },
+                    {
+                      one: part`${{ count: summary.changedFiles }} file`,
+                      other: part`${{ count: summary.changedFiles }} files`,
+                    },
+                  )}`}
                 </span>
               ) : null}
             </span>

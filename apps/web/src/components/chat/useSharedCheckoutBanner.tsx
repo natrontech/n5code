@@ -17,7 +17,13 @@ export function useSharedCheckoutBanner(
   const threads = useQuietThreadShells();
   const { ownsThread } = useOwnership();
   const shared = useIsShared(environmentId);
-  if (!shared || thread === null || thread.projectId === null || thread.worktreePath !== null)
+  if (
+    !shared ||
+    thread === null ||
+    thread.projectId === null ||
+    thread.worktreePath !== null ||
+    thread.runtime?.status === "preparing"
+  )
     return null;
   const project = { environmentId, projectId: thread.projectId };
   const name = otherInCheckout(threads, project, ownsThread, thread.id);

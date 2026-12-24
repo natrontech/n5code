@@ -35,6 +35,10 @@ describe("otherInCheckout", () => {
         thread("Person C", { runtime: null }),
         thread("Person C", { projectId: ProjectId.make("other") }),
         thread("Person C", { worktreePath: "/worktrees/one" }),
+        // Still getting its worktree.
+        thread("Person C", {
+          runtime: { status: "preparing" } as EnvironmentThreadShell["runtime"],
+        }),
       ),
     ).toBeNull();
   });

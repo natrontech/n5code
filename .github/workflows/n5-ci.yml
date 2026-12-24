@@ -36,5 +36,14 @@ jobs:
         run: natron/changelog check HEAD^1
       - uses: ./.github/actions/setup-ci-deps
       - run: node apps/web/node_modules/playwright/cli.js install --only-shell --with-deps chromium
+      # Only the release would notice a broken build, and that runs once a change is on main.
+      - name: Build the app and start its server
+        run: |
+          vp run build:desktop:bundle
+          log="$RUNNER_TEMP/server.log"
+          T3CODE_HOME=$(mktemp -d) node apps/server/dist/bin.mjs serve --port 3773 > "$log" 2>&1 &
+          trap 'kill %1' EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:3773/ |
+            grep '<title>N5 Code' || { cat "$log"; exit 1; }
       - name: Check what N5 changes
         run: vp run check:changed "$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)"

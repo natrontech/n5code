@@ -2,8 +2,8 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   limitResumesAt,
   resolveThreadListStatus,
-  wasScheduledRunStopped,
 } from "@t3tools/client-runtime/state/thread-status";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import type { useGT } from "gt-react";
 
 import { resolveThreadStatusPresentation } from "~/components/sidebar/SidebarThreadRow";
@@ -30,9 +30,11 @@ export function runStatusPresentation(gt: Gt, thread: EnvironmentThreadShell) {
     (latest === "interrupted" || latest === "cancelled"
       ? {
           label: gt`Stopped`,
-          className: wasScheduledRunStopped(thread)
-            ? "text-warning-foreground"
-            : "text-muted-foreground",
+          // Nobody was there when a schedule's run was cut off, so it stands out.
+          className:
+            scheduledTaskIdOfOrigin(thread.createdByClient) === null
+              ? "text-muted-foreground"
+              : "text-warning-foreground",
         }
       : null)
   );

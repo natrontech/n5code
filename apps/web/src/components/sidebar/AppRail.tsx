@@ -56,7 +56,7 @@ function RailItem(props: RailItemProps) {
           />
         ) : null}
       </span>
-      <span className="max-w-full truncate text-2xs/4 font-medium">{label}</span>
+      <span className="max-w-full truncate text-2xs/4 font-medium tracking-tight">{label}</span>
     </>
   );
   const attributes = {
@@ -65,7 +65,7 @@ function RailItem(props: RailItemProps) {
     "aria-label": spoken === undefined ? label : `${label}, ${spoken}`,
     "aria-current": active ? ("page" as const) : undefined,
     className: cn(
-      "flex w-full shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg px-0.5 pt-1.5 pb-1 outline-none transition-colors [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+      "flex w-full shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-lg pt-1.5 pb-1 outline-none transition-colors [-webkit-app-region:no-drag] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
       active
         ? "n5-row-active bg-sidebar-row-active text-sidebar-foreground"
         : "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground data-popup-open:bg-sidebar-row-hover data-popup-open:text-sidebar-foreground",

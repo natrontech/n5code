@@ -1,0 +1,2 @@
+- **The review fits on a phone.** What you are looking at stays readable above the code, also in a thread with several repositories. The comparison target, the split view and the whitespace switch need a wider panel.
+- **The title above the thread list fits on a phone.** "Your threads" was cut off there.

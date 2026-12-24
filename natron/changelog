@@ -21,9 +21,19 @@ missing() { echo "natron/changes: $1. See natron/changes/README.md." >&2; exit 1
 
 case $cmd in
 notes)
-  # N5's own entries first, then what came with a T3 Code release.
-  { added | grep -v '/upstream-' || true; added | grep '/upstream-' || true; } |
-    while read -r f; do git show "$to:$f"; echo; done
+  # What is new first, then the fixes, then what came with a T3 Code release.
+  new='' fixed='' upstream=''
+  for f in $(added); do
+    entry=$(git show "$to:$f")$'\n\n'
+    case $f:$(git log --no-merges --diff-filter=A --format=%s -1 "$to" -- "$f") in
+      */upstream-*) upstream+=$entry ;;
+      *:fix*) fixed+=$entry ;;
+      *) new+=$entry ;;
+    esac
+  done
+  [ -z "$new" ] || printf '### New\n\n%s' "$new"
+  [ -z "$fixed" ] || printf '### Fixed\n\n%s' "$fixed"
+  printf %s "$upstream"
   ;;
 check)
   for f in $(added); do

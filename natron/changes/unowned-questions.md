@@ -1,0 +1,1 @@
+- **No question goes unseen.** When an agent asks something in a thread that was started from a device without a name, the question now shows in everyone's Inbox. Before, it showed only on that device, so nobody saw it once the device was gone.

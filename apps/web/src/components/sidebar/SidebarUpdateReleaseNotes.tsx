@@ -12,6 +12,9 @@ import type { MessageResolver } from "../../i18n/messages";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { openDesktopUpdateReleaseNotes } from "../desktopUpdate.toast";
 
+/** Natron: above this many changes, each one shows its title and folds its text. */
+const FOLD_TEXTS_ABOVE = 10;
+
 type DesktopUpdateShell = Pick<DesktopBridge, "openExternal">;
 
 function keyReleaseNoteItems(items: ReadonlyArray<string>) {
@@ -72,6 +75,8 @@ export function SidebarUpdateReleaseNotes({
   const releasedAt = state.releaseNotes.find(
     (releaseNote) => releaseNote.version === version,
   )?.releasedAt;
+  const foldTexts =
+    state.releaseNotes.reduce((count, { items }) => count + items.length, 0) > FOLD_TEXTS_ABOVE;
 
   return (
     <div className="flex max-h-[calc(var(--available-height)-0.5rem)] min-h-0 w-fit max-w-[min(24rem,calc(100vw-2rem))] flex-col text-left text-pretty">
@@ -129,6 +134,18 @@ export function SidebarUpdateReleaseNotes({
                 <ul className="space-y-1.5 pl-4 text-xs leading-5 text-popover-foreground/90">
                   {keyReleaseNoteItems(releaseNote.items).map(({ item, key }) => {
                     const highlight = /^\*\*([^*]+)\*\* (.+)$/.exec(item);
+                    if (highlight && foldTexts) {
+                      return (
+                        <li className="break-words" key={key}>
+                          <details>
+                            <summary className="cursor-pointer list-outside rounded-sm font-medium marker:text-muted-foreground -outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+                              {highlight[1]}
+                            </summary>
+                            <p className="text-muted-foreground">{highlight[2]}</p>
+                          </details>
+                        </li>
+                      );
+                    }
                     return (
                       <li className="list-disc break-words" key={key}>
                         {highlight ? (

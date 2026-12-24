@@ -94,7 +94,7 @@ export function ToolsSettingsPanel() {
   if (environment === null) {
     return (
       <SettingsPageContainer width="wide">
-        <SettingsSection id="mcp-servers" title={gt`MCP servers`}>
+        <SettingsSection id="mcp-servers" title={gt`Connected`}>
           {null}
         </SettingsSection>
       </SettingsPageContainer>
@@ -174,7 +174,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   const editDisabledReason =
     writeDisabledReason ??
     (canManage && projectScoped
-      ? gt`These servers apply to the whole environment. Select All projects to change them.`
+      ? gt`These connectors apply to every project. Select All projects to change them.`
       : undefined);
   const policy = useManagedPolicy(environmentId);
   // A locked server keeps its sign-in too: removing it would sign out, then fail to save.
@@ -297,7 +297,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
             editDisabledReason={writeDisabledReason}
             lockedReason={lockedReason}
             sectionId={`project-mcp-servers-${project.id}`}
-            title={gt`This project's servers`}
+            title={gt`This project's connectors`}
             description={
               <>
                 <T>Only agents working in this project get these.</T>
@@ -321,13 +321,13 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
         signInNext={signInNext}
         onSignInNextHandled={() => setSignInNext(null)}
         sectionId="mcp-servers"
-        title={gt`MCP servers`}
+        title={gt`Connected`}
         headerAction={
           canManage ? (
             <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
               <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
                 <PlusIcon aria-hidden />
-                <T>Add server</T>
+                <T>Add your own</T>
               </Button>
             </EditControl>
           ) : null
@@ -478,7 +478,7 @@ function McpServerRows({
             title={
               <span className="inline-flex items-center gap-2">
                 <Spinner size="sm" tone="muted" />
-                <T>Checking your MCP servers…</T>
+                <T>Checking your connectors…</T>
               </span>
             }
             role="status"
@@ -487,7 +487,7 @@ function McpServerRows({
           />
         ) : (
           <SettingsRow
-            title={<T>Couldn't check your MCP servers</T>}
+            title={<T>Couldn't check your connectors</T>}
             description={<span role="alert">{query.error}</span>}
             control={
               <Button variant="outline" size="sm" onClick={() => query.refresh()}>
@@ -508,8 +508,8 @@ function McpServerRows({
           title={<T>No connectors yet</T>}
           description={
             <T>
-              A connector is an MCP server. It gives agents tools from another system, such as
-              Grafana or Confluence, for everyone on this box or only for you.
+              A connector gives agents tools from another system, such as Grafana or Confluence, for
+              everyone on this box or only for you.
             </T>
           }
         />
@@ -539,7 +539,7 @@ function McpServerRows({
             )}
           >
             <span>
-              <T context="table column heading for MCP server name">Server</T>
+              <T context="table column heading for MCP server name">Connector</T>
             </span>
             <span>
               <T context="table column heading for MCP server URL or command">Address or command</T>
@@ -1230,7 +1230,7 @@ function AgentMcpServerRows({
       title={gt`Found in your agents`}
       description={
         <T>
-          Servers from your agents' own configs. Adding one copies it to T3 Code without changing
+          Connectors from your agents' own configs. Adding one copies it to T3 Code without changing
           their files.
         </T>
       }
@@ -1298,7 +1298,7 @@ function AgentMcpServerRows({
           if (value !== null) setAgentFilter(value);
         }}
       >
-        <SelectTrigger aria-label={gt`Show servers from`} className="min-w-40" size="sm">
+        <SelectTrigger aria-label={gt`Show connectors from`} className="min-w-40" size="sm">
           <SelectValue>
             {shown === "all" ? (
               <T>All agents</T>
@@ -1331,7 +1331,7 @@ function AgentMcpServerRows({
           )}
         >
           <span>
-            <T context="table column heading for MCP server name">Server</T>
+            <T context="table column heading for MCP server name">Connector</T>
           </span>
           <span>
             <T context="table column heading for MCP server URL or command">Address or command</T>
