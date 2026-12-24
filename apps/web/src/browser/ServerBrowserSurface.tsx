@@ -988,12 +988,17 @@ export function ServerBrowserSurface(props: {
           <Button
             variant="outline"
             size="xs"
-            disabled={control.controller === "another-viewer"}
             onClick={() =>
               send({ type: control.controller === "you" ? "releaseControl" : "takeControl" })
             }
           >
-            {control.controller === "you" ? <T>Release control</T> : <T>Take control</T>}
+            {control.controller === "you" ? (
+              <T>Release control</T>
+            ) : control.controller === "another-viewer" ? (
+              gt`Take over`
+            ) : (
+              <T>Take control</T>
+            )}
           </Button>
         ) : null}
       </div>

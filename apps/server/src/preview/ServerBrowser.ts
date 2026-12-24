@@ -4180,9 +4180,20 @@ const make = Effect.gen(function* () {
           if (!message) return;
           try {
             if (message.type === "takeControl") {
+              // Natron: whoever left with control would lock out everyone else and the agent.
+              // Both calls change the owner at once, so nothing gets in between.
+              const other = [...tab.viewers].find(
+                ({ id }) => id === tab.control.controller && id !== viewer.id,
+              );
+              const leaving =
+                other &&
+                tab.control.release(other.id, async () => {
+                  await releaseViewerInput(other, session);
+                  other.requestedSize = null;
+                });
               const taking = tab.control.take(viewer.id);
               broadcastControl(tab);
-              await taking;
+              await Promise.all([leaving, taking]);
               pushFileChooser(tab);
             } else if (message.type === "releaseControl") {
               const releasing = tab.control.release(viewer.id, async () => {
