@@ -1,0 +1,1 @@
+- **The Inbox shows more of each title.** On a phone, a thread was cut to "Fix the flaky ..." and its agent's last words to "The ...". Titles now take up to two lines, the status sits below them, and "Finished" no longer repeats "Done" on every row.

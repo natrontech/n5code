@@ -179,6 +179,7 @@ function Threads({ entries }: { readonly entries: readonly InboxThread[] }) {
       <ThreadLine
         key={threadKey(thread.environmentId, thread.id)}
         thread={thread}
+        narrow
         // A schedule's runs carry its name as their title.
         place={[schedule === thread.title ? null : schedule, placeOf(thread), settled ?? snoozed]
           .filter((part) => part)

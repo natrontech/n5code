@@ -1,4 +1,5 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { ThreadPullRequestLink } from "@t3tools/contracts";
 import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
@@ -24,10 +25,22 @@ export function ThreadLine(props: {
   readonly mark?: ReactNode;
   /** What a colleague wants of this person. It counts more here than what the agent does. */
   readonly message?: string | undefined;
+  /** For the Inbox: the title gets the width, and a run that simply finished needs no "Done". */
+  readonly narrow?: boolean;
 }) {
   const gt = useGT();
-  const { thread, mark } = props;
-  const status = runStatusPresentation(gt, thread);
+  const { thread, mark, narrow = false } = props;
+  const done =
+    thread.latestRun?.status === "completed" && resolveThreadListStatus(thread) === "ready";
+  const status = narrow && done ? null : runStatusPresentation(gt, thread);
+  const work = (
+    <>
+      <ThreadWork thread={thread} />
+      {status ? (
+        <span className={cn("shrink-0 text-xs font-medium", status.className)}>{status.label}</span>
+      ) : null}
+    </>
+  );
   return (
     <Link
       to="/$environmentId/$threadId"
@@ -41,15 +54,28 @@ export function ThreadLine(props: {
           mark === undefined ? "items-baseline gap-2" : "flex-col",
         )}
       >
-        <span className="truncate text-sm">{thread.title}</span>
+        <span className={cn("text-sm", narrow ? "line-clamp-2 wrap-anywhere" : "truncate")}>
+          {thread.title}
+        </span>
         <span
           className={cn(
-            "flex min-w-0 gap-2 text-xs text-muted-foreground",
+            "group/line flex min-w-0 gap-2 text-xs text-muted-foreground",
             mark === undefined && "max-w-1/2 shrink-0 max-sm:hidden",
             props.message !== undefined && "hidden",
           )}
         >
-          <span className="max-w-full shrink-0 truncate">{props.place}</span>
+          {narrow && props.message === undefined ? work : null}
+          <span
+            className={cn(
+              "max-w-full truncate",
+              // A long project name leaves room for what the agent said.
+              narrow
+                ? "min-w-0 group-has-[[data-last-reply]:not(:empty)]/line:max-w-2/5 group-has-[[data-last-reply]:not(:empty)]/line:shrink-0"
+                : "shrink-0",
+            )}
+          >
+            {props.place}
+          </span>
           {mark === undefined ? null : <LastReply thread={thread} />}
         </span>
         {props.message === undefined ? null : (
@@ -58,12 +84,7 @@ export function ThreadLine(props: {
       </span>
       {props.message !== undefined ? null : (
         <>
-          <ThreadWork thread={thread} />
-          {status ? (
-            <span className={cn("shrink-0 text-xs font-medium", status.className)}>
-              {status.label}
-            </span>
-          ) : null}
+          {narrow ? null : work}
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
           </span>
@@ -100,7 +121,9 @@ export function PullRequestLine(props: {
     <Link {...pullRequestPage(thread, link)} className={ROW}>
       {props.mark}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm">{link.snapshot?.title ?? thread.title}</span>
+        <span className="line-clamp-2 text-sm wrap-anywhere">
+          {link.snapshot?.title ?? thread.title}
+        </span>
         {/* Below the title, which needs the width to say what it is about. */}
         <span className="flex min-w-0 gap-2 text-xs text-muted-foreground">
           <span
