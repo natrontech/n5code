@@ -1,0 +1,1 @@
+- **The Inbox offers notifications.** They were off and hard to find. One click turns them on, and N5 tells you when an agent needs you or is done, even while you work in another app.

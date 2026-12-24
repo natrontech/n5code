@@ -12,6 +12,7 @@ import { AttentionLine, PullRequestLine, ScheduleMark, ThreadLine } from "../tea
 import { usePlaceOf } from "../team/usePlaceOf";
 import { useFixWithAgent } from "../upkeep/useUpkeepActions";
 import { Button } from "../ui/button";
+import { InboxAlertsOffer } from "./InboxAlertsOffer";
 
 /** Natron: everything that waits for this person, then what finished while they were away. */
 export function InboxPanel(props: {
@@ -123,6 +124,7 @@ export function InboxPanel(props: {
           </Section>
         ) : null}
       </div>
+      <InboxAlertsOffer />
     </div>
   );
 }
