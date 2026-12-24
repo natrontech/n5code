@@ -46,7 +46,7 @@ export function offerablePromptSuggestion(
     !/[\p{L}\p{N}]/u.test(text) ||
     isDelegatedAppThread(turn.appThread) ||
     text.startsWith("Delegated task") ||
-    /^Update on pull request #\d+(?: \(|[,:])/i.test(text) ||
+    /^Update on pull request [#!]\d+(?: \(|[,:])/i.test(text) ||
     repeatsAttachmentPrompt(turn, text)
   ) {
     return null;

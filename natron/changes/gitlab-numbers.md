@@ -1,1 +1,1 @@
-- **GitLab merge requests are written !12.** They showed as #12, which on GitLab is an issue. Lists, tabs, "Copy MR number" and what agents read now use GitLab's own sign, and searching for !12 finds the thread.
+- **GitLab merge requests are written !12.** They showed as #12, which on GitLab is an issue. Lists, tabs, "Copy MR number" and what agents read now use GitLab's own sign. Searching for !12 finds the thread, and every field that takes a number accepts it.

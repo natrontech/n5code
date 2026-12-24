@@ -116,6 +116,12 @@ describe("resolveLinkPullRequestInput", () => {
 });
 
 describe("parsePullRequestReference", () => {
+  it("accepts a number as GitHub and as GitLab write it", () => {
+    for (const reference of ["42", "#42", "!42"]) {
+      expect(parsePullRequestReference(reference), reference).toBe("42");
+    }
+  });
+
   it("accepts gh pr checkout commands with raw numbers", () => {
     expect(parsePullRequestReference("gh pr checkout 42")).toBe("42");
     expect(parsePullRequestReference("gh pr co 42")).toBe("42");

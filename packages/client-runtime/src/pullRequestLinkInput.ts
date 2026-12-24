@@ -5,7 +5,7 @@ import { sourceControlClients, type ChangeRequestTerminology } from "./sourceCon
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
-const PULL_REQUEST_NUMBER_PATTERN = /^#?(\d+)$/;
+const PULL_REQUEST_NUMBER_PATTERN = /^[#!]?(\d+)$/;
 
 export function parsePullRequestReference(input: string): string | null {
   const trimmed = input.trim();

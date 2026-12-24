@@ -925,6 +925,7 @@ describe("pullRequestWatchMessage", () => {
       },
     } as const;
     assert.isNull(offerablePromptSuggestion(turn, text));
+    assert.isNull(offerablePromptSuggestion(turn, text.replace("#42", "!42")));
     assert.equal(
       offerablePromptSuggestion(turn, "Update the PR description too"),
       "Update the PR description too",

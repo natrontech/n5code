@@ -88,7 +88,7 @@ function WatchedPullRequest({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const title = pr.title ?? `${link.repository} #${link.number}`;
+  const title = pr.title ?? `${link.repository} ${pullRequestNumber(link.number, link.url)}`;
   const state = resolvePullRequestState(pr, m);
   const checksState = pr.state === "open" ? pr.checksState : null;
   const review = pr.reviewDecision ? reviewDecisionPresentation(pr.reviewDecision) : null;
