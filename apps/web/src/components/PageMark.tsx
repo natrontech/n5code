@@ -2,6 +2,7 @@ import {
   CalendarClockIcon,
   FolderIcon,
   HistoryIcon,
+  LightbulbIcon,
   PlugIcon,
   ServerIcon,
   UsersIcon,
@@ -19,6 +20,7 @@ const PAGE_ICONS = {
   schedules: CalendarClockIcon,
   boxes: ServerIcon,
   connectors: PlugIcon,
+  improve: LightbulbIcon,
 };
 
 export type MarkedPage = keyof typeof PAGE_ICONS;

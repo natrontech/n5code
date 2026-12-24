@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import type { ThreadPullRequestLink } from "@t3tools/contracts";
 import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
@@ -72,6 +73,20 @@ export function ThreadLine(props: {
   );
 }
 
+/** Where N5 shows a thread's pull request, for a `Link`. */
+export const pullRequestPage = (thread: EnvironmentThreadShell, link: ThreadPullRequestLink) => ({
+  to: "/pull-requests" as const,
+  search: {
+    involvement: "all" as const,
+    state: "open" as const,
+    repository: link.repository,
+    number: link.number,
+    selectedHost: link.host,
+    selectedProjectId: thread.projectId,
+    selectedEnvironmentId: thread.environmentId,
+  },
+});
+
 /** A pull request that waits for a person, linked to its page. */
 export function PullRequestLine(props: {
   readonly entry: InboxPullRequest;
@@ -82,19 +97,7 @@ export function PullRequestLine(props: {
   const { thread, link, turn } = props.entry;
   const name = `${link.repository.split("/").at(-1)} ${pullRequestNumber(link.number, link.url)}`;
   return (
-    <Link
-      to="/pull-requests"
-      search={{
-        involvement: "all",
-        state: "open",
-        repository: link.repository,
-        number: link.number,
-        selectedHost: link.host,
-        selectedProjectId: thread.projectId,
-        selectedEnvironmentId: thread.environmentId,
-      }}
-      className={ROW}
-    >
+    <Link {...pullRequestPage(thread, link)} className={ROW}>
       {props.mark}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm">{link.snapshot?.title ?? thread.title}</span>

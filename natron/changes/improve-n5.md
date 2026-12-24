@@ -1,0 +1,1 @@
+- **Improve N5 from inside N5.** "Improve" in the left column takes what is broken, hard to use or missing, with a screenshot if you like. An agent on the box turns it into a pull request. The page shows how far each change is, and what the last releases brought.

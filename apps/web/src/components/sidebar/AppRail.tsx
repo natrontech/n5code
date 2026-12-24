@@ -119,6 +119,7 @@ function Rail({ className }: { readonly className: string }) {
     "/schedules",
     "/boxes",
     "/connectors",
+    "/improve",
     "/usage",
     "/settings",
   ].some(at);
@@ -272,6 +273,11 @@ function Rail({ className }: { readonly className: string }) {
         />
       </nav>
       <div className="flex w-full shrink-0 flex-col items-center gap-0.5 px-1.5 pt-2">
+        <RailItem
+          {...page("improve")}
+          label={gt({ context: "sidebar link: report what should be better in N5" })`Improve`}
+          onClick={go(() => navigate({ to: "/improve" }))}
+        />
         {!hiddenEntries.includes("usage") ? (
           <RailItem
             icon={<ChartNoAxesColumnIcon />}
