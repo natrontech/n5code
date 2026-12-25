@@ -134,6 +134,7 @@ import {
 } from "~/components/schedules/ScheduleLastRuns";
 import { ScheduleInterval, ScheduleMoreOptions } from "~/components/schedules/ScheduleFormParts";
 import { hasMoreOptions } from "~/components/schedules/scheduleForm.logic";
+import { ScheduleProject } from "~/components/schedules/ScheduleProject";
 import { ScheduleReach } from "~/components/schedules/ScheduleReach";
 import { SchedulesPause } from "~/components/upkeep/SchedulesPause";
 import { SuggestedSchedules } from "~/components/upkeep/SuggestedSchedules";
@@ -1145,6 +1146,7 @@ function ScheduledTaskRow({
           {task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread" ? (
             <ScheduledTaskThreadLink environmentId={environmentId} threadId={task.threadId} />
           ) : null}
+          <ScheduleProject environmentId={environmentId} projectId={task.projectId} />
           <ScheduleCreator environmentId={environmentId} creator={task.createdByClient} />
           <ScheduleLastRuns environmentId={environmentId} taskId={task.id} />
           {task.lastRunError ? (
