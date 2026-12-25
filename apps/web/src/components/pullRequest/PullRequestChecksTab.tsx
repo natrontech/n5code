@@ -1,28 +1,40 @@
 import type {
   EnvironmentId,
   PullRequestCheck,
+  PullRequestCheckLogs,
   PullRequestDetail,
   PullRequestRef,
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
-import { TERMINAL_PALETTES, terminalOutputSpans } from "@t3tools/shared/terminalOutput";
+import {
+  TERMINAL_PALETTES,
+  terminalOutputPlainText,
+  terminalOutputSpans,
+} from "@t3tools/shared/terminalOutput";
 import { T, useGT, useMessages } from "gt-react";
 import {
+  CheckIcon,
   ChevronRightIcon,
   CircleDotIcon,
+  CopyIcon,
   ExternalLinkIcon,
   HammerIcon,
   RotateCwIcon,
+  SearchIcon,
 } from "lucide-react";
-import { useImperativeHandle, useState, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
+import { RenderedMarkdownFind } from "~/components/files/RenderedMarkdownFind";
+import { showAnchoredCopyErrorToast } from "~/components/ui/anchoredCopyToast";
 import { Button } from "~/components/ui/button";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTheme } from "~/hooks/useTheme";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
@@ -54,27 +66,20 @@ function scrollToFailure(element: HTMLElement | null) {
 }
 
 function CheckLog({
-  environmentId,
-  reference,
   check,
-  refreshRef,
+  entry,
+  error,
+  text,
+  openFindRef,
 }: {
-  environmentId: EnvironmentId;
-  reference: PullRequestRef;
   check: PullRequestCheck;
-  refreshRef: Ref<() => void>;
+  entry: PullRequestCheckLogs[number] | undefined;
+  error: string | null;
+  text: string;
+  openFindRef: Ref<() => void>;
 }) {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
-  const { data, error, refresh } = useEnvironmentQuery(
-    pullRequestEnvironment.checkLogs({
-      environmentId,
-      input: { ...reference, check: check.name, cacheStatus: check.status },
-    }),
-  );
-  useImperativeHandle(refreshRef, () => refresh, [refresh]);
-  const entry = data?.find((log) => log.url === check.url) ?? data?.[0];
-  const text = entry?.log ? readableCheckLog(entry.log) : "";
 
   if (entry === undefined) {
     return error ? (
@@ -97,44 +102,148 @@ function CheckLog({
   const red = TERMINAL_PALETTES[resolvedTheme][1];
   const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
   return (
-    <div
-      key={text.length}
-      ref={scrollToFailure}
-      tabIndex={0}
-      role="region"
-      aria-label={gt`Log of ${{ check: check.name }}`}
-      className="relative max-h-[50dvh] overflow-y-auto border-t border-border/60 bg-muted/40 px-4 py-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-    >
-      {entry.truncated ? (
-        <p className="pb-3 text-muted-foreground">
-          {entry.detail ?? gt`Only the end of the log is shown.`}
-        </p>
-      ) : null}
-      <pre className="font-mono leading-relaxed whitespace-pre-wrap wrap-anywhere">
-        {spans.map((span, index) => {
-          if (span.style === null) return span.text;
-          const wholeLine =
-            (spans[index - 1]?.text.endsWith("\n") ?? true) &&
-            (spans[index + 1]?.text.startsWith("\n") ?? true);
-          const errorLine = wholeLine && span.style.color === red;
-          return (
-            <span
-              // oxlint-disable-next-line react/no-array-index-key -- spans never reorder and are rebuilt with the text
-              key={index}
-              data-error-line={errorLine || undefined}
-              className={
-                errorLine
-                  ? "-mx-4 inline-block w-[calc(100%+2rem)] bg-destructive/8 px-4"
-                  : undefined
-              }
-              style={span.style}
-            >
-              {span.text}
-            </span>
-          );
-        })}
-      </pre>
+    <div className="border-t border-border/60 bg-muted/40">
+      <RenderedMarkdownFind
+        fileKey={check.name}
+        content={text}
+        rowCount={1}
+        label={gt`Search log`}
+        openRef={openFindRef}
+      >
+        <div
+          key={text.length}
+          ref={scrollToFailure}
+          tabIndex={0}
+          role="region"
+          aria-label={gt`Log of ${{ check: check.name }}`}
+          className="relative mt-2 max-h-[50dvh] overflow-y-auto px-4 pt-1 pb-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        >
+          {entry.truncated ? (
+            <p className="pb-3 text-muted-foreground">
+              {entry.detail ?? gt`Only the end of the log is shown.`}
+            </p>
+          ) : null}
+          <pre
+            data-markdown-find-row={0}
+            className="font-mono leading-relaxed whitespace-pre-wrap wrap-anywhere"
+          >
+            {spans.map((span, index) => {
+              if (span.style === null) return span.text;
+              const wholeLine =
+                (spans[index - 1]?.text.endsWith("\n") ?? true) &&
+                (spans[index + 1]?.text.startsWith("\n") ?? true);
+              const errorLine = wholeLine && span.style.color === red;
+              return (
+                <span
+                  // oxlint-disable-next-line react/no-array-index-key -- spans never reorder and are rebuilt with the text
+                  key={index}
+                  data-error-line={errorLine || undefined}
+                  className={
+                    errorLine
+                      ? "-mx-4 inline-block w-[calc(100%+2rem)] bg-destructive/8 px-4"
+                      : undefined
+                  }
+                  style={span.style}
+                >
+                  {span.text}
+                </span>
+              );
+            })}
+          </pre>
+        </div>
+      </RenderedMarkdownFind>
     </div>
+  );
+}
+
+/** An open check: what can be done with it, then its log. */
+function CheckDetails({
+  environmentId,
+  reference,
+  check,
+  hasLog,
+  refreshRef,
+  hostLink,
+  children,
+}: {
+  environmentId: EnvironmentId;
+  reference: PullRequestRef;
+  check: PullRequestCheck;
+  hasLog: boolean;
+  refreshRef: Ref<() => void>;
+  hostLink: ReactNode;
+  children: ReactNode;
+}) {
+  const gt = useGT();
+  const resolve = useMessages();
+  const { data, error, refresh } = useEnvironmentQuery(
+    hasLog
+      ? pullRequestEnvironment.checkLogs({
+          environmentId,
+          input: { ...reference, check: check.name, cacheStatus: check.status },
+        })
+      : null,
+  );
+  useImperativeHandle(refreshRef, () => refresh, [refresh]);
+  const openFindRef = useRef<() => void>(null);
+  const copyRef = useRef<HTMLButtonElement>(null);
+  const { copyToClipboard, isCopied } = useCopyToClipboard({
+    onError: (copyError) => showAnchoredCopyErrorToast(copyRef, copyError, resolve),
+  });
+  const entry = data?.find((log) => log.url === check.url) ?? data?.[0];
+  const text = entry?.log ? readableCheckLog(entry.log) : "";
+  const copyLabel = isCopied ? gt`Copied` : gt`Copy log`;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-1 px-4 pb-3">
+        {children}
+        <div className="ml-auto flex items-center gap-1">
+          {hostLink}
+          {text === "" ? null : (
+            <>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-label={gt`Search log`}
+                      onClick={() => openFindRef.current?.()}
+                    />
+                  }
+                >
+                  <SearchIcon />
+                </TooltipTrigger>
+                <TooltipPopup>{gt`Search log`}</TooltipPopup>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      ref={copyRef}
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-label={copyLabel}
+                      onClick={() => copyToClipboard(terminalOutputPlainText(text), undefined)}
+                    />
+                  }
+                >
+                  {isCopied ? <CheckIcon className="text-success" /> : <CopyIcon />}
+                </TooltipTrigger>
+                <TooltipPopup>{copyLabel}</TooltipPopup>
+              </Tooltip>
+            </>
+          )}
+        </div>
+      </div>
+      {check.description ? (
+        <p className="px-4 pb-3 text-xs text-muted-foreground wrap-anywhere">{check.description}</p>
+      ) : null}
+      {hasLog ? (
+        <CheckLog check={check} entry={entry} error={error} text={text} openFindRef={openFindRef} />
+      ) : null}
+    </>
   );
 }
 
@@ -261,37 +370,18 @@ export default function PullRequestChecksTab({
               />
             </button>
             {open ? (
-              <>
-                <div className="flex flex-wrap items-center gap-1 px-4 pb-3">
-                  {mayRerun && finished ? (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={rerunning}
-                      onClick={() => void rerun(check.name)}
-                    >
-                      {rerunning ? <Spinner size="sm" /> : <RotateCwIcon />}
-                      <T>Re-run</T>
-                    </Button>
-                  ) : null}
-                  {onFixFinding && isFailing(check) ? (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={pendingFinding !== null}
-                      onClick={() => onFixFinding(finding)}
-                    >
-                      <HammerIcon />
-                      {pendingFinding === pullRequestFindingKey(finding)
-                        ? gt`Preparing...`
-                        : fixCheckLabel}
-                    </Button>
-                  ) : null}
-                  {check.url === null ? null : (
+              <CheckDetails
+                key={check.url}
+                environmentId={environmentId}
+                reference={reference}
+                check={check}
+                hasLog={capabilities.checkLogs === true && check.placeholder !== true}
+                refreshRef={refreshRef}
+                hostLink={
+                  check.url === null ? null : (
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="ml-auto"
                       onClick={() => {
                         if (check.url) void openLink(check.url).catch(console.error);
                       }}
@@ -299,23 +389,34 @@ export default function PullRequestChecksTab({
                       {openLabel}
                       <ExternalLinkIcon />
                     </Button>
-                  )}
-                </div>
-                {check.description ? (
-                  <p className="px-4 pb-3 text-xs text-muted-foreground wrap-anywhere">
-                    {check.description}
-                  </p>
+                  )
+                }
+              >
+                {mayRerun && finished ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={rerunning}
+                    onClick={() => void rerun(check.name)}
+                  >
+                    {rerunning ? <Spinner size="sm" /> : <RotateCwIcon />}
+                    <T>Re-run</T>
+                  </Button>
                 ) : null}
-                {capabilities.checkLogs === true && check.placeholder !== true ? (
-                  <CheckLog
-                    key={check.url}
-                    environmentId={environmentId}
-                    reference={reference}
-                    check={check}
-                    refreshRef={refreshRef}
-                  />
+                {onFixFinding && isFailing(check) ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={pendingFinding !== null}
+                    onClick={() => onFixFinding(finding)}
+                  >
+                    <HammerIcon />
+                    {pendingFinding === pullRequestFindingKey(finding)
+                      ? gt`Preparing...`
+                      : fixCheckLabel}
+                  </Button>
                 ) : null}
-              </>
+              </CheckDetails>
             ) : null}
           </section>
         );

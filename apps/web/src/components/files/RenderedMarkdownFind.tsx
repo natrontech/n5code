@@ -7,11 +7,13 @@ import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 
 import { MarkdownFindContext } from "~/components/chat/markdownFindContext";
@@ -188,6 +190,10 @@ export function RenderedMarkdownFind(props: {
   readonly showRow?: ((row: number) => Promise<void> | void) | undefined;
   /** More text is still to come. Counts and steps wait for it, so each batch is not indexed. */
   readonly loading?: boolean;
+  /** Names the bar and its field; "Find in file" by default. */
+  readonly label?: string;
+  /** Opens the bar, for a button outside it. */
+  readonly openRef?: Ref<() => void>;
   readonly children: ReactNode;
 }) {
   const { fileKey, content, rowCount } = props;
@@ -405,6 +411,8 @@ export function RenderedMarkdownFind(props: {
     if (!open) return;
     inputRef.current?.focus({ preventScroll: true });
     inputRef.current?.select();
+    // A surface inside a longer page can have its bar scrolled out of view.
+    findBarRef.current?.scrollIntoView({ block: "nearest" });
   }, [
     open,
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Each find shortcut bumps the id, so an open bar takes focus and selects its query again.
@@ -441,6 +449,8 @@ export function RenderedMarkdownFind(props: {
       revealId: current.revealId + 1,
     }));
   };
+
+  useImperativeHandle(props.openRef, () => openFind);
 
   const openFromShortcut = useEffectEvent(openFind);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Registers the find shortcut for this surface while it is mounted.
@@ -497,7 +507,7 @@ export function RenderedMarkdownFind(props: {
     activeIndex += search.active?.occurrence ?? 0;
   }
   const cannotStep = counting || total === 0;
-  const label = gt`Find in file`;
+  const label = props.label ?? gt`Find in file`;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>

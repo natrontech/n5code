@@ -1,0 +1,1 @@
+- **Copy and search the log of a check.** Two new buttons in the Checks tab of a pull request copy the log, or find a word in it. Cmd+F or Ctrl+F works there too.
