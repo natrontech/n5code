@@ -66,7 +66,7 @@ export function BoxUpkeep(props: {
   return (
     <section aria-label={title} className="mt-4 flex flex-col gap-2.5">
       <h2 className="px-3 text-xs font-medium text-muted-foreground">{title}</h2>
-      <SettingsGroup className="overflow-hidden">
+      <SettingsGroup className="@container overflow-hidden">
         {query.data === null ? (
           <p className="px-3 py-2.5 text-sm text-muted-foreground">{query.error}</p>
         ) : null}
@@ -82,7 +82,7 @@ export function BoxUpkeep(props: {
                 <span className="truncate text-sm">{job.name}</span>
                 <span
                   className={cn(
-                    "truncate text-xs text-muted-foreground",
+                    "line-clamp-2 text-xs text-muted-foreground wrap-anywhere",
                     job.state === "failed" && !job.running && "text-destructive-foreground",
                   )}
                 >
@@ -95,8 +95,8 @@ export function BoxUpkeep(props: {
                 </span>
               )}
             </button>
-            {/* On a phone these are in the job itself: here they would leave no room for its name. */}
-            <div className="shrink-0 max-sm:hidden">
+            {/* A narrow list has these in the job itself: here they would leave no room for its name. */}
+            <div className="shrink-0 @max-md:hidden">
               {actionFor(job, "xs") ??
                 (job.canRun && mayAct ? (
                   <Button
