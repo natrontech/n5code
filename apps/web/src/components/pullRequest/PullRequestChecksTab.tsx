@@ -36,6 +36,7 @@ import { toastManager } from "~/components/ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useTheme } from "~/hooks/useTheme";
+import { cn } from "~/lib/utils";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -99,7 +100,7 @@ function CheckLog({
       </p>
     );
   }
-  const red = TERMINAL_PALETTES[resolvedTheme][1];
+  const { 1: red, 3: yellow } = TERMINAL_PALETTES[resolvedTheme];
   const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
   return (
     <div className="border-t border-border/60 bg-muted/40">
@@ -133,16 +134,17 @@ function CheckLog({
                 (spans[index - 1]?.text.endsWith("\n") ?? true) &&
                 (spans[index + 1]?.text.startsWith("\n") ?? true);
               const errorLine = wholeLine && span.style.color === red;
+              const warningLine = wholeLine && span.style.color === yellow;
               return (
                 <span
                   // oxlint-disable-next-line react/no-array-index-key -- spans never reorder and are rebuilt with the text
                   key={index}
                   data-error-line={errorLine || undefined}
-                  className={
-                    errorLine
-                      ? "-mx-4 inline-block w-[calc(100%+2rem)] bg-destructive/8 px-4"
-                      : undefined
-                  }
+                  className={cn(
+                    (errorLine || warningLine) && "-mx-4 inline-block w-[calc(100%+2rem)] px-4",
+                    errorLine && "bg-destructive/8",
+                    warningLine && "bg-warning/8",
+                  )}
                   style={span.style}
                 >
                   {span.text}
