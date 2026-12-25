@@ -132,19 +132,22 @@ export function BoxesPage() {
                 description={gt`Add a box over SSH. Agents run there; this app is your window to it.`}
               />
             ) : (
-              <div
-                className={cn(
-                  "grid grid-cols-1 gap-3",
-                  environments.length > 1 && "sm:grid-cols-2",
-                )}
-              >
-                {environments.map((environment) => (
-                  <BoxCard
-                    key={environment.environmentId}
-                    environment={environment}
-                    threads={threadsById.get(environment.environmentId) ?? []}
-                  />
-                ))}
+              // The page's own width counts, not the window's: rail and threads take their share.
+              <div className="@container">
+                <div
+                  className={cn(
+                    "grid grid-cols-1 gap-3",
+                    environments.length > 1 && "@2xl:grid-cols-2",
+                  )}
+                >
+                  {environments.map((environment) => (
+                    <BoxCard
+                      key={environment.environmentId}
+                      environment={environment}
+                      threads={threadsById.get(environment.environmentId) ?? []}
+                    />
+                  ))}
+                </div>
               </div>
             )}
             {environments.filter(hasUpkeep).map((environment) => (
@@ -185,23 +188,26 @@ function BoxCard(props: {
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
 
   return (
-    <SettingsGroup>
-      <div className="flex items-center gap-2 px-3 py-2.5">
-        <span
-          aria-hidden
-          className={cn("size-2 shrink-0 rounded-full", PHASE_DOT[environment.connection.phase])}
-        />
-        <span className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="truncate text-sm font-medium">{environment.label}</span>
-          {/* The green dot says it already, and the name needs the room. */}
-          <span className={cn("truncate text-xs text-muted-foreground", connected && "sr-only")}>
-            {connectionStatusTitle(environment.connection, m)}
+    <SettingsGroup className="@container">
+      {/* The buttons go below a name that has no room beside them. */}
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+        <span className="flex min-w-0 flex-auto items-center gap-2">
+          <span
+            aria-hidden
+            className={cn("size-2 shrink-0 rounded-full", PHASE_DOT[environment.connection.phase])}
+          />
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+            <span className="truncate text-sm font-medium">{environment.label}</span>
+            {/* The green dot says it already, and the name needs the room. */}
+            <span className={cn("truncate text-xs text-muted-foreground", connected && "sr-only")}>
+              {connectionStatusTitle(environment.connection, m)}
+            </span>
           </span>
         </span>
         {connected ? <BoxActions environmentId={environmentId} /> : null}
       </div>
       {sample ? (
-        <div className="grid gap-x-4 gap-y-2.5 px-3 py-3 text-xs sm:grid-cols-3">
+        <div className="grid gap-x-4 gap-y-2.5 px-3 py-3 text-xs @md:grid-cols-3">
           <Gauge
             label={gt`CPU`}
             value={
@@ -252,7 +258,7 @@ function BoxCard(props: {
           <span className="me-auto truncate text-muted-foreground">
             {gt`Version`} {version}
             {version === APP_VERSION ? (
-              <span className="max-sm:hidden">, {gt`same as your app`}</span>
+              <span className="@max-md:hidden">, {gt`same as your app`}</span>
             ) : null}
           </span>
         ) : (
@@ -311,7 +317,7 @@ function BoxActions({ environmentId }: Pick<EnvironmentPresentation, "environmen
   };
 
   return (
-    <span className="flex shrink-0 items-center gap-1">
+    <span className="ms-auto flex flex-wrap items-center justify-end gap-1">
       {others.length > 0 ? (
         <Button size="xs" variant="ghost" onClick={showThreads}>
           {showsOnlyThis ? gt`Show threads of all boxes` : gt`Show its threads`}
@@ -339,15 +345,19 @@ function UseByPerson(props: {
       <h2 className="px-3 text-xs font-medium text-muted-foreground">
         {gt`Use by person, last 7 days`}
       </h2>
-      <SettingsGroup className="overflow-hidden">
+      <SettingsGroup className="@container overflow-hidden">
         <Table className="table-fixed" aria-label={gt`Use by person, last 7 days`}>
           <TableHeader>
             <TableRow>
               <TableHead>{gt`Who`}</TableHead>
               <TableHead className="w-24">
-                <span className="block text-end">{gt`Threads`}</span>
+                <span className={cn("block text-end", labels.size > 1 && "@max-lg:pe-1")}>
+                  {gt`Threads`}
+                </span>
               </TableHead>
-              {labels.size > 1 ? <TableHead>{gt`Mostly on`}</TableHead> : null}
+              {labels.size > 1 ? (
+                <TableHead className="@max-lg:hidden">{gt`Mostly on`}</TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -363,23 +373,37 @@ function UseByPerson(props: {
                     ) : (
                       <PersonMark label={person.name} />
                     )}
-                    <span className="truncate">
-                      {person.schedules
-                        ? gt({ context: "sidebar link: prompts that run on a schedule" })`Schedules`
-                        : person.name || gt`Devices without a name`}
-                    </span>
-                    {person.schedules || person.scheduled === 0 ? null : (
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {gt`${{ count: person.scheduled }} from schedules`}
+                    {/* Beside the notes, a narrow list would cut the name away. */}
+                    <span className="flex min-w-0 flex-col @lg:flex-row @lg:items-baseline @lg:gap-2">
+                      <span className="truncate">
+                        {person.schedules
+                          ? gt({
+                              context: "sidebar link: prompts that run on a schedule",
+                            })`Schedules`
+                          : person.name || gt`Devices without a name`}
                       </span>
-                    )}
+                      {person.schedules || person.scheduled === 0 ? null : (
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {gt`${{ count: person.scheduled }} from schedules`}
+                        </span>
+                      )}
+                      {labels.size > 1 ? (
+                        <span className="truncate text-xs text-muted-foreground @lg:hidden">
+                          {gt`Mostly on`} {labels.get(busiestBox(person.byBox))}
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
                 </TableCell>
                 <TableCell>
-                  <span className="block text-end tabular-nums">{person.total}</span>
+                  <span
+                    className={cn("block text-end tabular-nums", labels.size > 1 && "@max-lg:pe-1")}
+                  >
+                    {person.total}
+                  </span>
                 </TableCell>
                 {labels.size > 1 ? (
-                  <TableCell>
+                  <TableCell className="@max-lg:hidden">
                     <span className="block truncate text-muted-foreground">
                       {labels.get(busiestBox(person.byBox))}
                     </span>

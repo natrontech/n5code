@@ -1,0 +1,1 @@
+- **Boxes reads well in a narrow window.** With more than one box, a phone and a tablet show each box's whole name, its free memory and disk, and the names in "Use by person". The buttons stay inside their card, and a failed job says more of what went wrong.
