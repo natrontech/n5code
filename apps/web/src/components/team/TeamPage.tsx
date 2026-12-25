@@ -108,7 +108,6 @@ export function TeamPage() {
                         thread={entry.thread}
                         place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
                         mark={entry.scheduled ? <ScheduleMark /> : <PersonMark label={entry.by} />}
-                        narrow
                       />
                     ))}
                   />
@@ -164,7 +163,6 @@ export function TeamPage() {
                       thread={entry.thread}
                       place={[entry.by, placeOf(entry.thread)].filter((part) => part).join(" · ")}
                       mark={<ScheduleMark />}
-                      narrow
                     />
                   ))}
                 </SettingsGroup>
@@ -254,7 +252,6 @@ function PersonRow(props: {
             key={threadKey(thread.environmentId, thread.id)}
             thread={thread}
             place={props.placeOf(thread)}
-            narrow
           />
         ))}
       />
