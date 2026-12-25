@@ -1,0 +1,1 @@
+- **Projects shows whole names.** On a tablet or in a narrow window, a project was cut to "Chec..." and its repository to "examp...". They now get the width, as on a phone. Thread titles take up to two lines, with the status and whose thread it is below them, on a phone too.

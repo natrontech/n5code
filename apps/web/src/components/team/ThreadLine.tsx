@@ -18,23 +18,20 @@ import type { InboxPullRequest } from "~/state/inbox";
 const ROW =
   "flex items-center gap-3 px-3 py-2.5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
-/** A thread, linked: with a mark, or indented under its person, where it takes one line unless `narrow`. */
+/** A thread, linked: with a mark, or indented under its person or project. The title gets the width. */
 export function ThreadLine(props: {
   readonly thread: EnvironmentThreadShell;
   readonly place: string;
   readonly mark?: ReactNode;
   /** What a colleague wants of this person. It counts more here than what the agent does. */
   readonly message?: string | undefined;
-  /** For the Inbox and Team: the title gets the width, and the status sits below it. */
-  readonly narrow?: boolean;
 }) {
   const gt = useGT();
-  const { thread, mark, narrow = false } = props;
+  const { thread, mark } = props;
   const done =
     thread.latestRun?.status === "completed" && resolveThreadListStatus(thread) === "ready";
   // Under a person, "Done" tells what they did last from what still runs.
-  const status = narrow && done && mark !== undefined ? null : runStatusPresentation(gt, thread);
-  const oneLine = mark === undefined && !narrow;
+  const status = done && mark !== undefined ? null : runStatusPresentation(gt, thread);
   const work = (
     <>
       <ThreadWork thread={thread} />
@@ -50,27 +47,17 @@ export function ThreadLine(props: {
       className={cn(ROW, mark === undefined && "py-1.5 ps-12")}
     >
       {mark}
-      <span className={cn("flex min-w-0 flex-1", oneLine ? "items-baseline gap-2" : "flex-col")}>
-        <span className={cn("text-sm", narrow ? "line-clamp-2 wrap-anywhere" : "truncate")}>
-          {thread.title}
-        </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 text-sm wrap-anywhere">{thread.title}</span>
         <span
           className={cn(
             "group/line flex min-w-0 gap-2 text-xs text-muted-foreground",
-            oneLine && "max-w-1/2 shrink-0 max-sm:hidden",
             props.message !== undefined && "hidden",
           )}
         >
-          {narrow && props.message === undefined ? work : null}
-          <span
-            className={cn(
-              "max-w-full truncate",
-              // A long project name leaves room for what the agent said.
-              narrow
-                ? "min-w-0 group-has-[[data-last-reply]:not(:empty)]/line:max-w-2/5 group-has-[[data-last-reply]:not(:empty)]/line:shrink-0"
-                : "shrink-0",
-            )}
-          >
+          {props.message === undefined ? work : null}
+          {/* A long project name leaves room for what the agent said. */}
+          <span className="max-w-full min-w-0 truncate group-has-[[data-last-reply]:not(:empty)]/line:max-w-2/5 group-has-[[data-last-reply]:not(:empty)]/line:shrink-0">
             {props.place}
           </span>
           {mark === undefined ? null : <LastReply thread={thread} />}
@@ -80,12 +67,9 @@ export function ThreadLine(props: {
         )}
       </span>
       {props.message !== undefined ? null : (
-        <>
-          {narrow ? null : work}
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
-          </span>
-        </>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
+        </span>
       )}
     </Link>
   );

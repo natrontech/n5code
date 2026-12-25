@@ -200,7 +200,7 @@ function MachineProjects(props: {
           }
         />
       ) : (
-        <SettingsGroup>
+        <SettingsGroup className="@container">
           {entries.map((entry) => (
             <ProjectRow key={entry.project.id} entry={entry} />
           ))}
@@ -236,17 +236,17 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
           <ProjectPicture project={project} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">{title}</span>
-          <span className="text-xs text-muted-foreground max-sm:wrap-anywhere sm:truncate">
+          <span className="line-clamp-2 text-sm font-medium wrap-anywhere">{title}</span>
+          <span className="text-xs text-muted-foreground @max-lg:wrap-anywhere @lg:truncate">
             {project.isScratch
               ? gt`Threads without a repository`
-              : // Two lines on a phone break after a slash, not inside a name.
+              : // Two lines in a narrow list break after a slash, not inside a name.
                 (repository ?? project.workspaceRoot).replaceAll("/", "/\u200b")}
           </span>
         </span>
-        <Faces names={people} className="max-sm:hidden" />
+        <Faces names={people} className="@max-lg:hidden" />
         {newest === undefined ? null : (
-          <span className="min-w-10 shrink-0 text-end whitespace-nowrap text-xs text-muted-foreground tabular-nums max-sm:hidden">
+          <span className="min-w-10 shrink-0 text-end whitespace-nowrap text-xs text-muted-foreground tabular-nums @max-lg:hidden">
             <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(newest)} />
           </span>
         )}
@@ -287,9 +287,9 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
               void startThread({ environmentId: project.environmentId, projectId: project.id })
             }
           >
-            {/* A phone has no room for the words beside a repository's name. */}
-            <SquarePenIcon className="sm:hidden" />
-            <span className="max-sm:hidden">
+            {/* A narrow list has no room for the words beside a repository's name. */}
+            <SquarePenIcon className="@lg:hidden" />
+            <span className="@max-lg:hidden">
               <T>New thread</T>
             </span>
           </Button>
@@ -310,7 +310,7 @@ function ProjectRow({ entry }: { readonly entry: ProjectEntry }) {
         <button
           type="button"
           onClick={showHistory}
-          className="ms-13 cursor-pointer rounded-sm py-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="ms-12 cursor-pointer rounded-sm py-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           {gt`${{ count: more }} more open`}
         </button>
