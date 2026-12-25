@@ -1,0 +1,1 @@
+- **Warnings stand out in the log of a check.** Lines with a warning now have a yellow background, as errors have a red one.
