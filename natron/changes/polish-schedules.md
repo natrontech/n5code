@@ -1,0 +1,1 @@
+- **Schedules name their project.** Each schedule on the Schedules page says which project it works in, so you can tell apart two with the same name.
