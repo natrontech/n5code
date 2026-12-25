@@ -13,10 +13,3 @@ export function readableCheckLog(log: string): string {
       .replace(/^(?:##\[(?:group|command|section|debug|notice)\]|\[command\])/gm, ""),
   ).text;
 }
-
-/** Where the last error line is, from 0 (top) to 1 (end). Cleanup steps can follow the failure. */
-export function failurePosition(log: string): number {
-  const error = log.lastIndexOf("\u001b[0;31m");
-  if (error < 0) return 1;
-  return log.slice(0, error).split("\n").length / log.split("\n").length;
-}

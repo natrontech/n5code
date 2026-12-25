@@ -1,0 +1,2 @@
+- **The log of a check is easier to read.** It uses the full width of the panel, long lines wrap instead of being cut off, and the line with the error is highlighted.
+- **After "Re-run", the check shows as running.** Before, a pull request on GitHub said "No checks reported" for up to a minute.
