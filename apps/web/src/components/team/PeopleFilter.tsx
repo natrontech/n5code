@@ -160,7 +160,8 @@ export function PeopleFilter(props: {
         </ComboboxPopup>
       </Combobox>
       {title || people.length < 2 ? null : (
-        <span className="flex shrink-0 items-center">
+        // A phone's width goes to the page's title; the menu holds everyone.
+        <span className="flex shrink-0 items-center max-sm:hidden">
           {people.slice(0, SHOWN_FACES).map((choice) => (
             <Face
               key={choice.owner}

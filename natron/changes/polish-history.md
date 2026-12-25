@@ -1,0 +1,1 @@
+- **History has room for titles on a phone.** The status moves below the title, as on Team and in the Inbox, so a run's title and how it ended get the width. The same goes for a narrow window. On a phone with several people, the page's name is no longer cut to "Hist...", and the red notice names the failed run in up to two lines.

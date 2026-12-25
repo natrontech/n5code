@@ -298,10 +298,11 @@ export function RunsPage(props: {
             ) : (
               <SettingsGroup className="@container overflow-hidden">
                 {/* The page's own width counts, not the window's: rail and threads take their share.
-                    The narrowest keeps status, thread, the owner's mark and the time. */}
+                    The narrowest keeps thread, the owner's mark and the time, and puts the status
+                    below the title, which needs the width. */}
                 <Table className="table-fixed" aria-label={gt`History`}>
                   <colgroup>
-                    <col className="w-20 @2xl:w-28" />
+                    <col className="w-20 @max-md:hidden @2xl:w-28" />
                     <col />
                     <col className="w-10 @md:w-40 @2xl:w-52" />
                     {showBox ? <col className="w-36 @max-2xl:hidden" /> : null}
@@ -310,11 +311,13 @@ export function RunsPage(props: {
                   </colgroup>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>
+                      <TableHead className="@max-md:hidden">
                         <T>Status</T>
                       </TableHead>
                       <TableHead>
-                        <T context="runs table column: the thread and its project">Run</T>
+                        <span className="@max-md:ps-1">
+                          <T context="runs table column: the thread and its project">Run</T>
+                        </span>
                       </TableHead>
                       <TableHead>
                         <span className="@max-md:sr-only">
@@ -341,11 +344,12 @@ export function RunsPage(props: {
                       <Fragment key={day}>
                         <tr className="border-b border-border/50 bg-muted/40">
                           {/* Spans the columns that every width shows; the others follow. */}
-                          <TableCell colSpan={4}>
+                          <TableCell colSpan={3}>
                             <span className="block text-xs font-medium text-muted-foreground">
                               {dayLabel(day)}
                             </span>
                           </TableCell>
+                          <td className="@max-md:hidden" />
                           <td colSpan={showBox ? 2 : 1} className="@max-2xl:hidden" />
                         </tr>
                         {ofDay.map((run) => (
@@ -459,7 +463,7 @@ function RunStats(props: {
           role="alert"
           className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm"
         >
-          <span className="min-w-0 flex-1 truncate">
+          <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
             {gt`${{ count: counts.failed }} failed. Newest: ${{ title: newestFailed.thread.title }}`}
           </span>
           <Link
@@ -550,7 +554,7 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
   const by = startedBy(gt, props.run);
   return (
     <TableRow className="relative">
-      <TableCell>
+      <TableCell className="@max-md:hidden">
         {status ? (
           <span className={cn("block text-xs font-medium whitespace-normal", status.className)}>
             {status.label}
@@ -562,12 +566,17 @@ function RunRow(props: { readonly run: Run; readonly showBox: boolean }) {
           to="/$environmentId/$threadId"
           params={{ environmentId: thread.environmentId, threadId: thread.id }}
           // The link covers its row, so the whole row opens the thread.
-          className="block truncate text-sm font-medium text-foreground outline-none @max-md:line-clamp-2 @max-md:whitespace-normal after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          className="block truncate text-sm font-medium text-foreground outline-none @max-md:line-clamp-2 @max-md:ps-1 @max-md:whitespace-normal after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
           {thread.title}
         </Link>
         {/* Beside the project, a phone would show only the first few letters of how it ended. */}
-        <span className="flex min-w-0 items-center gap-x-2 text-muted-foreground @max-md:flex-wrap">
+        <span className="flex min-w-0 items-center gap-x-2 text-muted-foreground @max-md:flex-wrap @max-md:ps-1">
+          {status ? (
+            <span className={cn("shrink-0 font-medium @md:hidden", status.className)}>
+              {status.label}
+            </span>
+          ) : null}
           {project === null ? null : (
             <span className="flex max-w-1/2 min-w-0 shrink-0 items-center gap-1.5 @max-md:max-w-full">
               <ProjectFavicon project={project} className="size-3.5" />
