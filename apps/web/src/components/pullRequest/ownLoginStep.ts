@@ -1,4 +1,4 @@
-import type { PullRequestDetail } from "@t3tools/contracts";
+import type { PullRequestDetail } from "@t3tools/contracts/pullRequest";
 
 /**
  * What a person has to do under their own login on the host, because the account a box shares may

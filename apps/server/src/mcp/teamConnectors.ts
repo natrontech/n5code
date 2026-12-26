@@ -1,5 +1,5 @@
 // Natron: the connectors a team offers on this machine, from `connectors.json` in T3's home folder.
-import { TeamConnector } from "@t3tools/contracts";
+import { TeamConnector } from "@t3tools/contracts/agentTools";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

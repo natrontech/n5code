@@ -1,4 +1,4 @@
-import type { TaskFolder } from "@t3tools/contracts";
+import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
 
 /** A folder the review can show. Without a path and name it is the thread's own. */
 export interface ReviewFolder {

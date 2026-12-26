@@ -5,7 +5,8 @@ import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
-import type { EnvironmentId, ScheduledTask, ScheduledTaskId } from "@t3tools/contracts";
+import type { EnvironmentId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";

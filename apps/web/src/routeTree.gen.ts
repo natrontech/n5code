@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as GuestRouteImport } from './routes/guest'
@@ -25,12 +26,12 @@ import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatSchedulesRouteImport } from './routes/_chat.schedules'
 import { Route as ChatRunsRouteImport } from './routes/_chat.runs'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
+import { Route as ChatProjectsRouteImport } from './routes/_chat.projects'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
+import { Route as ChatImproveRouteImport } from './routes/_chat.improve'
 import { Route as ChatConnectorsRouteImport } from './routes/_chat.connectors'
 import { Route as ChatBoxesRouteImport } from './routes/_chat.boxes'
-import { Route as ChatProjectsRouteImport } from './routes/_chat.projects'
-import { Route as ChatImproveRouteImport } from './routes/_chat.improve'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
 import { Route as ChatSettingsVoiceRouteImport } from './routes/_chat.settings.voice'
@@ -64,6 +65,11 @@ import { Route as ChatDraftDraftIdRouteImport } from './routes/_chat.draft.$draf
 import { Route as ChatEnvironmentIdThreadIdRouteImport } from './routes/_chat.$environmentId.$threadId'
 import { Route as ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRouteImport } from './routes/_chat.linked.$viaEnvironmentId.$linkedEnvironmentId.$linkedThreadId'
 
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -143,6 +149,11 @@ const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
   path: '/pull-requests',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatProjectsRoute = ChatProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatNewRoute = ChatNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -153,6 +164,11 @@ const ChatIssuesRoute = ChatIssuesRouteImport.update({
   path: '/issues',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatImproveRoute = ChatImproveRouteImport.update({
+  id: '/improve',
+  path: '/improve',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatConnectorsRoute = ChatConnectorsRouteImport.update({
   id: '/connectors',
   path: '/connectors',
@@ -161,16 +177,6 @@ const ChatConnectorsRoute = ChatConnectorsRouteImport.update({
 const ChatBoxesRoute = ChatBoxesRouteImport.update({
   id: '/boxes',
   path: '/boxes',
-  getParentRoute: () => ChatRoute,
-} as any)
-const ChatProjectsRoute = ChatProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
-  getParentRoute: () => ChatRoute,
-} as any)
-const ChatImproveRoute = ChatImproveRouteImport.update({
-  id: '/improve',
-  path: '/improve',
   getParentRoute: () => ChatRoute,
 } as any)
 const ThreadsEnvironmentIdThreadIdRoute =
@@ -351,12 +357,13 @@ export interface FileRoutesByFullPath {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/wrapped': typeof WrappedRoute
   '/boxes': typeof ChatBoxesRoute
-  '/projects': typeof ChatProjectsRoute
-  '/improve': typeof ChatImproveRoute
   '/connectors': typeof ChatConnectorsRoute
+  '/improve': typeof ChatImproveRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
+  '/projects': typeof ChatProjectsRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/runs': typeof ChatRunsRoute
   '/schedules': typeof ChatSchedulesRoute
@@ -405,12 +412,13 @@ export interface FileRoutesByTo {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/wrapped': typeof WrappedRoute
   '/boxes': typeof ChatBoxesRoute
-  '/projects': typeof ChatProjectsRoute
-  '/improve': typeof ChatImproveRoute
   '/connectors': typeof ChatConnectorsRoute
+  '/improve': typeof ChatImproveRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
+  '/projects': typeof ChatProjectsRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/runs': typeof ChatRunsRoute
   '/schedules': typeof ChatSchedulesRoute
@@ -462,12 +470,13 @@ export interface FileRoutesById {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/wrapped': typeof WrappedRoute
   '/_chat/boxes': typeof ChatBoxesRoute
-  '/_chat/projects': typeof ChatProjectsRoute
-  '/_chat/improve': typeof ChatImproveRoute
   '/_chat/connectors': typeof ChatConnectorsRoute
+  '/_chat/improve': typeof ChatImproveRoute
   '/_chat/issues': typeof ChatIssuesRoute
   '/_chat/new': typeof ChatNewRoute
+  '/_chat/projects': typeof ChatProjectsRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
   '/_chat/runs': typeof ChatRunsRoute
   '/_chat/schedules': typeof ChatSchedulesRoute
@@ -520,12 +529,13 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/wrapped'
     | '/boxes'
-    | '/projects'
-    | '/improve'
     | '/connectors'
+    | '/improve'
     | '/issues'
     | '/new'
+    | '/projects'
     | '/pull-requests'
     | '/runs'
     | '/schedules'
@@ -574,12 +584,13 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/wrapped'
     | '/boxes'
-    | '/projects'
-    | '/improve'
     | '/connectors'
+    | '/improve'
     | '/issues'
     | '/new'
+    | '/projects'
     | '/pull-requests'
     | '/runs'
     | '/schedules'
@@ -630,12 +641,13 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/wrapped'
     | '/_chat/boxes'
-    | '/_chat/projects'
-    | '/_chat/improve'
     | '/_chat/connectors'
+    | '/_chat/improve'
     | '/_chat/issues'
     | '/_chat/new'
+    | '/_chat/projects'
     | '/_chat/pull-requests'
     | '/_chat/runs'
     | '/_chat/schedules'
@@ -687,12 +699,20 @@ export interface RootRouteChildren {
   GuestRoute: typeof GuestRoute
   PairRoute: typeof PairRoute
   WelcomeRoute: typeof WelcomeRoute
+  WrappedRoute: typeof WrappedRoute
   ProjectsProjectKeyRoute: typeof ProjectsProjectKeyRoute
   ThreadsEnvironmentIdThreadIdRoute: typeof ThreadsEnvironmentIdThreadIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -805,6 +825,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatPullRequestsRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/projects': {
+      id: '/_chat/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ChatProjectsRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/new': {
       id: '/_chat/new'
       path: '/new'
@@ -819,6 +846,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatIssuesRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/improve': {
+      id: '/_chat/improve'
+      path: '/improve'
+      fullPath: '/improve'
+      preLoaderRoute: typeof ChatImproveRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/connectors': {
       id: '/_chat/connectors'
       path: '/connectors'
@@ -831,20 +865,6 @@ declare module '@tanstack/react-router' {
       path: '/boxes'
       fullPath: '/boxes'
       preLoaderRoute: typeof ChatBoxesRouteImport
-      parentRoute: typeof ChatRoute
-    }
-    '/_chat/projects': {
-      id: '/_chat/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof ChatProjectsRouteImport
-      parentRoute: typeof ChatRoute
-    }
-    '/_chat/improve': {
-      id: '/_chat/improve'
-      path: '/improve'
-      fullPath: '/improve'
-      preLoaderRoute: typeof ChatImproveRouteImport
       parentRoute: typeof ChatRoute
     }
     '/threads/$environmentId/$threadId': {
@@ -1142,11 +1162,11 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 
 interface ChatRouteChildren {
   ChatBoxesRoute: typeof ChatBoxesRoute
-  ChatProjectsRoute: typeof ChatProjectsRoute
-  ChatImproveRoute: typeof ChatImproveRoute
   ChatConnectorsRoute: typeof ChatConnectorsRoute
+  ChatImproveRoute: typeof ChatImproveRoute
   ChatIssuesRoute: typeof ChatIssuesRoute
   ChatNewRoute: typeof ChatNewRoute
+  ChatProjectsRoute: typeof ChatProjectsRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
   ChatRunsRoute: typeof ChatRunsRoute
   ChatSchedulesRoute: typeof ChatSchedulesRoute
@@ -1162,11 +1182,11 @@ interface ChatRouteChildren {
 
 const ChatRouteChildren: ChatRouteChildren = {
   ChatBoxesRoute: ChatBoxesRoute,
-  ChatProjectsRoute: ChatProjectsRoute,
-  ChatImproveRoute: ChatImproveRoute,
   ChatConnectorsRoute: ChatConnectorsRoute,
+  ChatImproveRoute: ChatImproveRoute,
   ChatIssuesRoute: ChatIssuesRoute,
   ChatNewRoute: ChatNewRoute,
+  ChatProjectsRoute: ChatProjectsRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
   ChatRunsRoute: ChatRunsRoute,
   ChatSchedulesRoute: ChatSchedulesRoute,
@@ -1191,6 +1211,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuestRoute: GuestRoute,
   PairRoute: PairRoute,
   WelcomeRoute: WelcomeRoute,
+  WrappedRoute: WrappedRoute,
   ProjectsProjectKeyRoute: ProjectsProjectKeyRoute,
   ThreadsEnvironmentIdThreadIdRoute: ThreadsEnvironmentIdThreadIdRoute,
 }

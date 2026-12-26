@@ -1,7 +1,9 @@
 // Natron: where the browser lands after someone approves a connector. It finishes the sign-in
 // itself, so nobody copies an address back; the app that started it is waiting for the result.
 import * as Effect from "effect/Effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { MCP_SIGN_IN_RETURN_PATH } from "../mcp/McpClientOAuth.ts";
 import * as McpSignIn from "./McpSignIn.ts";

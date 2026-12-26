@@ -1,6 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import type { AuthClientSession } from "@t3tools/contracts";
+import type { AuthClientSession } from "@t3tools/contracts/auth";
 import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 import * as DateTime from "effect/DateTime";
 

@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import type { DraftState } from "~/components/settings/scheduledTasksSettings.logic";
 import { useQuietThreadShell, useThreadVisibleTurnItems } from "~/state/entities";

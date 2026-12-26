@@ -1,7 +1,8 @@
-import type { SourceControlSignInInput } from "@t3tools/contracts";
+import type { SourceControlSignInInput } from "@t3tools/contracts/sourceControl";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const decodeAccount = Schema.decodeUnknownEffect(
   Schema.fromJsonString(

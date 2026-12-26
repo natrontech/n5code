@@ -6,13 +6,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import {
-  clampManagedRuntimeMode,
-  type EnvironmentId,
-  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
-  type ScheduledTask,
-  type ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts/chatAttachment";
+import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { useGT, useMessages } from "gt-react";

@@ -1,8 +1,8 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  type EnvironmentId,
   type SourceControlProviderDiscoveryItem,
   SourceControlProviderKind,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { Link } from "@tanstack/react-router";
 import * as Option from "effect/Option";

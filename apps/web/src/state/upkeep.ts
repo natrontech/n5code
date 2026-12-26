@@ -1,5 +1,7 @@
-import type { EnvironmentId, UpkeepJob } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UpkeepJob } from "@t3tools/contracts/upkeep";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentPresentation } from "./environments";
 import { environmentPresentations } from "./presentation";

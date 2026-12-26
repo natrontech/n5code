@@ -1,9 +1,11 @@
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { Link } from "@tanstack/react-router";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { T, useGT } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { sourceControlHostIcon } from "../CommandPaletteAddProject";
 import { CodeHostSignInButton, codeHostToSignIn } from "../connectors/CodeHostSignIn";
@@ -14,6 +16,7 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { useEnvironments } from "~/state/environments";
 
 export function PullRequestsUnavailableState({
+  icon,
   title,
   error,
   onRetry,
@@ -22,6 +25,7 @@ export function PullRequestsUnavailableState({
   settingsEnvironmentId,
   signIn,
 }: {
+  icon?: ReactNode;
   title?: string;
   error: string;
   onRetry?: () => void;
@@ -43,11 +47,9 @@ export function PullRequestsUnavailableState({
   return (
     <Empty className="scrollbar-gutter-both min-h-0 justify-center-safe overflow-y-auto [&>*]:shrink-0">
       <EmptyMedia variant="icon">
-        {signInHost ? (
-          sourceControlHostIcon(sourceControlClients.get(signInHost), "size-4.5")
-        ) : (
-          <PullRequestGlyph.pullRequest />
-        )}
+        {signInHost
+          ? sourceControlHostIcon(sourceControlClients.get(signInHost), "size-4.5")
+          : (icon ?? <PullRequestGlyph.pullRequest />)}
       </EmptyMedia>
       <EmptyHeader>
         <EmptyTitle>
