@@ -4,12 +4,8 @@ import {
 } from "@t3tools/client-runtime/pull-request-list-merge";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
-import {
-  type IssueSummary,
-  threadIssueKeyOf,
-  type PullRequestInvolvement,
-  type ThreadIssueKey,
-} from "@t3tools/contracts";
+import { type IssueSummary, threadIssueKeyOf, type ThreadIssueKey } from "@t3tools/contracts/issue";
+import type { PullRequestInvolvement } from "@t3tools/contracts/pullRequest";
 
 import { GROUP_LABELS, type PullRequestGroup } from "../pullRequest/pullRequestList.logic";
 

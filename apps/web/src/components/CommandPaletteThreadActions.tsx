@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import * as Atom from "effect/reactivity/Atom";
 import {
   ArchiveIcon,
   CheckIcon,

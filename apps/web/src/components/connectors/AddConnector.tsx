@@ -1,4 +1,5 @@
-import type { EnvironmentId, McpServerConfig, TeamConnector } from "@t3tools/contracts";
+import type { McpServerConfig, TeamConnector } from "@t3tools/contracts/agentTools";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { LaptopIcon } from "lucide-react";
 import { useState } from "react";

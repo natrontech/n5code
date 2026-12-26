@@ -1,4 +1,4 @@
-import type { DesktopUpdateReleaseNote } from "@t3tools/contracts";
+import type { DesktopUpdateReleaseNote } from "@t3tools/contracts/ipc";
 
 /** One entry of N5's changelog: a bold title, then what people can do now. */
 export interface Change {

@@ -1,11 +1,11 @@
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
   PullRequestCheck,
   PullRequestCheckLogs,
   PullRequestDetail,
   PullRequestRef,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/pullRequest";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import {

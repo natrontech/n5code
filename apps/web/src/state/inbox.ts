@@ -8,9 +8,10 @@ import {
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
-import type { ServerProvider, ThreadPullRequestLink } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { concernsPerson, scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { useBoxTrouble } from "../components/boxes/boxTrouble";
 import { useNowMinute } from "../hooks/useNowMinute";

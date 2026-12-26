@@ -1,4 +1,5 @@
-import type { EnvironmentId, McpServerConfig, ProjectId } from "@t3tools/contracts";
+import type { McpServerConfig } from "@t3tools/contracts/agentTools";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react";
 
 import { useMcpSignInDialog, useMcpSignInReturn } from "~/components/chat/McpSignInDialog";

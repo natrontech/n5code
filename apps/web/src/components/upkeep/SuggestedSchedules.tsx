@@ -8,7 +8,8 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ProjectId, UpkeepSchedule } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { UpkeepSchedule } from "@t3tools/contracts/upkeep";
 import { T, useGT, useLocale, useMessages } from "gt-react";
 import { CalendarClockIcon } from "lucide-react";
 import { useState } from "react";

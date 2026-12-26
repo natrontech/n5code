@@ -1,4 +1,5 @@
-import { ProjectId, type UpkeepSchedule } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { UpkeepSchedule } from "@t3tools/contracts/upkeep";
 import { expect, it } from "vite-plus/test";
 
 import { missingSchedules, suggestedDraft } from "./suggestedSchedules.logic";

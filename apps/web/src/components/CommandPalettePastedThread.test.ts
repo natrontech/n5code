@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { APP_LINK_ORIGIN } from "@t3tools/shared/connectAuth";
 import { buildNewThreadLink, promptLinkAppPath } from "@t3tools/shared/promptLinks";
 import { hostedThreadLink, replaceThreadLinks } from "@t3tools/shared/threadLinks";

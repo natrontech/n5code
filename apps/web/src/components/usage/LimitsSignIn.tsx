@@ -1,12 +1,10 @@
-import {
-  AuthProvidersManageScope,
-  type EnvironmentId,
-  type ServerProvider,
-  UsageProviderKind,
-} from "@t3tools/contracts";
+import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { UsageProviderKind } from "@t3tools/contracts/usage";
 import { makeWindow } from "@t3tools/shared/usageFormat";
 import type { LimitAccount, LimitPresentations } from "@t3tools/shared/usageLimits";
-import { groupBy } from "effect/Array";
+import * as Arr from "effect/Array";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
 
@@ -47,7 +45,7 @@ export function splitLimitsSignIns(presentations: LimitPresentations) {
 /** Natron: a box's plan and a laptop's own are not one allowance, so each machine keeps its own. */
 export const limitsByMachine = (accounts: readonly LimitAccount[]) =>
   Object.values(
-    groupBy(accounts, ({ environments }) =>
+    Arr.groupBy(accounts, ({ environments }) =>
       environments.map(({ environmentId }) => environmentId).join(),
     ),
   );

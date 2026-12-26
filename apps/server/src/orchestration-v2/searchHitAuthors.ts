@@ -1,8 +1,6 @@
-import {
-  OrchestrationV2ClientOrigin,
-  type MessageId,
-  type OrchestrationThreadSearchMatch,
-} from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
+import { OrchestrationV2ClientOrigin } from "@t3tools/contracts/orchestrationV2";
+import type { OrchestrationThreadSearchMatch } from "@t3tools/contracts/threadSearch";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

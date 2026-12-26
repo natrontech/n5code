@@ -13,7 +13,7 @@ it("drops GitHub's timestamps and fold markers and colours errors", () => {
         "2026-12-24T13:57:04.0000000Z ##[error]Process completed with exit code 1.",
       ].join("\n"),
     ),
-  ).toBe("Run tests\n1 failed\n\u001b[0;31mProcess completed with exit code 1.\u001b[0m");
+  ).toBe("Run tests\n1 failed\n\u001b[31mProcess completed with exit code 1.\u001b[0m");
 });
 
 it("drops GitLab's section markers and stream tags", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import * as DateTime from "effect/DateTime";
 

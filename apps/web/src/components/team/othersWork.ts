@@ -2,12 +2,12 @@ import {
   type EnvironmentThreadShell,
   threadRuntimeIsActive,
 } from "@t3tools/client-runtime/state/models";
+import type { AuthClientSession } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  AuthClientSession,
-  EnvironmentId,
   ProviderInstanceConfig,
   ProviderInstanceId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
 import { isOwnOrigin, isPersonName, personBehind } from "@t3tools/shared/scheduleOrigin";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
