@@ -2862,7 +2862,7 @@ export function AboutSettingsPanel() {
           // Natron: upstream's row describes the data T3 collects and links T3's policy.
           description={
             telemetryOff ??
-            gt`N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.`
+            gt`N5 Code sends no product usage data unless you turn it on in Settings.`
           }
         />
         <SettingsRow

@@ -10260,7 +10260,7 @@
   "515276a96c03e6f4": ["Diese Umgebung wird von ", ["organization"], " verwaltet. Einige Einstellungen und Funktionen folgen deren Richtlinie."],
   "797e1de9bb2deae5": "Sieh deine Agenten und importiere Projekte.",
   "4caaafb5bd6e5556": "Rechtliches",
-  "5fea14c2481af059": "N5 Code sendet keine Nutzungsdaten, ausser T3CODE_TELEMETRY_ENABLED=true ist gesetzt.",
+  "ef451a7cc8f78a06": "N5 Code sendet keine Nutzungsdaten, ausser du schaltest es in den Einstellungen ein.",
   "54519fa37a8ba2b2": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die T3 Code verwendet.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",

@@ -10097,7 +10097,7 @@
   "515276a96c03e6f4": ["この環境は ", ["organization"], " によって管理されています。一部の設定と機能は組織のポリシーに従います。"],
   "797e1de9bb2deae5": "エージェントの確認とプロジェクトのインポートができます。",
   "4caaafb5bd6e5556": "法的情報",
-  "5fea14c2481af059": "N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.",
+  "ef451a7cc8f78a06": "設定でオンにしない限り、N5 Code は製品の使用状況データを送信しません。",
   "54519fa37a8ba2b2": "T3 Code が使用する依存関係、アセット、オプションのツールに関する通知。",
   "e39a57514be028e9": "レビュー",
   "7c0512387c3a42ea": "安定版",

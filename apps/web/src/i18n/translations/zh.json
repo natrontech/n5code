@@ -9061,7 +9061,7 @@
   "515276a96c03e6f4": ["此环境由 ", ["organization"], " 管理，部分设置和功能遵循其策略。"],
   "797e1de9bb2deae5": "查看你的智能体并导入项目。",
   "4caaafb5bd6e5556": "法律信息",
-  "5fea14c2481af059": "N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.",
+  "ef451a7cc8f78a06": "除非你在设置中开启，否则 N5 Code 不会发送产品使用数据。",
   "54519fa37a8ba2b2": "T3 Code 使用的依赖项、素材和可选工具的声明。",
   "e39a57514be028e9": "查看",
   "7c0512387c3a42ea": "稳定版",

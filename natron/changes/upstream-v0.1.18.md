@@ -7,3 +7,4 @@
 - **Copy file to clipboard.** Right-click a local or remote file on desktop and paste it into Finder, Explorer or Slack.
 - **Secrets in the composer.** Use `/secret` or the attach menu to pass masked values or 1Password references without pasting keys into the chat.
 - **On-demand MCP servers.** Agents start command servers only on first use, which saves memory across open sessions.
+- **Usage data stays off.** N5 still sends none by itself. Settings > General has a new switch for people who want to send some to the makers of T3 Code, and Settings > About now says so too.

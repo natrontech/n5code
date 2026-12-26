@@ -10074,7 +10074,7 @@
   "515276a96c03e6f4": ["Cet environnement est géré par ", ["organization"], ". Certains paramètres et fonctionnalités suivent sa politique."],
   "797e1de9bb2deae5": "Voyez vos agents et importez des projets.",
   "4caaafb5bd6e5556": "Mentions légales",
-  "5fea14c2481af059": "N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.",
+  "ef451a7cc8f78a06": "N5 Code n'envoie aucune donnée d'utilisation, sauf si vous l'activez dans les paramètres.",
   "54519fa37a8ba2b2": "Mentions relatives aux dépendances, ressources et outils facultatifs utilisés par T3 Code.",
   "e39a57514be028e9": "Consulter",
   "7c0512387c3a42ea": "Stable",

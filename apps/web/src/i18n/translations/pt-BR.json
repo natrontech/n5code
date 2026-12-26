@@ -9979,7 +9979,7 @@
   "515276a96c03e6f4": ["Este ambiente é gerenciado por ", ["organization"], ". Algumas configurações e recursos seguem a política dela."],
   "797e1de9bb2deae5": "Veja seus agentes e importe projetos.",
   "4caaafb5bd6e5556": "Jurídico",
-  "5fea14c2481af059": "N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.",
+  "ef451a7cc8f78a06": "O N5 Code não envia dados de uso do produto, a menos que você ative isso nas Configurações.",
   "54519fa37a8ba2b2": "Avisos de dependências, recursos e ferramentas opcionais usados pelo T3 Code.",
   "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estável",

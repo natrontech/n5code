@@ -10666,7 +10666,7 @@
   "515276a96c03e6f4": ["To środowisko jest zarządzane przez ", ["organization"], ". Niektóre ustawienia i funkcje podlegają jej zasadom."],
   "797e1de9bb2deae5": "Zobacz swoje agenty i zaimportuj projekty.",
   "4caaafb5bd6e5556": "Informacje prawne",
-  "5fea14c2481af059": "N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.",
+  "ef451a7cc8f78a06": "N5 Code nie wysyła danych o użyciu produktu, dopóki nie włączysz tego w ustawieniach.",
   "54519fa37a8ba2b2": "Uwagi o zależnościach, zasobach i opcjonalnych narzędziach używanych przez T3 Code.",
   "e39a57514be028e9": "Przegląd",
   "7c0512387c3a42ea": "Stable",

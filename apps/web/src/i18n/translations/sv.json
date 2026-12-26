@@ -9762,7 +9762,7 @@
   "515276a96c03e6f4": ["Miljön hanteras av ", ["organization"], ". Vissa inställningar och funktioner följer dess policy."],
   "797e1de9bb2deae5": "Se dina agenter och importera projekt.",
   "4caaafb5bd6e5556": "Juridiskt",
-  "5fea14c2481af059": "N5 Code sends no product usage data unless T3CODE_TELEMETRY_ENABLED=true is set.",
+  "ef451a7cc8f78a06": "N5 Code skickar inga användningsdata om du inte slår på det i inställningarna.",
   "54519fa37a8ba2b2": "Meddelanden för beroenden, resurser och valfria verktyg som T3 Code använder.",
   "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
