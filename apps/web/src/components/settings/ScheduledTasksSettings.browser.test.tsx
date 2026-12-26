@@ -373,7 +373,7 @@ describe("ScheduledTasksSettings", () => {
       },
     };
     await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(page.getByRole("button", { name: "Save task" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Save schedule" })).toBeVisible();
     await expect
       .element(page.getByRole("button", { name, exact: true }), { timeout: 3_000 })
       .toBeVisible();

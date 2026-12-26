@@ -284,6 +284,7 @@ describe("IssuesPage selection", () => {
   });
 
   it("does not add a history entry for every character typed into the search", async () => {
+    await using _viewport = await useDesktopViewport();
     using setupState = setup();
     setupState.registry.set(answers, [[environmentId, issuePage("7", "Selected issue", "next")]]);
     const ui = () => (
