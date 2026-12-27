@@ -184,21 +184,17 @@ export function ImproveCard({ project }: { readonly project: EnvironmentProject 
             event.target.value = "";
           }}
         />
-        <div className="-ms-1 flex">
+        <div className="-ms-1 flex flex-wrap">
           <Button size="sm" variant="ghost" onClick={point}>
             <SquareDashedMousePointerIcon />
-            <span className="max-sm:sr-only">
-              <T>Point at it</T>
-            </span>
+            <T>Point at it</T>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => picker.current?.click()}>
             <ImagePlusIcon />
-            <span className="max-sm:sr-only">
-              <T>Add picture</T>
-            </span>
+            <T>Add picture</T>
           </Button>
         </div>
-        <div className="ms-auto flex gap-2">
+        <div className="ms-auto flex flex-wrap justify-end gap-1 sm:gap-2">
           {mayKeep ? (
             <Button
               size="sm"
