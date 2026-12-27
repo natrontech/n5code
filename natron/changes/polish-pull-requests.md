@@ -1,0 +1,2 @@
+- **Pull requests in a narrow window.** On a tablet, an open pull request or issue fills the page instead of squeezing the list into a strip. A phone shows the author's name, and both state filters stay readable while you scroll.
+- **Clear filters.** When no pull request fits the filters, one button takes them all away.

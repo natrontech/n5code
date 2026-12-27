@@ -339,7 +339,10 @@ function PullRequestRowImpl({
                 <PullRequestRowAuthor
                   actor={entry.author}
                   className="min-w-3.5 max-w-40"
-                  labelClassName="sr-only @xs/pr-row-meta:not-sr-only @xs/pr-row-meta:truncate"
+                  labelClassName={
+                    // A phone has room for one name: who asked for it, else the author.
+                    owner ? "sr-only @xs/pr-row-meta:not-sr-only @xs/pr-row-meta:truncate" : ""
+                  }
                 />
               </OwnedAuthor>
               {showProjectTitle ? <span className="truncate">{entry.repository}</span> : null}
