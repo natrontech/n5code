@@ -123,6 +123,12 @@ function useMobileSidebarSheetMounted() {
   return context !== null && context.isMobile && context.mobileSheetMounted;
 }
 
+/** Natron: no room for a list beside a panel: a phone, or a tablet that also shows the sidebar. */
+function usePanelNeedsWholePage() {
+  const sidebarOpen = React.use(SidebarContext)?.open ?? false;
+  return useMediaQuery(sidebarOpen ? "max-lg" : "max-md");
+}
+
 // The `max-md` breakpoint, also read when a shortcut fires.
 const SIDEBAR_MOBILE_QUERY = "(max-width: 767px)";
 
@@ -1045,6 +1051,7 @@ export {
   SidebarRail,
   SidebarTrigger,
   useMobileSidebarSheetMounted,
+  usePanelNeedsWholePage,
   useSidebar,
   useSidebarMobile,
   useSidebarVisibility,

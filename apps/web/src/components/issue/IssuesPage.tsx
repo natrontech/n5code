@@ -96,12 +96,11 @@ import {
   EmptyTitle,
 } from "~/components/ui/empty";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "~/components/ui/menu";
-import { SidebarInset } from "~/components/ui/sidebar";
+import { SidebarInset, usePanelNeedsWholePage } from "~/components/ui/sidebar";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
-import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { copyActiveReference } from "~/lib/copyThreadReference";
 import { cn } from "~/lib/utils";
 import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
@@ -458,8 +457,7 @@ export function IssuesPage() {
     durationMs,
   );
   const renderedSurface = presence.value?.activeSurface ?? null;
-  // A phone has no room for the list beside the panel.
-  const panelFillsPage = useMediaQuery("max-md") && rightPanelState.isOpen && presence.present;
+  const panelFillsPage = usePanelNeedsWholePage() && rightPanelState.isOpen && presence.present;
   const panelEnvironmentId =
     (renderedSurface?.environmentId as EnvironmentId | undefined) ??
     capableEnvironments[0]?.environmentId ??

@@ -195,7 +195,7 @@ export function PullRequestsColumn({
           <WorkspaceBreadcrumb ariaLabel={gt`Pull request scope`} className="overflow-hidden">
             <WorkspaceBreadcrumbItem current className={cn("gap-2", searchExpanded && "sr-only")}>
               <PageMark page="pull-requests" />
-              <h1 className="truncate">
+              <h1 className="truncate @max-md/pr-list:sr-only">
                 <T>Pull requests</T>
               </h1>
             </WorkspaceBreadcrumbItem>
@@ -248,7 +248,11 @@ export function PullRequestsColumn({
             />
             <PullRequestRefreshControl compact refreshing={refreshing} onRefresh={onRefresh} />
           </div>
-        ) : null}
+        ) : onlySignIn ? null : (
+          <div className="@md/pr-list:hidden">
+            <PullRequestRefreshControl compact refreshing={refreshing} onRefresh={onRefresh} />
+          </div>
+        )}
         {rightPanelControl}
       </WorkspacePageHeader>
 
@@ -309,6 +313,8 @@ function PullRequestRefreshControl({
       aria-label={gt`Refresh pull requests`}
       onClick={onRefresh}
       disabled={refreshing}
+      // Natron: a narrow list has it in the header, so the filters fit on one line.
+      className={compact ? undefined : "@max-md/pr-list:hidden"}
     >
       <RefreshIcon size="md" refreshing={refreshing} />
     </Button>
