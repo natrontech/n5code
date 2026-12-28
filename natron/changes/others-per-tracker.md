@@ -1,0 +1,1 @@
+- **"Others" opens for one tracker only.** On the Issues page, opening "Others" under GitLab no longer opens it under GitHub too. Each one stays the way you left it.
