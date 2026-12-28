@@ -78,14 +78,14 @@ export function UsageStarters(props: {
               <span className="flex min-w-0 items-center gap-2.5 text-left">
                 <StarterMark row={row} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="flex min-w-0 items-baseline gap-2">
-                    <span className="truncate text-foreground">
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 whitespace-normal">
+                    <span className="line-clamp-3 wrap-anywhere text-foreground">
                       {row.kind === "outside"
                         ? gt`Started outside N5`
                         : row.name || gt`Devices without a name`}
                     </span>
                     {row.kind === "schedule" ? (
-                      <span className="max-w-1/2 shrink-0 truncate text-xs">
+                      <span className="line-clamp-2 text-xs wrap-anywhere">
                         {makers.get(row.name)}
                       </span>
                     ) : null}

@@ -592,6 +592,9 @@ function PoolBar({
   );
 }
 
+/** A line may break before a time, never inside it. */
+const unbroken = (text: string) => text.replaceAll(" ", "\u00a0");
+
 function PoolWindowCard({
   pool,
   color,
@@ -612,10 +615,12 @@ function PoolWindowCard({
   const next = pool.resets.find((reset) => reset.at > now);
   const time =
     next?.member.window.resetsAt &&
-    formatUpcomingTimestamp(next.member.window.resetsAt, timestampFormat, now, undefined, m);
-  const duration = next && formatDuration(next.at - now, m);
+    unbroken(
+      formatUpcomingTimestamp(next.member.window.resetsAt, timestampFormat, now, undefined, m),
+    );
+  const duration = next && unbroken(formatDuration(next.at - now, m));
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)_5rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[16rem_minmax(0,1fr)_9rem] sm:gap-x-6">
       <div className="flex min-w-0 flex-col gap-0.5">
         {label !== null ? <span className="text-sm font-medium">{label ?? pool.label}</span> : null}
         <span className="text-xs text-muted-foreground tabular-nums">

@@ -1,0 +1,2 @@
+- **Usage shows whole names.** Under "Who used it", a long schedule name wraps on a phone instead of ending after two words, and the person who made it stands below it.
+- **Limits are easier to read.** The time a limit resets no longer breaks in the middle, and in German "verbraucht" stays inside its box.
