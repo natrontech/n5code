@@ -615,10 +615,10 @@ function PoolWindowCard({
     formatUpcomingTimestamp(next.member.window.resetsAt, timestampFormat, now, undefined, m);
   const duration = next && formatDuration(next.at - now, m);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-4 py-3 sm:grid-cols-[12rem_minmax(0,1fr)_5rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[16rem_minmax(0,1fr)_5rem] sm:gap-x-6">
       <div className="flex min-w-0 flex-col gap-0.5">
         {label !== null ? <span className="text-sm font-medium">{label ?? pool.label}</span> : null}
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="text-xs text-balance text-muted-foreground tabular-nums">
           {time && duration
             ? pool.columns.length > 1
               ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration }} · ${{ time }}`

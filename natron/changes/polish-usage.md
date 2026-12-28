@@ -1,0 +1,2 @@
+- **Usage shows whole names.** Under "Who used it", a long schedule name wraps on a phone instead of ending after two words, and the person who made it stays next to it.
+- **Reset times stay on one line.** Usage > Limits no longer breaks the time a limit resets in the middle.
