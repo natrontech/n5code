@@ -35,6 +35,7 @@ describe("buildRuntimeInstructions", () => {
       },
     });
     assert.isTrue(listed.startsWith(`${single}\n\n<workspace_folders>\n`));
+    assert.include(listed, "read the AGENTS.md or CLAUDE.md at its root");
     const withFeedback = buildRuntimeInstructions({ harness: "Codex", agentFeedback: "auto" });
     assert.isTrue(
       buildRuntimeInstructions({

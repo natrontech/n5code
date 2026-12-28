@@ -1,0 +1,1 @@
+- **Agents follow the rules of every repository they touch.** In a project with several repositories, the agent is told to read each one's own AGENTS.md or CLAUDE.md before it edits there, also in a schedule. The guide to projects with several repositories says how to set up a project for tasks that affect more than one.
