@@ -146,7 +146,7 @@ import { readPagePanelRef } from "~/state/pagePanel";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { useBoxName, useWorkOwners } from "~/state/n5";
-import { useOthersFold } from "../team/OthersFold";
+import { usePullRequestOthersFold } from "../team/OthersFold";
 import { groupByWorkOwner } from "../team/workOwners";
 import { pullRequestLinkPanelTarget } from "~/lib/openPullRequestLink";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
@@ -854,7 +854,7 @@ export function PullRequestsPage() {
   // Natron: the host sorts by the box's shared account; this sorts by who asked for the work.
   const owners = useWorkOwners();
   const groups = groupByWorkOwner(accountGroups, search.involvement, owners, useBoxName());
-  const pageFold = useOthersFold("pull-requests");
+  const pageFold = usePullRequestOthersFold();
   const othersFold = partitionsWanted && !menuFiltered ? pageFold : null;
 
   const visibleStatsKeys = useRef({ key: filterKey, values: new Set<string>() });

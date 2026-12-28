@@ -13,9 +13,30 @@ export interface OthersFold {
   readonly toggle: () => void;
 }
 
-export function useOthersFold(page: "pull-requests" | "issues"): OthersFold {
-  const [open, setOpen] = useLocalStorage(`t3code.othersOpen.${page}`, false, Schema.Boolean);
+export function usePullRequestOthersFold(): OthersFold {
+  const [open, setOpen] = useLocalStorage("t3code.othersOpen.pull-requests", false, Schema.Boolean);
   return { open, toggle: () => setOpen(!open) };
+}
+
+const OpenTrackers = Schema.Array(Schema.String);
+const NO_TRACKERS: typeof OpenTrackers.Type = [];
+
+/** Issues are listed per tracker, and each tracker folds on its own. */
+export function useIssueOthersFolds(): (trackerKey: string) => OthersFold {
+  const [openTrackers, setOpenTrackers] = useLocalStorage(
+    "t3code.othersOpen.issueTrackers",
+    NO_TRACKERS,
+    OpenTrackers,
+  );
+  return (trackerKey) => ({
+    open: openTrackers.includes(trackerKey),
+    toggle: () =>
+      setOpenTrackers((current) =>
+        current.includes(trackerKey)
+          ? current.filter((key) => key !== trackerKey)
+          : [...current, trackerKey],
+      ),
+  });
 }
 
 export function OthersToggle(props: {

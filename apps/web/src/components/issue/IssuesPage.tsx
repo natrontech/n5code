@@ -123,7 +123,7 @@ import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { useBoxName, useOwnLogins, useWorkOwners } from "~/state/n5";
 import { CodeHostSignInButton, codeHostToSignIn } from "../connectors/CodeHostSignIn";
-import { OthersToggle, useOthersFold } from "../team/OthersFold";
+import { OthersToggle, useIssueOthersFolds } from "../team/OthersFold";
 import { concernsLogins, issueOwner } from "../team/workOwners";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { readPagePanelRef } from "~/state/pagePanel";
@@ -402,7 +402,7 @@ export function IssuesPage() {
   const groups = groupIssues(shown, debouncedQuery, projects, search.order ?? "updated");
   // Natron: until this person's logins are known, nothing can be called someone else's.
   const ownLogins = useOwnLogins();
-  const othersFold = useOthersFold("issues");
+  const othersFoldFor = useIssueOthersFolds();
   const foldsOthers =
     search.who === "all" &&
     ownLogins.size > 0 &&
@@ -737,6 +737,7 @@ export function IssuesPage() {
       {groups.map((group) => {
         const presentation = issueTrackerPresentation(group.tracker.tracker);
         const signIn = signInFor(group.tracker);
+        const othersFold = othersFoldFor(issueTrackerKey(group.tracker));
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         const isOthers = (row: (typeof group.rows)[number]) =>
           foldsOthers && issueOwner(workOwners, row) === null && !concernsLogins(row, ownLogins);
