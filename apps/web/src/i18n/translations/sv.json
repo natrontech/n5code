@@ -3449,6 +3449,7 @@
   "19df05d390e2c3ae": "Visa alla projekt",
   "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "Inga trådar än",
+  "cd74c0370926d5be": "Bara här medan den är öppen",
   "5a1318ba39deca58": [{ "i": 1, "v": "v" }, " är inte installerad på", " ", { "t": "span", "i": 2, "c": { "i": 3, "v": "v" } }, ", så begäranden här använder din egen GitHub-inloggning och dess lägre hastighetsgräns."],
   "09ac9dd6becaf880": ["Installera på ", { "i": 1, "v": "v" }],
   "4f55be1fe16f685e": "Finns på en annan dator, så den här datorns agent kan inte läsa den. Ta bort den eller byt tillbaka för att skicka.",

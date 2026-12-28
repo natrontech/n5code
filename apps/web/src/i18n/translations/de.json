@@ -3847,6 +3847,7 @@
   "19df05d390e2c3ae": "Alle Projekte anzeigen",
   "c5670e8b8ee1fd1b": "Threads von allen anzeigen",
   "84fa7d3765db7e84": "Noch keine Threads",
+  "cd74c0370926d5be": "Nur hier, solange er offen ist",
   "5a1318ba39deca58": [{ "i": 1, "v": "v" }, " ist auf", " ", { "t": "span", "i": 2, "c": { "i": 3, "v": "v" } }, " nicht installiert, daher verwenden Anfragen hier dein eigenes GitHub-Login und dessen niedrigeres Rate-Limit."],
   "09ac9dd6becaf880": ["Auf ", { "i": 1, "v": "v" }, " installieren"],
   "4f55be1fe16f685e": "Auf einem anderen Rechner, daher kann der Agent dieses Rechners es nicht lesen. Entferne es oder wechsle zum Senden zurück.",

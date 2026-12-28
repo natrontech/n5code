@@ -3197,6 +3197,7 @@
   "19df05d390e2c3ae": "Show all projects",
   "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "No threads yet",
+  "cd74c0370926d5be": "Only here while it's open",
   "5a1318ba39deca58": [{ "i": 1, "v": "v" }, " isn't installed on", " ", { "t": "span", "i": 2, "c": { "i": 3, "v": "v" } }, ", so requests here use your own GitHub login and its lower rate limit."],
   "09ac9dd6becaf880": ["Install on ", { "i": 1, "v": "v" }],
   "4f55be1fe16f685e": "On another machine, so this machine's agent can't read it. Remove it or switch back to send.",
