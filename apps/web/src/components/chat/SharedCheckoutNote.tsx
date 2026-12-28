@@ -1,4 +1,4 @@
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { T, useGT } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 

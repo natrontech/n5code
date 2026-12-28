@@ -1,6 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { ScheduledTaskId } from "@t3tools/contracts";
+import { type EnvironmentId, type ThreadId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";

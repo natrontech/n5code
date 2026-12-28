@@ -1,4 +1,4 @@
-import type { MarkStyle } from "@t3tools/contracts";
+import type { MarkStyle } from "@t3tools/contracts/settings";
 import { T, useGT, useMessages } from "gt-react";
 import { CheckIcon } from "lucide-react";
 import { useId, useState } from "react";

@@ -1,13 +1,7 @@
 import { expect, it } from "@effect/vitest";
-import {
-  EventId,
-  MessageId,
-  type OrchestrationV2ShellThreadStatus,
-  ProjectId,
-  RunId,
-  ScheduledTaskUpsertInput,
-  ThreadId,
-} from "@t3tools/contracts";
+import { EventId, MessageId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ShellThreadStatus } from "@t3tools/contracts/orchestrationV2";
+import { ScheduledTaskUpsertInput } from "@t3tools/contracts/scheduledTask";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";

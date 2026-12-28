@@ -1,4 +1,6 @@
-import type { EnvironmentId, ProjectId, ScheduledTask, UpkeepSchedule } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import type { UpkeepSchedule } from "@t3tools/contracts/upkeep";
 
 import type { DraftState } from "~/components/settings/scheduledTasksSettings.logic";
 

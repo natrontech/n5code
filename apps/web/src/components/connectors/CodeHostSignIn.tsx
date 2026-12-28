@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  type EnvironmentId,
   SourceControlProviderKind,
   type SourceControlSignInPrompt,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/sourceControl";
 import { T, useGT, useMessages } from "gt-react";
 import { CopyIcon, ExternalLinkIcon, LogInIcon } from "lucide-react";
 import { useRef, useState } from "react";

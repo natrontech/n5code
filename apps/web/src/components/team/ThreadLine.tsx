@@ -1,7 +1,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { pullRequestNumber } from "@t3tools/shared/pullRequestNumber";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
@@ -57,7 +57,7 @@ export function ThreadLine(props: {
         >
           {props.message === undefined ? work : null}
           {/* A long project name leaves room for what the agent said. */}
-          <span className="max-w-full min-w-0 truncate group-has-[[data-last-reply]:not(:empty)]/line:max-w-2/5 group-has-[[data-last-reply]:not(:empty)]/line:shrink-0">
+          <span className="max-w-full min-w-0 truncate group-has-[[data-last-reply]>*]/line:max-w-2/5 group-has-[[data-last-reply]>*]/line:shrink-0">
             {props.place}
           </span>
           {mark === undefined ? null : <LastReply thread={thread} />}

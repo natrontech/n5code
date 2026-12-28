@@ -1,9 +1,5 @@
-import {
-  AuthSessionId,
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-} from "@t3tools/contracts";
+import { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { scheduleClientOrigin } from "@t3tools/shared/scheduleOrigin";
 import { mSource } from "gt-react";
 import { expect, it } from "vite-plus/test";

@@ -3,7 +3,7 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { repositoryGroupingDisplayNameOf } from "@t3tools/contracts";
+import { repositoryGroupingDisplayNameOf } from "@t3tools/contracts/environment";
 import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";

@@ -1,4 +1,5 @@
-import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 import type { ReactNode } from "react";
 

@@ -1,4 +1,5 @@
-import type { EnvironmentId, PullRequestDetail } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestDetail } from "@t3tools/contracts/pullRequest";
 import { useGT } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 

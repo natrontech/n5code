@@ -1,5 +1,5 @@
-import type { EnvironmentId, OrchestrationV2ClientOrigin } from "@t3tools/contracts";
-import { ScheduledTaskId } from "@t3tools/contracts";
+import { type EnvironmentId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ClientOrigin } from "@t3tools/contracts/orchestrationV2";
 import { isPersonName, personBehind } from "@t3tools/shared/scheduleOrigin";
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";

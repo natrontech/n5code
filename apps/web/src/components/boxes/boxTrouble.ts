@@ -3,7 +3,7 @@ import {
   connectionStatusTitle,
   type EnvironmentConnectionPhase,
 } from "@t3tools/client-runtime/connection";
-import type { HostPressure } from "@t3tools/contracts";
+import type { HostPressure } from "@t3tools/contracts/resourceTelemetry";
 import type { useGT, useMessages } from "gt-react";
 
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";

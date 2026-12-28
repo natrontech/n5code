@@ -1,5 +1,7 @@
 import type { EnvironmentPullRequestEntry } from "@t3tools/client-runtime/pull-request-list-merge";
-import { IssueTrackerKind, ProjectId, SourceControlProviderKind } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind } from "@t3tools/contracts/issue";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { collectWorkOwners, groupByWorkOwner, issueOwner, pullRequestOwner } from "./workOwners";

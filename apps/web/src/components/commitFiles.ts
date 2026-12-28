@@ -1,4 +1,5 @@
-import type { ReviewDiffFileStat, VcsStatusResult } from "@t3tools/contracts";
+import type { VcsStatusResult } from "@t3tools/contracts/git";
+import type { ReviewDiffFileStat } from "@t3tools/contracts/review";
 
 type CommitFile = VcsStatusResult["workingTree"]["files"][number];
 

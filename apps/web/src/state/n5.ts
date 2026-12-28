@@ -1,3 +1,6 @@
+import { connectionAtomRuntime } from "../connection/runtime";
+import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
@@ -8,10 +11,9 @@ import {
   type AuthAccessSnapshot,
   type AuthClientSession,
   EnvironmentAuthorizationError,
-  type EnvironmentId,
-  type ScheduledTask,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import {
   concernsPerson,
   isOwnOrigin,
@@ -22,7 +24,9 @@ import {
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useGT } from "gt-react";
 import { useEffect } from "react";
 
@@ -531,3 +535,11 @@ export function countThreads(threads: ReadonlyArray<EnvironmentThreadShell>): Th
   }
   return { needsPerson, working, failed };
 }
+
+/** Natron: the last words of a thread's run. `threadTitles` shares one request that can't ask for them. */
+export const lastRepliesQuery = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:n5:last-replies",
+  tag: ORCHESTRATION_V2_WS_METHODS.getThreadTitles,
+  staleTimeMs: 60_000,
+  idleTtlMs: 60_000,
+});

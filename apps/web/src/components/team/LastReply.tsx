@@ -4,7 +4,7 @@ import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-st
 import { useMessages } from "gt-react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
-import { orchestrationEnvironment } from "~/state/orchestration";
+import { lastRepliesQuery } from "~/state/n5";
 import { useEnvironmentQuery } from "~/state/query";
 import { useSidebarRowSubscriptionLease } from "../Sidebar.logic";
 import { replyLine } from "./replyLine";
@@ -26,7 +26,7 @@ export function LastReply(props: { readonly thread: EnvironmentThreadShell }) {
     stopped || status === "completed" ? (thread.latestRun?.completedAt ?? null) : null;
   const replies = useEnvironmentQuery(
     leaseLiveStatus && completedAt !== null
-      ? orchestrationEnvironment.threadTitles({
+      ? lastRepliesQuery({
           environmentId: thread.environmentId,
           input: { threadIds: [thread.id], lastRepliesAt: completedAt },
         })
@@ -40,9 +40,9 @@ export function LastReply(props: { readonly thread: EnvironmentThreadShell }) {
       data-last-reply=""
     >
       {/* A box on an older version answers with the title. */}
-      {reply && reply !== thread.title
-        ? replyLine(stopped ? runStopReasonLabel(reply, m) : reply)
-        : null}
+      {reply && reply !== thread.title ? (
+        <span>{replyLine(stopped ? runStopReasonLabel(reply, m) : reply)}</span>
+      ) : null}
     </span>
   );
 }

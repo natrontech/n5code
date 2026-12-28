@@ -1,4 +1,4 @@
-import type { ScheduledTask } from "@t3tools/contracts";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 
 /**
  * Natron: an idea for N5 is a one-time schedule that is paused. So everyone on the box sees it, its

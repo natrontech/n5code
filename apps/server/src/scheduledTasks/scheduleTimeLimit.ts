@@ -1,4 +1,4 @@
-import { CommandId, type MessageId, type ThreadId } from "@t3tools/contracts";
+import { CommandId, type MessageId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { scheduleTimeLimitReason } from "@t3tools/shared/scheduleOrigin";

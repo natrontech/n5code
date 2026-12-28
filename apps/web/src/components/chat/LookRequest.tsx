@@ -5,7 +5,8 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ThreadId, ThreadLookRequest } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadLookRequest } from "@t3tools/contracts/orchestrationV2";
 import { isPersonName } from "@t3tools/shared/scheduleOrigin";
 import { T, useGT } from "gt-react";
 import { EyeIcon } from "lucide-react";

@@ -1,4 +1,5 @@
-import type { EnvironmentId, MarkStyle } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { MarkStyle } from "@t3tools/contracts/settings";
 import { msg } from "gt-react";
 import {
   AnchorIcon,

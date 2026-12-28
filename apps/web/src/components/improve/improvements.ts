@@ -3,7 +3,8 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { repositoryGroupingKeyOf, type ThreadPullRequestLink } from "@t3tools/contracts";
+import { repositoryGroupingKeyOf } from "@t3tools/contracts/environment";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import { isScheduled, personsTurn } from "~/state/inbox";
 import { currentStatus, NEEDS_PERSON, WORKING } from "~/state/n5";
