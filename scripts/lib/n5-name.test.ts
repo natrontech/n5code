@@ -60,6 +60,8 @@ describe("n5Name", () => {
     "add this machine to the T3 account",
     "Send this report to the T3 team?",
     "names a T3 server inside sentences",
+    `<T context="verb, adds an agent's MCP server to T3 Code">Add</T>`,
+    'gt({ context: "noun, the T3 Code server" })`server`',
     "T3 Code (Alpha)",
     "T3 Code SnapShots",
     "T3 Code app for iPhone and Android",

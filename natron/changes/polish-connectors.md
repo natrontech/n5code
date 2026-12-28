@@ -1,0 +1,2 @@
+- **Connectors are readable in a narrow window.** On a phone and a tablet you see a connector's whole name, also when it is turned off, and much more of its address. What a tool does is no longer cut off, and the note why a tool stays on your laptop lines up with it.
+- **A few buttons speak your language again.** "Add" and "Added" next to a connector of your agents stayed in English in every other language.

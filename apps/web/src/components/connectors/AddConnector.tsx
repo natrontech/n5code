@@ -147,7 +147,7 @@ export function AddConnector(props: {
             </T>
           }
         >
-          <ul className="divide-y divide-border/60">
+          <ul className="@container/elsewhere divide-y divide-border/60">
             {elsewhere.map((tool) => (
               <TeamToolElsewhere key={tool.name} tool={tool} />
             ))}
@@ -218,7 +218,9 @@ function ConnectorOffers(props: {
             <ConnectorMark connector={connector} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{connector.brand}</p>
-              <p className="line-clamp-2 text-xs text-muted-foreground">{connector.about}</p>
+              <p className="text-xs text-muted-foreground @min-[36rem]/catalog:line-clamp-2">
+                {connector.about}
+              </p>
             </div>
             <Button
               size="sm"
@@ -240,14 +242,14 @@ function TeamToolElsewhere({ tool }: { readonly tool: TeamConnector }) {
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
       <ConnectorMark connector={tool} />
-      {/* On a phone the note goes below, so the name and the reason keep the width. */}
+      {/* In a narrow list the note goes below, so the name and the reason keep the width. */}
       <div className="min-w-48 flex-1">
         <p className="truncate text-sm font-medium">{tool.brand}</p>
         <p className="text-xs text-muted-foreground">
           {[tool.about, tool.laptopOnly ?? tool.waitsFor].filter((part) => part).join(". ")}
         </p>
       </div>
-      <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground max-sm:ps-12">
+      <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground @max-md/elsewhere:w-full @max-md/elsewhere:ps-12">
         {tool.laptopOnly === undefined ? (
           <T>Not ready yet</T>
         ) : (

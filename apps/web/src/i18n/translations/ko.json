@@ -10071,6 +10071,7 @@
   "c05d6d0dace18dc4": "이 프로젝트에서 작업하는 에이전트만 받습니다.",
   "8309fb80d0501412": "These connectors apply to every project. Select All projects to change them.",
   "87fb3f6be3f8e816": [["tool"], " 승인 취소"],
+  "0c377af167208c7e": "기타 커넥터",
   "f0636125267e255b": ["로그아웃하지 못했습니다: ", ["server"]],
   "7f29049c25857579": ["로그아웃함: ", ["server"]],
   "50c4ca8304c74866": [["server"], "을(를) 삭제하지 못했습니다"],

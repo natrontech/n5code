@@ -10,10 +10,10 @@ import type { Plugin } from "vite-plus";
  * Natron: the app is called N5, but upstream's texts say T3 Code. This plugin swaps the name while
  * building, so an update brings no conflicts. Kept: upstream's phone app, services, team, website
  * and star prompt, installed helpers, old profiles, and texts the app finds its `t3` command,
- * installed service or translations by ("names a T3 server" is a translation context).
+ * installed service or translations by (a translation's `context` is part of its key).
  */
 const OUR_NAME =
-  /(?<!Written by |Enjoying |helps |Description[=>]|names (?:a )?)\b(?:([Aa])(\s+))?T3(?='s browser\b|\s+(?:Code(?!\]\(|\s+(?:\(|·|SnapShots|GNOME|app for iPhone|on your phone|phone\s+app)|\w)|Server\b|(?!(?:account|relay|team|feedback)\b)[a-z]))/g;
+  /(?<!Written by |Enjoying |helps |Description[=>]|names (?:a )?)\b(?:([Aa])(\s+))?T3(?<!\bcontext(?:=|: )"[^"\n]*)(?='s browser\b|\s+(?:Code(?!\]\(|\s+(?:\(|·|SnapShots|GNOME|app for iPhone|on your phone|phone\s+app)|\w)|Server\b|(?!(?:account|relay|team|feedback)\b)[a-z]))/g;
 
 /**
  * On a server a bare "T3 Code" stays too: other programs get it as our name. OpenAI picks Codex's

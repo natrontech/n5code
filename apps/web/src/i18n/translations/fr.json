@@ -10883,6 +10883,7 @@
   "c05d6d0dace18dc4": "Seuls les agents qui travaillent dans ce projet les reçoivent.",
   "8309fb80d0501412": "These connectors apply to every project. Select All projects to change them.",
   "87fb3f6be3f8e816": ["Révoquer l’autorisation de ", ["tool"]],
+  "0c377af167208c7e": "Autres connecteurs",
   "f0636125267e255b": ["Impossible de se déconnecter de ", ["server"]],
   "7f29049c25857579": ["Déconnecté de ", ["server"]],
   "50c4ca8304c74866": ["Impossible de retirer ", ["server"]],
