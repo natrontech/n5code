@@ -4150,6 +4150,7 @@
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
   "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
+  "cd74c0370926d5be": "Tylko tutaj, dopóki jest otwarty",
   "5a1318ba39deca58": [{ "i": 1, "v": "v" }, " nie jest zainstalowany na", " ", { "t": "span", "i": 2, "c": { "i": 3, "v": "v" } }, ", więc żądania tutaj używają Twojego własnego loginu GitHub i jego niższego limitu żądań."],
   "09ac9dd6becaf880": ["Zainstaluj na ", { "i": 1, "v": "v" }],
   "4f55be1fe16f685e": "Na innym komputerze, więc agent tego komputera nie może tego odczytać. Usuń to albo przełącz z powrotem na wysyłanie.",

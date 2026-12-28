@@ -1,0 +1,1 @@
+- **A colleague's thread no longer looks like yours.** While you have it open, it keeps its place in your own list. A line under it now says that it is only there while it's open.

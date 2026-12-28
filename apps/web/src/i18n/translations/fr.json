@@ -3705,6 +3705,7 @@
   "19df05d390e2c3ae": "Afficher tous les projets",
   "c5670e8b8ee1fd1b": "Show everyone's threads",
   "84fa7d3765db7e84": "Aucun fil pour l’instant",
+  "cd74c0370926d5be": "Ici seulement tant qu'il est ouvert",
   "5a1318ba39deca58": [{ "i": 1, "v": "v" }, " n’est pas installé sur", " ", { "t": "span", "i": 2, "c": { "i": 3, "v": "v" } }, ", les requêtes utilisent donc ici votre propre connexion GitHub et sa limite de débit plus basse."],
   "09ac9dd6becaf880": ["Installer sur ", { "i": 1, "v": "v" }],
   "4f55be1fe16f685e": "Sur une autre machine, l’agent de cette machine ne peut donc pas le lire. Retirez-le ou revenez en arrière pour envoyer.",

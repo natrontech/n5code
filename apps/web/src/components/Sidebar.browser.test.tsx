@@ -1036,6 +1036,7 @@ describe("sidebar settled pagination", () => {
     );
 
     await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
+    await expect.element(screen.getByText("Only here while it's open")).toBeInTheDocument();
     expect(screen.container.textContent).not.toContain("Thread 0");
   });
 

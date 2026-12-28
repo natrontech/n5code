@@ -81,7 +81,7 @@ import {
 } from "@t3tools/client-runtime/environment";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
-import { ChevronDownIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, CornerLeftUpIcon, ListFilterIcon, PlusIcon, XIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -4289,6 +4289,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         />
                       );
                     };
+                    // Natron: without this a colleague's open thread reads as one of the list's own.
+                    const guestNote = (threadKey: string) =>
+                      threadKey === guestRowKey ? (
+                        <li
+                          key="guest-note"
+                          className="flex list-none items-center gap-1.5 px-2.5 pt-1 pb-2 text-xs text-muted-foreground"
+                        >
+                          <CornerLeftUpIcon aria-hidden className="size-3 shrink-0" />
+                          <T>Only here while it's open</T>
+                        </li>
+                      ) : null;
                     const from =
                       isContextDrag || draggedOutline ? null : (dragState?.activeSection ?? null);
                     const items: ReactNode[] = [
@@ -4397,7 +4408,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         // Folders draw active rows in their own place below.
                         if (projectFolders !== null && item.section === "active") continue;
                         if (!item.hidden)
-                          items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
+                          items.push(
+                            renderThreadRow(threadByKey.get(item.key)!, item.section),
+                            guestNote(item.key),
+                          );
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
@@ -4419,7 +4433,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             />,
                           );
                           for (const thread of folder.threads) {
-                            items.push(renderThreadRow(thread, "active", folderRow));
+                            items.push(
+                              renderThreadRow(thread, "active", folderRow),
+                              guestNote(threadShellKey(thread)),
+                            );
                           }
                           if (showMore || folder.canShowLess) {
                             items.push(
