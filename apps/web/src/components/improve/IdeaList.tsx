@@ -114,9 +114,10 @@ function IdeaLine(props: {
           id={textId}
           ref={(element) => {
             if (element === null) return;
-            return observeResize(element, () =>
-              setCut(element.scrollHeight > element.clientHeight + 1),
-            );
+            return observeResize(element, () => {
+              // Unfolded, nothing is cut; clearing it would take the button away on "Show less".
+              if (!open) setCut(element.scrollHeight > element.clientHeight + 1);
+            });
           }}
           className={cn("text-sm whitespace-pre-line wrap-anywhere", !open && "line-clamp-4")}
         >

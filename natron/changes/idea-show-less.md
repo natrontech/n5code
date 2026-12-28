@@ -1,0 +1,1 @@
+- **Folding a long idea keeps your place.** On Improve, "Show less" no longer drops the keyboard focus, so you can go on from the same button.
