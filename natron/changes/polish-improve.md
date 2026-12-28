@@ -1,0 +1,1 @@
+- **Improve reads well in a narrow window.** On a tablet, what a release brought has the full width instead of a column two words wide. "Point at it" and "Add picture" have their names on a phone. A long idea has "Show more", and a new thread nobody wrote in no longer counts as a change with an answer.

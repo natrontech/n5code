@@ -61,6 +61,7 @@ export function PullRequestListEmptyState({
   loadingMore,
   refreshing,
   onClearQuery,
+  onClearFilters,
   onLoadMore,
   onRefresh,
 }: {
@@ -73,6 +74,7 @@ export function PullRequestListEmptyState({
   loadingMore: boolean;
   refreshing: boolean;
   onClearQuery: () => void;
+  onClearFilters: () => void;
   onLoadMore: () => void;
   onRefresh: () => void;
 }) {
@@ -190,6 +192,11 @@ export function PullRequestListEmptyState({
           <RefreshIcon size="sm" refreshing={refreshing} />
           {refreshing ? gt`Checking...` : gt`Check again`}
         </Button>
+        {filtered ? (
+          <Button size="sm" variant="outline" onClick={onClearFilters}>
+            <T>Clear filters</T>
+          </Button>
+        ) : null}
       </div>
     </Empty>
   );

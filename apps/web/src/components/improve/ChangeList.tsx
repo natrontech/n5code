@@ -13,7 +13,7 @@ export function ChangeList({ groups }: { readonly groups: ReadonlyArray<ChangeGr
             {changes.map(({ title, text }) => (
               <li
                 key={title}
-                className="grid gap-x-6 gap-y-0.5 text-sm/5 text-pretty wrap-anywhere sm:grid-cols-[14rem_minmax(0,1fr)]"
+                className="grid gap-x-6 gap-y-0.5 text-sm/5 text-pretty wrap-anywhere @xl:grid-cols-[14rem_minmax(0,1fr)]"
               >
                 <span className="font-medium">{title}</span>
                 <span className="text-muted-foreground">{text}</span>

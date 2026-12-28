@@ -119,7 +119,7 @@ export function ImprovePage() {
                   {gt`GitHub did not answer. Open this page again later to see the releases.`}
                 </p>
               ) : (
-                <SettingsGroup className="overflow-hidden">
+                <SettingsGroup className="@container overflow-hidden">
                   {releases.slice(0, SHOWN_RELEASES).map((release, index) => (
                     <ReleaseRow
                       key={release.version}
@@ -167,7 +167,7 @@ function ReleaseRow(props: {
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open/release:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <div className="px-3 pt-1 pb-5 sm:pe-10">
+      <div className="px-3 pt-1 pb-5 @xl:pe-10">
         <ChangeList groups={release.groups} />
       </div>
     </details>

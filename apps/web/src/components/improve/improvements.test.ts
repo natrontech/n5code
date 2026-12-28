@@ -84,13 +84,19 @@ describe("listImprovements", () => {
           ],
         }),
         thread("closed", { pullRequests: [pullRequest({ state: "closed" })] }),
-        thread("settled", { settledAt: "2026-12-24T11:00:00.000Z" }),
+        thread("settled", {
+          settledAt: "2026-12-24T11:00:00.000Z",
+          latestRun: { status: "completed" },
+        }),
+        thread("nobody wrote in it"),
+        thread("answered", { latestRun: { status: "completed" } }),
         thread("someone else's", {
           settledAt: "2026-12-24T11:00:00.000Z",
           pullRequests: [pullRequest({ state: "open" }, { source: "manual" })],
         }),
       ]),
     ).toEqual([
+      ["answered", "thread"],
       ["ready", "pull-request"],
       ["checks run", "pull-request"],
     ]);

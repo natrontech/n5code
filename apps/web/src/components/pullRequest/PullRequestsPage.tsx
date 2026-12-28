@@ -113,9 +113,8 @@ import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanel
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { PanelLayoutControls, RightPanelMaximizeControl } from "../chat/PanelLayoutControls";
 import { Button } from "../ui/button";
-import { SidebarInset, useMobileSidebarSheetMounted } from "../ui/sidebar";
+import { SidebarInset, useMobileSidebarSheetMounted, usePanelNeedsWholePage } from "../ui/sidebar";
 import { useLiveRefresh } from "~/hooks/useLiveRefresh";
-import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useActiveCopyReferenceReader } from "~/hooks/useActiveCopyReferenceTarget";
 import { copyActiveReference } from "~/lib/copyThreadReference";
@@ -1194,8 +1193,7 @@ export function PullRequestsPage() {
   const rightPanelAvailable = selectedPullRequestSurface !== null;
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const [maximized, setMaximized] = useState(false);
-  // A phone has no room for the list beside the panel.
-  const panelFillsPage = useMediaQuery("max-md") && rightPanelPresent;
+  const panelFillsPage = usePanelNeedsWholePage() && rightPanelPresent;
   const rightPanelMaximized = rightPanelState.isOpen && (maximized || panelFillsPage);
   if (!rightPanelState.isOpen && maximized) setMaximized(false);
   const toggleRightPanelMaximized = () => {
@@ -1419,6 +1417,20 @@ export function PullRequestsPage() {
           canLoadMore={answered?.truncated === true && (canContinue || pageSize < MAX_PAGE_SIZE)}
           loadingMore={loadingMore}
           onClearQuery={() => updateListScope({ q: undefined })}
+          onClearFilters={() =>
+            updateListScope({
+              involvement: "all",
+              state: "open",
+              environmentId: undefined,
+              projectId: undefined,
+              host: undefined,
+              draft: undefined,
+              review: undefined,
+              checks: undefined,
+              author: undefined,
+              labels: undefined,
+            })
+          }
           onLoadMore={loadMore}
         />
       ) : (
@@ -1570,7 +1582,8 @@ export function PullRequestsPage() {
     involvement: search.involvement,
     state: search.state,
     host: search.host,
-    hostMenuOptions,
+    // Natron: one provider leaves nothing to choose; without options the menu is not drawn.
+    hostMenuOptions: hostMenuOptions.length > 2 || search.host ? hostMenuOptions : [],
     // Natron: nothing to search or filter before the first sign-in. "All" is the first option.
     onlySignIn: Boolean(signInProvider) && shownCount === 0 && hostMenuOptions.length <= 2,
     onInvolvement: (involvement: PullRequestInvolvement) => updateListScope({ involvement }),

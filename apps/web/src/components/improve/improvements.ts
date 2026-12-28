@@ -71,8 +71,11 @@ function improvementOf(
   const base = { thread, link, release: null, working, waiting: asks };
   const activity = resolveThreadActivityTimestamp(thread) ?? "";
   if (link === null) {
-    // A schedule's run that found nothing to do, or a thread somebody is done with.
-    const over = !working && !asks && (isScheduled(thread) || thread.settledAt !== null);
+    // A schedule's run that found nothing to do, a thread somebody is done with or never wrote in.
+    const over =
+      !working &&
+      !asks &&
+      (isScheduled(thread) || thread.settledAt !== null || thread.latestRun === null);
     if (over || own.length > 0) return null;
     return { ...base, stage: "thread", waiting: !working, at: activity };
   }

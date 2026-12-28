@@ -3,16 +3,18 @@ import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ArrowUpToLineIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { ScheduledRelativeLabel } from "~/components/settings/ScheduledRelativeLabel";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { FoldedLines } from "~/components/team/FoldedLines";
 import { PersonMark } from "~/components/team/PersonMark";
-import { Button } from "~/components/ui/button";
+import { Button, InlineButton } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { toastManager } from "~/components/ui/toast";
+import { observeResize } from "~/lib/observeResize";
+import { cn } from "~/lib/utils";
 import { useStarterName } from "~/state/n5";
 import { writtenText } from "./reportDetails";
 import {
@@ -74,7 +76,9 @@ function IdeaLine(props: {
   const mayKeep = useMayKeepIdeas(project);
   const [busy, setBusy] = useState(false);
   const { environmentId } = project;
-  const text = writtenText(idea.prompt);
+  const textId = useId();
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -106,9 +110,30 @@ function IdeaLine(props: {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
       <PersonMark label={starterName({ environmentId, createdByClient: idea.createdByClient })} />
       <div className="flex min-w-64 flex-1 flex-col gap-0.5">
-        <p className="line-clamp-4 text-sm whitespace-pre-line wrap-anywhere">{text}</p>
-        <span className="text-xs/4 text-muted-foreground tabular-nums">
+        <p
+          id={textId}
+          ref={(element) => {
+            if (element === null) return;
+            return observeResize(element, () =>
+              setCut(element.scrollHeight > element.clientHeight + 1),
+            );
+          }}
+          className={cn("text-sm whitespace-pre-line wrap-anywhere", !open && "line-clamp-4")}
+        >
+          {writtenText(idea.prompt)}
+        </p>
+        <span className="flex gap-3 text-xs/4 text-muted-foreground tabular-nums">
           <RelativeTimeLabel timestamp={idea.createdAt} />
+          {cut || open ? (
+            <InlineButton
+              tone="muted"
+              aria-expanded={open}
+              aria-controls={textId}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? gt`Show less` : gt`Show more`}
+            </InlineButton>
+          ) : null}
         </span>
       </div>
       <div className="ms-auto flex items-center gap-1">
