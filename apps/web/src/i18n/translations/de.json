@@ -11069,6 +11069,7 @@
   "c05d6d0dace18dc4": "Nur Agenten, die in diesem Projekt arbeiten, erhalten diese.",
   "8309fb80d0501412": "Diese Connectors gelten für alle Projekte. Wähle „Alle Projekte“, um sie zu ändern.",
   "87fb3f6be3f8e816": ["Genehmigung für ", ["tool"], " widerrufen"],
+  "0c377af167208c7e": "Weitere Connectors",
   "f0636125267e255b": ["Abmelden fehlgeschlagen: ", ["server"]],
   "7f29049c25857579": ["Abgemeldet von ", ["server"]],
   "50c4ca8304c74866": [["server"], " konnte nicht entfernt werden"],

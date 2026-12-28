@@ -10900,6 +10900,7 @@
   "c05d6d0dace18dc4": "このプロジェクトで作業するエージェントだけが利用できます。",
   "8309fb80d0501412": "These connectors apply to every project. Select All projects to change them.",
   "87fb3f6be3f8e816": [["tool"], " の承認を取り消す"],
+  "0c377af167208c7e": "その他のコネクタ",
   "f0636125267e255b": ["サインアウトできませんでした: ", ["server"]],
   "7f29049c25857579": ["サインアウトしました: ", ["server"]],
   "50c4ca8304c74866": [["server"], " を削除できませんでした"],

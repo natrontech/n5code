@@ -10567,6 +10567,7 @@
   "c05d6d0dace18dc4": "Bara agenter som arbetar i det här projektet får dem.",
   "8309fb80d0501412": "These connectors apply to every project. Select All projects to change them.",
   "87fb3f6be3f8e816": ["Återkalla godkännandet för ", ["tool"]],
+  "0c377af167208c7e": "Andra kopplingar",
   "f0636125267e255b": ["Kunde inte logga ut från ", ["server"]],
   "7f29049c25857579": ["Utloggad från ", ["server"]],
   "50c4ca8304c74866": ["Det gick inte att ta bort ", ["server"]],

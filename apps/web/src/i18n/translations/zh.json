@@ -9851,6 +9851,7 @@
   "c05d6d0dace18dc4": "只有在此项目中工作的智能体才会获取它们。",
   "8309fb80d0501412": "These connectors apply to every project. Select All projects to change them.",
   "87fb3f6be3f8e816": ["撤销对 ", ["tool"], " 的批准"],
+  "0c377af167208c7e": "其他连接器",
   "f0636125267e255b": ["无法退出登录：", ["server"]],
   "7f29049c25857579": ["已退出登录：", ["server"]],
   "50c4ca8304c74866": ["无法移除 ", ["server"]],

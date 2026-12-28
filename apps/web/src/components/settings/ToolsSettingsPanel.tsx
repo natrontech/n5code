@@ -425,6 +425,7 @@ function McpServerRows({
   readonly description?: ReactNode;
   readonly headerAction?: ReactNode;
 }) {
+  const gt = useGT();
   const m = useMessages();
   const projectId = project?.id;
   const query = useEnvironmentQuery(
@@ -520,7 +521,7 @@ function McpServerRows({
           <div
             aria-hidden
             className={cn(
-              "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground/75 @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
+              "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
               !hasTopBanner && "rounded-t-xl",
               SUBGRID_ROW,
             )}
@@ -544,7 +545,7 @@ function McpServerRows({
                       groupIndex > 0 && "border-t border-border/50",
                     )}
                   >
-                    {m(MCP_SERVER_GROUP_LABELS[group])}
+                    {group === "other" ? gt`Other connectors` : m(MCP_SERVER_GROUP_LABELS[group])}
                   </h3>,
                 ]
               : []),
@@ -786,7 +787,8 @@ function McpGatewayServerRow({
     ) : null;
 
   // Natron: on a phone a third button left no room for the server's name.
-  const stacked = canManage && signInControl !== null;
+  const stacked =
+    canManage && (signInControl !== null || (onEdit !== undefined && config?.enabled === false));
   const actions = !canManage ? null : (
     <div className="flex items-center justify-end gap-1.5">
       {signInControl}
@@ -851,7 +853,7 @@ function McpGatewayServerRow({
           topRoundedOnNarrow && "@max-[42rem]/tools-table:rounded-t-xl",
         )}
       >
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 @max-[42rem]/tools-table:flex-wrap @max-[42rem]/tools-table:gap-y-0.5">
           <McpServerTitle
             name={server.name}
             icon={server.icon}
@@ -884,7 +886,7 @@ function McpGatewayServerRow({
           className={cn(
             "col-start-1 row-start-2 min-w-0 @min-[42rem]/tools-table:col-start-2 @min-[42rem]/tools-table:row-start-1",
             note === null && "@min-[42rem]/tools-table:col-span-2",
-            "flex items-center gap-3",
+            "flex items-center gap-3 @max-[42rem]/tools-table:flex-wrap @max-[42rem]/tools-table:gap-y-0.5",
           )}
         >
           {project === undefined && config !== undefined ? (
@@ -898,7 +900,7 @@ function McpGatewayServerRow({
         </div>
 
         {noteBadge === null ? null : (
-          <div className="hidden min-w-0 @min-[42rem]/tools-table:block">{noteBadge}</div>
+          <div className="hidden min-w-0 @min-[42rem]/tools-table:flex">{noteBadge}</div>
         )}
 
         {canManage ? (
@@ -969,7 +971,9 @@ function McpServerNoteBadge({
 function ServerAddressText({ summary }: { readonly summary: string }) {
   return (
     <SharedTooltipTrigger
-      render={<span className="block truncate font-mono text-xs leading-5 text-muted-foreground" />}
+      render={
+        <span className="block truncate font-mono text-xs leading-5 text-muted-foreground @max-[42rem]/tools-table:line-clamp-2 @max-[42rem]/tools-table:break-all @max-[42rem]/tools-table:whitespace-normal" />
+      }
       label={summary}
       align="start"
       variant="code"
@@ -1169,7 +1173,7 @@ function AgentMcpServerRows({
         <div
           aria-hidden
           className={cn(
-            "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground/75 first:rounded-t-xl @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
+            "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground first:rounded-t-xl @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
             SUBGRID_ROW,
           )}
         >
@@ -1330,7 +1334,7 @@ function McpServerTitle({
         render={
           <span
             className={cn(
-              "min-w-0 truncate text-sm leading-5 font-medium",
+              "min-w-0 truncate text-sm leading-5 font-medium @max-[42rem]/tools-table:wrap-anywhere @max-[42rem]/tools-table:whitespace-normal",
               dimmed ? "text-muted-foreground" : "text-foreground",
             )}
           />
