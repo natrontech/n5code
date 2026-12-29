@@ -1,0 +1,1 @@
+- **Welcome on a phone.** A long box name or your own long name no longer runs off the page, so "Customize" stays in reach. "Bring in your projects" uses the whole width, with its button below.

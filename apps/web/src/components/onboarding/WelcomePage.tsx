@@ -957,7 +957,7 @@ function AgentLogoStack({
 }) {
   if (providers.length === 0 && !acp) return null;
   return (
-    <span className="flex items-center gap-2 opacity-60 grayscale" aria-hidden>
+    <span className="flex items-center gap-2 opacity-60 grayscale max-sm:hidden" aria-hidden>
       {providers.slice(0, 6).map((provider) => (
         <ProviderInstanceIcon
           key={provider.instanceId}
@@ -1013,11 +1013,11 @@ function FindProjectsSection({
   if (importSourceCount === 0) return null;
   return (
     <WelcomeSection title={gt`Projects`}>
-      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 py-1">
+      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2 py-1 max-sm:items-start">
         <RowIcon>
           <FolderSearchIcon className="size-4" />
         </RowIcon>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]">
           <span className="block text-sm font-medium text-foreground">
             <T>Bring in your projects</T>
           </span>
@@ -1028,9 +1028,11 @@ function FindProjectsSection({
             </T>
           </span>
         </span>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => void find()}>
-          <T>Find my projects</T>
-        </Button>
+        <div className="max-sm:pl-8">
+          <Button size="sm" variant="outline" disabled={disabled} onClick={() => void find()}>
+            <T>Find my projects</T>
+          </Button>
+        </div>
       </div>
       <label htmlFor={usageCheckboxId} className="flex items-center gap-3 py-1 ps-8 text-xs">
         <RowIcon>
