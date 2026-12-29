@@ -2359,6 +2359,7 @@
   "1da0581ed9634ac7": "Cette connexion ne peut pas répondre aux approbations.",
   "a42873ec14e92426": [["count", "plural", { "one": [["count"], " question"], "other": [["count"], " questions"] }]],
   "65ad422d24f5314e": "Sélectionnez toutes les réponses qui s’appliquent",
+  "2080c6b08e90f2fe": "Aperçu",
   "ae12c2b2be63ee1b": "Ou saisissez une réponse personnalisée",
   "3e6dabf84db3ba18": "Envoyer les réponses",
   "fab1b6c87b210073": "Ignorer sans répondre",

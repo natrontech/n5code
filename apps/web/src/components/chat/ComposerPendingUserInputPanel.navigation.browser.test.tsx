@@ -215,7 +215,9 @@ function PanelProbe(props: ProbeProps) {
   const state = useProbeRequests(props);
   return (
     <>
-      <button type="button">Elsewhere</button>
+      <button type="button" onClick={state.onAdvanceActivePendingUserInput}>
+        Next
+      </button>
       <input
         aria-label="Answer"
         value={state.activePendingProgress?.customAnswer ?? ""}
@@ -234,14 +236,13 @@ function PanelProbe(props: ProbeProps) {
         answers={state.activePendingDraftAnswers}
         questionIndex={state.activePendingQuestionIndex}
         onToggleOption={state.onSelectActivePendingUserInputOption}
-        onAdvance={state.onAdvanceActivePendingUserInput}
         onDismiss={() => {}}
       />
     </>
   );
 }
 
-it("keeps keyboard focus on the options when an answer moves to the next question", async () => {
+it("keeps the picked option and its focus until the user moves on", async () => {
   await using screen = await render(
     <PanelProbe
       environmentId={EnvironmentId.make("focus-environment")}
@@ -252,19 +253,14 @@ it("keeps keyboard focus on the options when an answer moves to the next questio
   const option = screen.getByRole("button", { name: /Incremental/ });
   option.element().focus();
   await userEvent.keyboard("{Enter}");
-  await act(() => vi.advanceTimersByTime(200));
-  await expect.element(screen.getByText("Choose for question 2")).toBeVisible();
+  await act(() => vi.advanceTimersByTime(1000));
+  await expect.element(screen.getByText("Choose for question 1")).toBeVisible();
+  await expect.element(option).toHaveAttribute("aria-pressed", "true");
   await expect.element(option).toHaveFocus();
-  await expect
-    .element(screen.getByRole("group", { name: "Choose for question 2" }))
-    .toContainElement(option.element() as HTMLElement);
 
-  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
-  elsewhere.element().focus();
-  await userEvent.keyboard("1");
-  await act(() => vi.advanceTimersByTime(200));
-  await expect.element(screen.getByText("Choose for question 3")).toBeVisible();
-  await expect.element(elsewhere).toHaveFocus();
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await expect.element(screen.getByText("Choose for question 2")).toBeVisible();
+  await expect.element(option).toHaveAttribute("aria-pressed", "false");
 });
 
 it("stays on the question when an own answer is typed right after picking an option", async () => {

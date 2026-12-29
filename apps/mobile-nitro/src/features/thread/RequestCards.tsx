@@ -1,5 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { isPendingUserInputOptionSelected } from "@t3tools/client-runtime/state/pending-user-input";
+import {
+  buildPendingUserInputAnswers,
+  isPendingUserInputOptionSelected,
+  questionPreviewMarkdown,
+} from "@t3tools/client-runtime/state/pending-user-input";
 import {
   approvalTextParts,
   FULL_ACCESS_OVERRIDE_QUESTION,
@@ -10,7 +14,6 @@ import {
   type ThreadPendingApproval,
   type ThreadPendingUserInput,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { buildPendingUserInputAnswers } from "@t3tools/client-runtime/state/pending-user-input";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
@@ -428,12 +431,12 @@ export function PendingUserInputCard(props: {
             const hint = question.multiSelect ? m(msg("Select all that apply")) : null;
             return (
               <View key={question.id} layout={{ gap: 8, paddingTop: 4 }}>
-                <MessageMarkdown threadRef={props.threadRef} text={question.question} />
                 {question.header.trim() && question.header.trim() !== question.question.trim() ? (
                   <Text fontSize={14} fontWeight="medium" color={theme.secondary}>
                     {question.header}
                   </Text>
                 ) : null}
+                <MessageMarkdown threadRef={props.threadRef} text={question.question} />
                 {hint ? (
                   <Text fontSize={14} color={theme.secondary}>
                     {hint}
@@ -478,6 +481,11 @@ export function PendingUserInputCard(props: {
                                 {description}
                               </Text>
                             ) : null}
+                            {option.preview && !selected ? (
+                              <Text fontSize={14} color={theme.tertiary}>
+                                {m(msg({ context: "noun, preview of an answer option" })`Preview`)}
+                              </Text>
+                            ) : null}
                           </View>
                           <View layout={{ width: 24, alignItems: "center" }}>
                             {selected ? (
@@ -495,9 +503,12 @@ export function PendingUserInputCard(props: {
                             />
                           )}
                         </View>
-                        {option.preview ? (
+                        {option.preview && selected ? (
                           <View layout={{ paddingLeft: 16, paddingRight: 16, paddingBottom: 12 }}>
-                            <MessageMarkdown threadRef={props.threadRef} text={option.preview} />
+                            <MessageMarkdown
+                              threadRef={props.threadRef}
+                              text={questionPreviewMarkdown(option.preview)}
+                            />
                           </View>
                         ) : null}
                       </View>

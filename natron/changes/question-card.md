@@ -1,0 +1,1 @@
+- **Questions from an agent read well.** A question now fills the message box as one card, with room for long answers. Drawings in a preview keep their shape and open when you pick their option. Picking an option no longer jumps ahead: you move on with Next or Enter.
