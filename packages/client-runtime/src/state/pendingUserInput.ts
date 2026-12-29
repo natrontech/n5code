@@ -40,6 +40,17 @@ function resolvePendingUserInputOptionValue(
     : null;
 }
 
+/**
+ * An option's preview as markdown. Agents draw it for a fixed-width box, so prose rendering would
+ * collapse its spaces; one that brings its own code fence stays as it is.
+ */
+export function questionPreviewMarkdown(preview: string): string {
+  if (/^ {0,3}(?:`{3,}|~{3,})/m.test(preview)) return preview;
+  const longestRun = Math.max(2, ...(preview.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longestRun + 1);
+  return `${fence}\n${preview}\n${fence}`;
+}
+
 /** The draft's selections that name an offered option, deduplicated, in selection order. */
 export function normalizeSelectedOptionValues(
   question: PendingUserInputQuestion,

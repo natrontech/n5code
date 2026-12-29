@@ -41,6 +41,7 @@ import { useLiveThreadLinkLabels } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
 import {
   isPendingUserInputOptionSelected,
+  questionPreviewMarkdown,
   type PendingUserInputDraftAnswer,
 } from "@t3tools/client-runtime/state/pending-user-input";
 import type { PendingUserInput } from "@t3tools/client-runtime/work-log/thread-feed";
@@ -259,14 +260,6 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
           const draft = props.drafts[question.id];
           return (
             <View key={question.id} className="gap-2 pt-1">
-              <QuestionText
-                markdown={question.question}
-                environmentId={props.environmentId}
-                threadId={props.threadId}
-                workspaceRoot={props.workspaceRoot}
-                setDirection={setDirection}
-                preserveSoftBreaks
-              />
               {question.header.trim() && question.header.trim() !== question.question.trim() ? (
                 <Text
                   textRole="footnote"
@@ -276,6 +269,14 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
                   {question.header}
                 </Text>
               ) : null}
+              <QuestionText
+                markdown={question.question}
+                environmentId={props.environmentId}
+                threadId={props.threadId}
+                workspaceRoot={props.workspaceRoot}
+                setDirection={setDirection}
+                preserveSoftBreaks
+              />
               {question.multiSelect ? (
                 <Text textRole="footnote" className="text-foreground-secondary">
                   <T>Select all that apply</T>
@@ -324,6 +325,11 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
                               {description}
                             </Text>
                           ) : null}
+                          {option.preview && !selected ? (
+                            <Text textRole="footnote" className="text-foreground-tertiary">
+                              {gt({ context: "noun, preview of an answer option" })`Preview`}
+                            </Text>
+                          ) : null}
                         </View>
                         <View
                           accessibilityElementsHidden
@@ -341,10 +347,10 @@ export function PendingUserInputCard(props: PendingUserInputCardProps) {
                           ) : null}
                         </View>
                       </Pressable>
-                      {option.preview ? (
+                      {option.preview && selected ? (
                         <View className="px-4 pb-3">
                           <QuestionText
-                            markdown={option.preview}
+                            markdown={questionPreviewMarkdown(option.preview)}
                             environmentId={props.environmentId}
                             threadId={props.threadId}
                             workspaceRoot={props.workspaceRoot}

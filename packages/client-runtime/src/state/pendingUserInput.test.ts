@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildPendingUserInputAnswers,
   isPendingUserInputOptionSelected,
+  questionPreviewMarkdown,
   resolvePendingUserInputAnswer,
   setPendingUserInputCustomAnswer,
   togglePendingUserInputOptionSelection,
@@ -158,5 +159,11 @@ describe("buildPendingUserInputAnswers", () => {
         scope,
       }),
     ).toBeNull();
+  });
+
+  it("fences a drawn preview and leaves one with its own fence alone", () => {
+    expect(questionPreviewMarkdown("│ a   b │")).toBe("```\n│ a   b │\n```");
+    expect(questionPreviewMarkdown("run ```x``` here")).toBe("````\nrun ```x``` here\n````");
+    expect(questionPreviewMarkdown("Text\n```ts\nx\n```")).toBe("Text\n```ts\nx\n```");
   });
 });
