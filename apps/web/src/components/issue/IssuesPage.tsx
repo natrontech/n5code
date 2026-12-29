@@ -5,6 +5,7 @@ import {
   holdIssuePages,
   issueCursorsForHost,
   issueMoreFailureForHost,
+  issueOrder,
   issueFilterScopes,
   issueTrackerKey,
   createIssuePageRereader,
@@ -37,9 +38,8 @@ import {
   UsersIcon,
 } from "lucide-react";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
-  Fragment,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -85,7 +85,6 @@ import { PageMark } from "~/components/PageMark";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
 import { Button, InlineButton } from "~/components/ui/button";
-import { Separator } from "~/components/ui/separator";
 import {
   Empty,
   EmptyContent,
@@ -123,7 +122,8 @@ import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { useBoxName, useOwnLogins, useWorkOwners } from "~/state/n5";
 import { CodeHostSignInButton, codeHostToSignIn } from "../connectors/CodeHostSignIn";
-import { OthersToggle, useIssueOthersFolds } from "../team/OthersFold";
+import { ProjectSection } from "../team/ProjectSection";
+import { useProjectSections } from "../team/useProjectSections";
 import { concernsLogins, issueOwner } from "../team/workOwners";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { readPagePanelRef } from "~/state/pagePanel";
@@ -402,13 +402,28 @@ export function IssuesPage() {
   const groups = groupIssues(shown, debouncedQuery, projects, search.order ?? "updated");
   // Natron: until this person's logins are known, nothing can be called someone else's.
   const ownLogins = useOwnLogins();
-  const othersFoldFor = useIssueOthersFolds();
-  const foldsOthers =
-    search.who === "all" &&
-    ownLogins.size > 0 &&
-    !debouncedQuery &&
-    !search.assignee &&
-    !search.label?.length;
+  const narrowed =
+    search.who !== "all" || Boolean(debouncedQuery || search.assignee || search.label?.length);
+  const rows = groups
+    .flatMap((group) => group.rows)
+    .toSorted(issueOrder(search.order ?? "updated"));
+  const isOthers = (row: (typeof rows)[number]) =>
+    ownLogins.size > 0 && issueOwner(workOwners, row) === null && !concernsLogins(row, ownLogins);
+  // Each repository is read on its own, and its cursor ends with its name.
+  const hasMore = (row: (typeof rows)[number]) =>
+    Object.keys(held.get(row.environmentId)?.nextCursors ?? {}).some(
+      (cursor) => cursor.startsWith(`${row.host} `) && cursor.endsWith(row.scope.toLowerCase()),
+    );
+  const { sections, folds } = useProjectSections({
+    page: "issues",
+    narrowed,
+    parts: [
+      { key: "own", entries: rows.filter((row) => !isOthers(row)) },
+      { key: "others", entries: rows.filter(isOthers) },
+    ],
+    repositoryOf: (row) => row.scope,
+    hasMore,
+  });
   const filterScopes = issueFilterScopes(
     shown,
     projects.filter((project) => !hiddenProjects.has(pullRequestProjectKey(project))),
@@ -650,7 +665,6 @@ export function IssuesPage() {
     label: boxLabels[option.value] ?? option.label,
   }));
 
-  const showTracker = groups.length > 1;
   // Natron: an empty list under filters offers to take them away.
   const filtered =
     search.who !== "all" ||
@@ -749,51 +763,19 @@ export function IssuesPage() {
           </Button>
         </div>
       ) : null}
+      {/* Only what stands in the way of a tracker's issues; its rows are with their projects. */}
       {groups.map((group) => {
-        const presentation = issueTrackerPresentation(group.tracker.tracker);
         const signIn = signInFor(group.tracker);
-        const othersFold = othersFoldFor(issueTrackerKey(group.tracker));
-        const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
-        const isOthers = (row: (typeof group.rows)[number]) =>
-          foldsOthers && issueOwner(workOwners, row) === null && !concernsLogins(row, ownLogins);
-        const others = group.rows.filter(isOthers);
-        const own = group.rows.filter((row) => !isOthers(row));
-        const renderRows = (rows: typeof group.rows) =>
-          rows.map((row, index) => (
-            <Fragment key={`${row.environmentId}:${issueEntryKey(row)}`}>
-              {index > 0 ? <Separator /> : null}
-              <IssueRow
-                entry={row}
-                owner={issueOwner(workOwners, row)}
-                selected={row === panelListEntry}
-                showScope={showScope}
-                showTracker={showTracker}
-                {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
-                  ? { environmentLabel: environmentLabels.get(row.environmentId) }
-                  : {})}
-                onSelect={selectEntry}
-                onIntent={prefetchEntry}
-              />
-            </Fragment>
-          ));
+        if (group.tracker.configured && group.errors.length === 0) return null;
+        const presentation = issueTrackerPresentation(group.tracker.tracker);
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
             <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-muted-foreground">
               <presentation.Icon aria-hidden className="size-3.5 shrink-0" />
               <span className="shrink-0">{presentation.providerName}</span>
-              <span className="min-w-0 truncate font-normal">
-                {presentation.providerName.toLowerCase() !== group.tracker.host
-                  ? `· ${group.tracker.host} `
-                  : null}
-                ·{" "}
-                {gt`${plural(
-                  { count: group.tracker.projectCount },
-                  {
-                    one: part`${{ count: group.tracker.projectCount }} project`,
-                    other: part`${{ count: group.tracker.projectCount }} projects`,
-                  },
-                )}`}
-              </span>
+              {presentation.providerName.toLowerCase() !== group.tracker.host ? (
+                <span className="min-w-0 truncate font-normal">· {group.tracker.host}</span>
+              ) : null}
             </h2>
             {signIn ? (
               <div className="px-3 py-1">
@@ -822,58 +804,88 @@ export function IssuesPage() {
                 {error.projectTitle}: {error.message}
               </p>
             ))}
-            {group.tracker.configured && group.rows.length === 0 && group.errors.length === 0 ? (
-              <p className="px-3 text-sm text-muted-foreground">
-                {debouncedQuery ? (
-                  <T>Nothing matches that.</T>
-                ) : filtered ? (
-                  <T>No issues under these filters.</T>
-                ) : (
-                  <T>No open issues.</T>
-                )}
-              </p>
-            ) : null}
-            {others.length > 0 && own.length === 0 ? (
-              <p className="px-3 text-sm text-muted-foreground">
-                <T>None of these is yours, and no agent works on one.</T>
-              </p>
-            ) : null}
-            {renderRows(own)}
-            {others.length > 0 ? (
-              <OthersToggle fold={othersFold} count={others.length} more={group.more.length > 0} />
-            ) : null}
-            {othersFold.open ? renderRows(others) : null}
-            {/* ponytail: rows come in pages, so an own issue further back shows after "Load more". */}
-            {(others.length > 0 && !othersFold.open ? [] : group.more).map((environmentId) => {
-              const page = held.get(environmentId);
-              const moreFailure = page ? issueMoreFailureForHost(page, group.tracker.host) : null;
-              return (
-                <Fragment key={environmentId}>
-                  {moreFailure === null ? null : (
-                    <p className="px-3 text-xs text-destructive">{moreFailure}</p>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost-muted"
-                    className="self-start"
-                    disabled={loadingMore !== null}
-                    onClick={() => void loadMore(environmentId, group.tracker.host)}
-                  >
-                    {loadingMore === `${environmentId} ${group.tracker.host}` ? (
-                      <T>Loading…</T>
-                    ) : moreFailure === null ? (
-                      <T>Load more</T>
-                    ) : (
-                      <T>Retry</T>
-                    )}
-                  </Button>
-                </Fragment>
-              );
-            })}
           </section>
         );
       })}
-      {filtered && !list.isPending && groups.every((group) => group.rows.length === 0) ? (
+      {rows.length === 0 &&
+      groups.some((group) => group.tracker.configured && group.errors.length === 0) ? (
+        <p className="px-3 text-sm text-muted-foreground">
+          {debouncedQuery ? (
+            <T>Nothing matches that.</T>
+          ) : filtered ? (
+            <T>No issues under these filters.</T>
+          ) : (
+            <T>No open issues.</T>
+          )}
+        </p>
+      ) : null}
+      {folds !== null && rows.length > 0 && !sections.some((section) => section.concerns) ? (
+        <p className="px-3 text-sm text-muted-foreground">
+          <T>None of these is yours, and no agent works on one.</T>
+        </p>
+      ) : null}
+      <div className="space-y-3">
+        {sections.map((section) => (
+          <ProjectSection
+            key={section.key}
+            section={section}
+            folds={folds}
+            hostIcon={
+              groups.length > 1 && section.repository ? (
+                <IssueTrackerIcon tracker={section.repository.sample.tracker} />
+              ) : null
+            }
+            rowKeyOf={(row) => `${row.environmentId}:${issueEntryKey(row)}`}
+          >
+            {(row) => (
+              <IssueRow
+                entry={row}
+                owner={issueOwner(workOwners, row)}
+                selected={row === panelListEntry}
+                showScope={section.repository === null}
+                showTracker={groups.length > 1 && section.repository === null}
+                {...(capableEnvironments.length > 1 && environmentLabels.has(row.environmentId)
+                  ? { environmentLabel: environmentLabels.get(row.environmentId) }
+                  : {})}
+                onSelect={selectEntry}
+                onIntent={prefetchEntry}
+              />
+            )}
+          </ProjectSection>
+        ))}
+      </div>
+      {/* ponytail: rows come in pages, so an own issue further back shows after "Load more". */}
+      {groups.flatMap((group) =>
+        group.more.map((environmentId) => {
+          const { providerName } = issueTrackerPresentation(group.tracker.tracker);
+          const page = held.get(environmentId);
+          const moreFailure = page ? issueMoreFailureForHost(page, group.tracker.host) : null;
+          return (
+            <div key={`${environmentId} ${issueTrackerKey(group.tracker)}`}>
+              {moreFailure === null ? null : (
+                <p className="px-3 text-xs text-destructive">{moreFailure}</p>
+              )}
+              <Button
+                size="sm"
+                variant="ghost-muted"
+                disabled={loadingMore !== null}
+                onClick={() => void loadMore(environmentId, group.tracker.host)}
+              >
+                {loadingMore === `${environmentId} ${group.tracker.host}` ? (
+                  <T>Loading…</T>
+                ) : moreFailure !== null ? (
+                  <T>Retry</T>
+                ) : groups.filter(({ more }) => more.length > 0).length > 1 ? (
+                  gt`Load more from ${{ host: providerName }}`
+                ) : (
+                  <T>Load more</T>
+                )}
+              </Button>
+            </div>
+          );
+        }),
+      )}
+      {filtered && !list.isPending && rows.length === 0 ? (
         <Button size="sm" variant="outline" className="mx-3 self-start" onClick={clearFilters}>
           <T>Clear filters</T>
         </Button>
@@ -1147,6 +1159,11 @@ export function IssuesPage() {
       </div>
     </SidebarInset>
   );
+}
+
+function IssueTrackerIcon(props: { readonly tracker: IssueTrackerKind }) {
+  const { Icon, providerName } = issueTrackerPresentation(props.tracker);
+  return <Icon aria-label={providerName} className="size-3 shrink-0 text-muted-foreground" />;
 }
 
 function FilterMenu<Value extends string>({
