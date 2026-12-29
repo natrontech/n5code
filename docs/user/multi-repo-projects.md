@@ -85,6 +85,18 @@ T3 Code prompts you to approve the exact `create` and `remove` command strings o
 - Agents can never approve commands and must be in **Full access** to trigger `worktreeLayout` or worktree-creation setup scripts.
 - Administrators can disable layout commands with [`worktreeLayoutCommands`](./managed-policy.md#other-capabilities).
 
+## Tasks that affect other repositories
+
+Use a separate project for work that reaches beyond one repository, such as a change to a shared interface or the same update in many places. Each repository keeps its own project for everyday work.
+
+1. Create a small Git repository for what is true across the others. Its `AGENTS.md` says what each repository is for, which ones depend on each other, and what order to change them in. Add a `CLAUDE.md` with the line `@AGENTS.md` for Claude.
+2. Add it as a project, then add the other repositories with **Add folder**.
+3. Start a **New worktree** thread there and choose the repositories the task needs.
+
+Agents are told to read each repository's own `AGENTS.md` or `CLAUDE.md` before they edit it, so link to those rules instead of copying them.
+
+**Scheduled tasks** that create a worktree check out every repository of their project, because nobody is there to choose. For a schedule that needs only a few, make a project with just those. Adding folders to a project also adds them to the schedules it already has.
+
 ## Rewind and limits
 
 - **Rewind**: Restores every repository with an earlier snapshot. Plain-folder files outside repositories and repositories with no earlier snapshot keep their current contents (the rewind reports any skipped repos).
