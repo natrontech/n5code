@@ -6,9 +6,12 @@ import { RelativeTimeLabel } from "~/components/sidebar/SidebarThreadRow";
 import { PersonMark } from "~/components/team/PersonMark";
 import { pullRequestPage, ScheduleMark } from "~/components/team/ThreadLine";
 import { Button } from "~/components/ui/button";
+import { useLiveRefresh } from "~/hooks/useLiveRefresh";
 import { cn } from "~/lib/utils";
 import { isScheduled, personsTurn } from "~/state/inbox";
-import { currentStatus, NEEDS_PERSON, useStarterName } from "~/state/n5";
+import { currentStatus, NEEDS_PERSON, threadKey, useStarterName } from "~/state/n5";
+import { pullRequestEnvironment } from "~/state/pullRequests";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { type Improvement, plainTitle, shortVersion, STAGES } from "./improvements";
 
 type Gt = ReturnType<typeof useGT>;
@@ -56,10 +59,31 @@ function describe(gt: Gt, improvement: Improvement): [string, Tone] {
   return [status ?? gt`Has an answer`, waiting ? "waiting" : "quiet"];
 }
 
+/** The server stops reading a settled thread's pull request, so the line that shows it open asks. */
+function useSettledPullRequest({ thread, link, stage }: Improvement) {
+  const invalidate = useAtomCommand(pullRequestEnvironment.invalidate, { reportFailure: false });
+  useLiveRefresh(
+    () => {
+      if (link === null) return false;
+      const { host, repository, number } = link;
+      void invalidate({
+        environmentId: thread.environmentId,
+        input: { reference: { projectId: thread.projectId, host, repository, number } },
+      });
+    },
+    {
+      enabled: stage === "pull-request" && thread.settledAt !== null,
+      key: `improvement:${threadKey(thread.environmentId, thread.id)}`,
+      refreshOnShow: true,
+    },
+  );
+}
+
 /** One change to N5 and how far it is, from the thread that makes it to the release that has it. */
 export function ImprovementLine({ improvement }: { readonly improvement: Improvement }) {
   const gt = useGT();
   const starterName = useStarterName();
+  useSettledPullRequest(improvement);
   const { thread, link, stage, at } = improvement;
   const [label, tone] = describe(gt, improvement);
   const reached = STAGES.indexOf(stage);

@@ -1,0 +1,1 @@
+- **Improve N5 shows when a change is merged.** A change whose thread was already settled kept saying "Checks running" after its pull request was merged. The page now asks GitHub again.
