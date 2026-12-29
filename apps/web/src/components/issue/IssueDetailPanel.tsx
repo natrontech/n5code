@@ -376,7 +376,7 @@ function LinkedPullRequestRow({
   const body = (
     <>
       <PullRequestStateGlyph state={link.state} isDraft={link.isDraft} />
-      <span className="min-w-0 flex-1 truncate text-sm" dir={textDirection(link.title)}>
+      <span className="min-w-0 flex-1 text-sm wrap-anywhere" dir={textDirection(link.title)}>
         {link.title}
       </span>
       <PullRequestMetaLine className="shrink-0 text-xs text-muted-foreground">

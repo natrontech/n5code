@@ -651,6 +651,21 @@ export function IssuesPage() {
   }));
 
   const showTracker = groups.length > 1;
+  // Natron: an empty list under filters offers to take them away.
+  const filtered =
+    search.who !== "all" ||
+    search.status !== "open" ||
+    hiddenProjects.size > 0 ||
+    Boolean(search.host || search.assignee || search.label?.length);
+  const clearFilters = () =>
+    updateSearch({
+      who: "all",
+      status: "open",
+      hideProjects: undefined,
+      host: undefined,
+      label: undefined,
+      assignee: undefined,
+    });
   const noneAnswered = list.answers.length === 0;
   /** Natron: the environment that has no account on this tracker's host, when a code signs it in. */
   const signInFor = (tracker: IssueTrackerSummary) => {
@@ -811,8 +826,10 @@ export function IssuesPage() {
               <p className="px-3 text-sm text-muted-foreground">
                 {debouncedQuery ? (
                   <T>Nothing matches that.</T>
-                ) : (
+                ) : filtered ? (
                   <T>No issues under these filters.</T>
+                ) : (
+                  <T>No open issues.</T>
                 )}
               </p>
             ) : null}
@@ -856,6 +873,11 @@ export function IssuesPage() {
           </section>
         );
       })}
+      {filtered && !list.isPending && groups.every((group) => group.rows.length === 0) ? (
+        <Button size="sm" variant="outline" className="mx-3 self-start" onClick={clearFilters}>
+          <T>Clear filters</T>
+        </Button>
+      ) : null}
     </div>
   );
 
@@ -910,6 +932,18 @@ export function IssuesPage() {
               className="flex items-center gap-1 [-webkit-app-region:no-drag]"
               data-workspace-titlebar-controls
             >
+              {/* Natron: in reach while the list scrolls, and the filters fit on one line. */}
+              {onlySignIn ? null : (
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={gt`Refresh issues`}
+                  onClick={list.refresh}
+                  disabled={list.isPending}
+                >
+                  <RefreshIcon size="md" refreshing={list.isPending} />
+                </Button>
+              )}
               {panelFillsPage ? null : panelControls}
             </div>
           </WorkspacePageHeader>
@@ -981,7 +1015,8 @@ export function IssuesPage() {
                     })
                   }
                 />
-                {hostOptions.length > 1 ? (
+                {/* Natron: "All" is the first option, so one tracker leaves nothing to choose. */}
+                {hostOptions.length > 2 || search.host ? (
                   <FilterMenu
                     label={gt`Filter by tracker`}
                     value={search.host ?? ""}
@@ -989,15 +1024,6 @@ export function IssuesPage() {
                     onChange={(host) => updateSearch({ host: host || undefined })}
                   />
                 ) : null}
-                <Button
-                  size="icon"
-                  variant="outline"
-                  aria-label={gt`Refresh issues`}
-                  onClick={list.refresh}
-                  disabled={list.isPending}
-                >
-                  <RefreshIcon size="md" refreshing={list.isPending} />
-                </Button>
               </div>
               {listBody}
             </WorkspacePageContainer>

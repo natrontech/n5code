@@ -111,7 +111,9 @@ export function PullRequestRowLines({
           <span className="flex shrink-0 items-center gap-1 text-2xs">{signals}</span>
         ) : null}
         {status ? (
-          <span className="ml-auto flex shrink-0 items-center gap-1.5 text-2xs">{status}</span>
+          <span className="ml-auto flex max-w-full shrink-0 items-center gap-1.5 text-2xs">
+            {status}
+          </span>
         ) : null}
       </span>
       <span

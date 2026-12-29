@@ -2,6 +2,7 @@ import { T, Var } from "gt-react";
 import { CalendarClockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PersonMark } from "./PersonMark";
 import type { WorkOwner } from "./workOwners";
 
@@ -43,13 +44,18 @@ export function OwnedAuthor(props: {
 /** Who has an open thread on an issue. */
 export function IssueWorker(props: { readonly owner: WorkOwner }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-1">
+    <SharedTooltipTrigger
+      render={
+        <span className="inline-flex min-w-0 max-w-60 items-center gap-1 whitespace-nowrap" />
+      }
+      label={props.owner.label}
+    >
       <T>
         <Var>
           <WorkOwnerName {...props.owner} />
         </Var>{" "}
         is on it
       </T>
-    </span>
+    </SharedTooltipTrigger>
   );
 }

@@ -1,0 +1,3 @@
+- **Issues in a narrow window.** The filters take less room on a phone, and the refresh button stays in reach at the top while you scroll. Each row keeps the author's name, the assignees and the comment count, also when a schedule with a long name is on the issue.
+- **Clear filters on Issues.** When no issue fits the filters, one button takes them all away.
+- **Whole letters in labels.** Labels in the lists of issues and pull requests no longer cut off the bottom of letters like "g" and "y".
