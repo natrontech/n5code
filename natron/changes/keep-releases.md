@@ -1,0 +1,1 @@
+- **"What's new" stays filled when GitHub refuses.** GitHub answers only 60 times an hour per internet address, and an office shares one. Improve N5 now shows the last releases it saw instead of an empty list.
