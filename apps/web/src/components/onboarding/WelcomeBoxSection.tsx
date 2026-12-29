@@ -56,7 +56,7 @@ export function WelcomeBoxSection() {
   return (
     <section className="grid gap-x-10 border-b border-border/60 py-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
       <h2 className="text-sm leading-10 text-muted-foreground">{gt`Box`}</h2>
-      <div className="flex min-w-0 items-start gap-3 py-2 max-sm:flex-col">
+      <div className="flex min-w-0 gap-3 py-2 max-sm:flex-col sm:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
           {boxes.length === 0 ? (
             <div className="flex gap-3 text-sm text-muted-foreground">
