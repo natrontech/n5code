@@ -51,6 +51,7 @@ import {
   pullRequestEntryKey,
   pullRequestListAnsweredEmpty,
   rankPullRequestMatches,
+  scorePullRequestMatch,
   pullRequestStatsRefreshBatches,
   pullRequestStatsRequestBatches,
   retainVisiblePullRequestStatsBatches,
@@ -146,7 +147,8 @@ import { readPagePanelRef } from "~/state/pagePanel";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { useBoxName, useWorkOwners } from "~/state/n5";
-import { usePullRequestOthersFold } from "../team/OthersFold";
+import { sweepRowsOnScreen } from "../team/projectSections";
+import { useProjectSections } from "../team/useProjectSections";
 import { groupByWorkOwner } from "../team/workOwners";
 import { pullRequestLinkPanelTarget } from "~/lib/openPullRequestLink";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
@@ -854,8 +856,6 @@ export function PullRequestsPage() {
   // Natron: the host sorts by the box's shared account; this sorts by who asked for the work.
   const owners = useWorkOwners();
   const groups = groupByWorkOwner(accountGroups, search.involvement, owners, useBoxName());
-  const pageFold = usePullRequestOthersFold();
-  const othersFold = partitionsWanted && !menuFiltered ? pageFold : null;
 
   const visibleStatsKeys = useRef({ key: filterKey, values: new Set<string>() });
   const [statsByRow, setStatsByRow] = useState<PullRequestDiffStats>(() => new Map());
@@ -1078,13 +1078,21 @@ export function PullRequestsPage() {
     text: typedParsed.text,
     involvement: search.involvement,
   });
+  const { sections, folds } = useProjectSections({
+    page: "pull-requests",
+    narrowed: !partitionsWanted || menuFiltered,
+    parts: displayGroups,
+    repositoryOf: (entry) => entry.repository,
+    hasMore: () => listData?.truncated === true,
+    scoreOf: (entry) => scorePullRequestMatch(entry, typedParsed.text),
+  });
   const showProvider = hostEntries.length > 1;
+  const sweepRows = sweepRowsOnScreen(sections, closeSweepRows, pullRequestEntryKey);
   const [closeSweepKeys, setCloseSweepKeys] = useState<ReadonlySet<string>>(() => new Set());
   const closeSensorRef = useRef<SidebarPointerSensor | null>(null);
   // A sweep spans many renders; each step reads the rows on screen at that moment.
   const readCloseSweep = useStableCallback(() => ({
-    displayGroups,
-    closeSweepRows,
+    closeSweepRows: sweepRows,
     closingKeys,
     closeBatch,
     hostActionsOf,
@@ -1099,17 +1107,13 @@ export function PullRequestsPage() {
     (entry: EnvironmentPullRequestEntry, event: PointerEvent) => {
       closeSensorRef.current?.cancel();
       const originKey = pullRequestEntryKey(entry);
-      const group = readCloseSweep().displayGroups.find((candidate) =>
-        candidate.entries.some((row) => pullRequestEntryKey(row) === originKey),
-      );
-      if (!group || readCloseSweep().closingKeys.has(originKey)) return;
-      const orderedKeys = readCloseSweep().displayGroups.flatMap((candidate) =>
-        candidate.entries.map(pullRequestEntryKey),
-      );
+      const origin = readCloseSweep().closeSweepRows.get(originKey);
+      if (!origin || readCloseSweep().closingKeys.has(originKey)) return;
+      const orderedKeys = [...readCloseSweep().closeSweepRows.keys()];
       const canClose = (key: string) => {
         const row = readCloseSweep().closeSweepRows.get(key);
         return (
-          row?.groupKey === group.key &&
+          row?.groupKey === origin.groupKey &&
           row.entry.state === "open" &&
           readCloseSweep().hostActionsOf(row.entry).has("close") &&
           !readCloseSweep().closingKeys.has(key) &&
@@ -1435,9 +1439,8 @@ export function PullRequestsPage() {
         />
       ) : (
         <PullRequestListGroups
-          groups={displayGroups}
-          othersFold={othersFold}
-          moreOthers={listData?.truncated === true}
+          sections={sections}
+          folds={folds}
           owners={owners}
           environmentLabels={capableEnvironments.length > 1 ? environmentLabels : null}
           query={typedParsed.text}
@@ -1473,8 +1476,7 @@ export function PullRequestsPage() {
           </div>
         </div>
       ) : null}
-      {/* The person's own load whole; more pages only hold more of the others. */}
-      {listData?.truncated && shownCount > 0 && othersFold?.open !== false ? (
+      {listData?.truncated && shownCount > 0 ? (
         <div className="flex justify-center py-3 text-xs text-muted-foreground">
           {loadingMore ? (
             <span className="flex items-center gap-2">
