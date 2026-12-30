@@ -1,0 +1,1 @@
+- **Whose thread, in full.** In a thread's details, long names of its owner, its schedule and its connectors go on to a second line. They ended in "…" before, with no way to read the rest on a phone.

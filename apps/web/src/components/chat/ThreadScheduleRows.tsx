@@ -28,6 +28,8 @@ export function ThreadScheduleRows(props: {
   return (
     <>
       <ThreadDetailsControl
+        multiline
+        className="py-1"
         render={
           <Link
             to="/schedules"
@@ -36,13 +38,13 @@ export function ThreadScheduleRows(props: {
         }
       >
         <CalendarClockIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-        <span className="min-w-0 flex-1 truncate">{gt`Schedule ${{ name: origin.label }}`}</span>
+        <span className="line-clamp-3 min-w-0 flex-1 whitespace-normal wrap-anywhere">{gt`Schedule ${{ name: origin.label }}`}</span>
         <ChevronRightIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
       </ThreadDetailsControl>
       {!shared || person === null || !isPersonName(name) ? null : (
         <div className={props.rowClassName}>
           <PersonMark label={name} small />
-          <span className="min-w-0 flex-1 truncate">
+          <span className="line-clamp-3 min-w-0 flex-1 wrap-anywhere">
             {other === null
               ? byHand
                 ? gt`Started by you`

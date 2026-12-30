@@ -183,7 +183,7 @@ export function LookRequestRow(
   return (
     <div className={props.className}>
       <PersonMark label={to} small />
-      <span className="min-w-0 flex-1 truncate">{gt`Asked ${{ name: to }}`}</span>
+      <span className="line-clamp-3 min-w-0 flex-1 wrap-anywhere">{gt`Asked ${{ name: to }}`}</span>
       <ThreadDetailsControl
         part="meta"
         tone="primary"
