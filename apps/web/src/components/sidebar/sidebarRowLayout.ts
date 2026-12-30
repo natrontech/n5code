@@ -22,6 +22,7 @@ export function sidebarRowItemFlexClassName(token: SidebarRowToken, titleStretch
         ? "min-w-12 basis-0 grow-[100]"
         : "min-w-12 max-w-max basis-0 grow-[100]";
     case "projectName":
+    case "startedBy":
       return SHARED_TEXT_CLASS_NAME;
     case "branch":
     case "environment":

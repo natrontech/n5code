@@ -368,6 +368,8 @@ function SidebarThreadTooltip({
   const supportsMultiplePullRequests = useSupportsMultiplePullRequests(thread.environmentId);
   const starter = useOtherStarter(thread.environmentId, thread.createdByClient);
   const scheduleMaker = useOtherScheduleMaker(thread.environmentId, thread.createdByClient);
+  const ownName = useOwnName(thread.environmentId);
+  const lookRequest = thread.lookRequest;
   const gt = useGT();
   const m = useMessages();
   return (
@@ -419,9 +421,20 @@ function SidebarThreadTooltip({
           </div>
         ) : null}
         {thread.createdByClient ? (
-          <div className="min-w-0 truncate text-muted-foreground" data-thread-started-by="">
+          <div
+            className="line-clamp-3 min-w-0 wrap-anywhere text-muted-foreground"
+            data-thread-started-by=""
+          >
             {starter === null
-              ? gt`Your thread`
+              ? [
+                  gt`Your thread`,
+                  // The row cuts a long name.
+                  lookRequest && ownName && lookRequest.by === ownName
+                    ? gt`Asked ${{ name: lookRequest.to }}`
+                    : null,
+                ]
+                  .filter((part) => part !== null)
+                  .join(" · ")
               : scheduledTaskIdOfOrigin(starter) === null
                 ? gt`${{ name: starter.label }}'s thread`
                 : [scheduleMaker, gt`Schedule ${{ name: starter.label }}`]

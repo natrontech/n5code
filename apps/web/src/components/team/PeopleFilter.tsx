@@ -151,7 +151,7 @@ export function PeopleFilter(props: {
             {(choice: Choice) => (
               <ComboboxItem key={choice.owner} value={choice}>
                 {choice.mark}
-                <span className="min-w-0 flex-1 truncate">{choice.name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{choice.name}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">{choice.state}</span>
                 {choice.owner === value ? <CheckIcon /> : null}
               </ComboboxItem>
