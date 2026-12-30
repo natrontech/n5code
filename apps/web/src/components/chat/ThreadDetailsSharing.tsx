@@ -11,6 +11,7 @@ import { PersonMark } from "~/components/team/PersonMark";
 import { useQuietThreadProjection, useQuietThreadShell } from "~/state/entities";
 import { useEnvironment } from "~/state/environments";
 import { useIsShared, useOtherStarter, useOwnName, useOwnPerson } from "~/state/n5";
+import { cn } from "~/lib/utils";
 import { useEnvironmentSessionId } from "~/state/session";
 import { AskToLook, LookRequestRow } from "./LookRequest";
 import { TakeOverThread } from "./TakeOverThread";
@@ -23,7 +24,12 @@ import {
 } from "./threadDetailsPanelStyles";
 
 // The transparent border lines these rows up with the ThreadDetailsControl below them.
-const ROW_CLASS = `flex items-center ${THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS}`;
+// Names wrap: a panel this narrow would cut them, and a phone has no tooltip for the rest.
+const ROW_CLASS = cn(
+  "flex items-center",
+  THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS,
+  "h-auto min-h-8 py-1 sm:h-auto",
+);
 
 /** Natron: whose thread it is, who else sees it, and which connectors its agent gets. */
 export function ThreadDetailsSharing(props: {
@@ -76,7 +82,7 @@ export function ThreadDetailsSharing(props: {
         ) : (
           <div className={ROW_CLASS}>
             <PersonMark label={other?.label ?? own} small />
-            <span className="min-w-0 flex-1 truncate">
+            <span className="line-clamp-3 min-w-0 flex-1 wrap-anywhere">
               {other === null ? gt`Your thread` : gt`${{ name: other.label }}'s thread`}
             </span>
             {other === null ? null : (
@@ -101,11 +107,15 @@ export function ThreadDetailsSharing(props: {
           />
         )}
         <ThreadDetailsControl
+          multiline
+          className="py-1"
           render={<Link to="/connectors" search={{ machine: environmentId }} />}
           aria-label={names === "" ? gt`No connectors` : gt`Connectors: ${{ names }}`}
         >
           <PlugIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-          <span className="truncate">{names === "" ? gt`No connectors` : names}</span>
+          <span className="line-clamp-4 min-w-0 whitespace-normal wrap-anywhere">
+            {names === "" ? gt`No connectors` : names}
+          </span>
         </ThreadDetailsControl>
       </div>
     </ThreadDetailsSection>
