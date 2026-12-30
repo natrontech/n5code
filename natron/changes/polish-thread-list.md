@@ -1,0 +1,1 @@
+- **Long names fit in the thread list.** A long name under a thread was sliced off at the edge and pushed the agent's icon out of the row. It now ends in "…". Pointing at a thread shows its whole title, whose it is and whom you asked to look, and the menu of people shows whole names.
