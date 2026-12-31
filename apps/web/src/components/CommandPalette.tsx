@@ -1717,6 +1717,7 @@ function OpenCommandPaletteDialog(props: {
       searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
       title: gt`Triage an issue`,
       description: gt`An agent investigates a T3 Code problem and helps file an issue`,
+      descriptionBelow: true,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
     });
@@ -1728,6 +1729,7 @@ function OpenCommandPaletteDialog(props: {
     searchTerms: ["improve", "n5", "report", "bug", "broken", "idea", "feature", "feedback"],
     title: gt`Point at something to improve`,
     description: gt`Pick an element or area of N5 and say what should be better`,
+    descriptionBelow: true,
     icon: <SquareDashedMousePointerIcon className={ITEM_ICON_CLASS} />,
     run: async () => useReport.setState({ pointing: "pick" }),
   });

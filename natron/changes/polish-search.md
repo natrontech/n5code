@@ -1,0 +1,1 @@
+- **Search says whose thread it is.** In the search (⌘K or Ctrl+K), a colleague's thread shows their name, and a schedule's run shows the schedule's mark. On a phone, results found in messages keep room for the title, and "Triage an issue" and "Point at something to improve" say in full what they do.
