@@ -1,0 +1,1 @@
+- **The commit dialog shows whole file names.** Each file has its name first and its folder in grey, so names are no longer cut off on a phone. The dialog also says how many files go into the commit.

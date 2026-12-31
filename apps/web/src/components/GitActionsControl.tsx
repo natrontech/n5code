@@ -74,7 +74,7 @@ import {
 import { isExcludedFile, listNewFiles, toggleExcludedFile } from "./commitFiles";
 import { toBranchActionErrorMessage } from "./BranchToolbar.logic";
 import { WizardPopup, WizardHeader, WizardSteps, WizardPanel, WizardFooter } from "./ui/wizard";
-import { StartTruncatedPath } from "./StartTruncatedPath";
+import { CommitFilePath } from "./CommitFilePath";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
@@ -2027,9 +2027,11 @@ function CheckoutGitActionsControl({
                     <span className="text-muted-foreground">
                       <T>Files</T>
                     </span>
-                    {!allSelected && !isEditingFiles && (
-                      <span className="text-muted-foreground">
-                        {gt`(${{ selected: selectedFiles.length }} of ${{ total: allFiles.length }})`}
+                    {allFiles.length > 0 && (
+                      <span className="text-muted-foreground tabular-nums">
+                        {allSelected
+                          ? `(${allFiles.length})`
+                          : gt`(${{ selected: selectedFiles.length }} of ${{ total: allFiles.length }})`}
                       </span>
                     )}
                   </div>
@@ -2074,8 +2076,8 @@ function CheckoutGitActionsControl({
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    <div className="h-44 rounded-lg bg-card ring-1 ring-black/5 dark:bg-white/[0.025] dark:ring-white/5">
-                      <ScrollArea>
+                    <div className="rounded-lg bg-card ring-1 ring-black/5 dark:bg-white/[0.025] dark:ring-white/5">
+                      <ScrollArea className="max-h-[clamp(11rem,100dvh-36rem,16rem)]">
                         <div className="space-y-1 p-1">
                           {allFiles.map((file) => {
                             const isExcluded = isExcludedFile(file.path, excludedFiles);
@@ -2098,7 +2100,10 @@ function CheckoutGitActionsControl({
                                 )}
                                 <button
                                   type="button"
-                                  className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left enabled:cursor-pointer"
+                                  className={cn(
+                                    "flex min-w-0 flex-1 items-center justify-between gap-3 text-left enabled:cursor-pointer",
+                                    isExcluded && "text-muted-foreground",
+                                  )}
                                   disabled={
                                     !isEditingFiles &&
                                     (!canOperateThread || workingTreeRoot === null)
@@ -2120,10 +2125,7 @@ function CheckoutGitActionsControl({
                                       : openChangedFileInEditor(file.path)
                                   }
                                 >
-                                  <StartTruncatedPath
-                                    path={file.path}
-                                    className={`flex-1${isExcluded ? " text-muted-foreground" : ""}`}
-                                  />
+                                  <CommitFilePath path={file.path} />
                                   <span className="shrink-0">
                                     {isExcluded ? (
                                       <span className="text-muted-foreground">
@@ -2131,11 +2133,11 @@ function CheckoutGitActionsControl({
                                       </span>
                                     ) : file.insertions + file.deletions === 0 ? null : (
                                       <>
-                                        <span className="text-diff-addition">
+                                        <span className="text-diff-addition-foreground">
                                           +{formatDiffCount(file.insertions)}
                                         </span>
                                         <span className="text-muted-foreground"> / </span>
-                                        <span className="text-diff-deletion">
+                                        <span className="text-diff-deletion-foreground">
                                           -{formatDiffCount(file.deletions)}
                                         </span>
                                       </>
@@ -2148,20 +2150,20 @@ function CheckoutGitActionsControl({
                         </div>
                       </ScrollArea>
                     </div>
-                    {selectionCounted ? (
+                    {selectionCounted && selectedFiles.length > 1 ? (
                       <div
                         role="group"
                         aria-label={gt`${{ additions: selectedInsertions }} additions, ${{ deletions: selectedDeletions }} deletions`}
-                        className="flex justify-end font-mono"
+                        className="flex justify-end gap-2 pe-3 font-mono"
                       >
-                        <span aria-hidden="true" className="text-diff-addition">
+                        <span aria-hidden="true" className="text-diff-addition-foreground">
                           +{formatDiffCount(selectedInsertions)}
                         </span>
                         <span aria-hidden="true" className="text-muted-foreground">
                           {" "}
                           /{" "}
                         </span>
-                        <span aria-hidden="true" className="text-diff-deletion">
+                        <span aria-hidden="true" className="text-diff-deletion-foreground">
                           -{formatDiffCount(selectedDeletions)}
                         </span>
                       </div>
@@ -2170,17 +2172,17 @@ function CheckoutGitActionsControl({
                 )}
               </div>
             </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
+            <label className="block space-y-1">
+              <span className="block text-sm font-medium">
                 <T>Commit message (optional)</T>
-              </p>
+              </span>
               <Textarea
                 value={dialogCommitMessage}
                 onChange={(event) => setDialogCommitMessage(event.target.value)}
                 placeholder={gt`Leave empty to auto-generate`}
                 size="sm"
               />
-            </div>
+            </label>
           </DialogPanel>
           <DialogFooter variant="bare">
             <Button variant="outline" size="sm" onClick={closeCommitDialog}>
