@@ -40,6 +40,7 @@ import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import type { SidebarThreadSummary } from "../types";
 import { buildThreadActionItems, ITEM_ICON_CLASS } from "./CommandPalette.logic";
 import { useEnvironmentLookups, useProjectLookups } from "./CommandPaletteLookups";
+import { ThreadOwner } from "./team/ThreadOwner";
 import { ThreadCommandSubtitle } from "./ThreadCommandSubtitle";
 import {
   ThreadRowLeadingStatus,
@@ -189,6 +190,9 @@ function useThreadActionItems(input: {
           ) ?? null;
         return (
           <ThreadCommandSubtitle
+            owner={
+              <ThreadOwner ownLine threadRef={scopeThreadRef(thread.environmentId, thread.id)} />
+            }
             project={projectByKey.get(projectKey) ?? null}
             projectIconFallbacks={projectIconFallbacksByKey.get(projectKey) ?? []}
             projectTitle={projectTitle ?? null}

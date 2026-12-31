@@ -28,6 +28,7 @@ import {
 } from "./ui/command";
 import { getVirtualizedScrollFadeClassName } from "./ui/scroll-area";
 import { ProjectPinButton } from "./ProjectPinButton";
+import { ThreadOwner } from "./team/ThreadOwner";
 import { Spinner } from "./ui/spinner";
 import { SearchMatchHintLine, ThreadSearchMatchExcerpt } from "./ThreadSearchMatch";
 import { PickerRowContent } from "./ui/picker-row-content";
@@ -216,8 +217,10 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
  */
 function ThreadRowContext({
   item,
+  className,
 }: {
   item: CommandPaletteActionItem | CommandPaletteSubmenuItem;
+  className: string;
 }) {
   if (!item.threadSearch || !(item.threadContentMatch || item.matchHint)) return null;
   // A "Project: …" hint already names the project.
@@ -226,15 +229,18 @@ function ThreadRowContext({
     { key: "environment", label: item.threadSearch.environmentLabel },
   ].flatMap(({ key, label }) => (label && label !== item.matchHint?.text ? [{ key, label }] : []));
   return parts.length > 0 ? (
-    <span className="flex max-w-[45%] shrink-0 gap-1 overflow-hidden text-muted-foreground/70 text-xs">
+    <span
+      className={cn(
+        "shrink-0 items-center gap-1 overflow-hidden text-muted-foreground/70 text-xs",
+        className,
+      )}
+    >
+      {item.threadRef ? <ThreadOwner threadRef={item.threadRef} /> : null}
       {parts.map(({ key, label }, index) => (
         <Fragment key={key}>
           {index > 0 ? <span>·</span> : null}
           {/* The environment shrinks first, so the project name stays readable. */}
-          <bdi
-            className={cn("truncate", index === 0 && "max-w-full shrink-0")}
-            dir={textDirection(label)}
-          >
+          <bdi className={cn("truncate", index > 0 && "shrink-[99]")} dir={textDirection(label)}>
             {label}
           </bdi>
         </Fragment>
@@ -306,10 +312,20 @@ function CommandPaletteResultContent({
               {inlineDescription}
             </span>
           ) : null}
-          {description ? <ThreadRowContext item={item} /> : null}
+          {description ? (
+            <ThreadRowContext item={item} className="hidden max-w-[45%] sm:flex" />
+          ) : null}
         </>
       }
-      description={description}
+      description={
+        description ? (
+          <>
+            {description}
+            {/* Beside the title, a phone would cut both short. */}
+            <ThreadRowContext item={item} className="flex sm:hidden" />
+          </>
+        ) : null
+      }
     />
   );
 }
