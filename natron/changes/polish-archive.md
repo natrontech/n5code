@@ -1,0 +1,1 @@
+- **The archive is easier to search and read.** You can find archived threads by the name of a colleague, or by "Scheduled" for a schedule's runs, which now say so. The button that brings a thread back says "Unarchive", and long titles and details are no longer cut off in a narrow window.

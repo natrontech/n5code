@@ -96,7 +96,9 @@ export function SettingsScopeSentence() {
       ? gt`Showing schedules for`
       : pathname === "/connectors"
         ? gt`Showing connectors for`
-        : gt`Applying settings for`;
+        : pathname === "/settings/archived"
+          ? gt`Showing archived threads for`
+          : gt`Applying settings for`;
   const props: SettingsScopeMenuProps = {
     value: scope.search,
     singleEnvironment: scope.singleEnvironment,
@@ -113,6 +115,7 @@ export function SettingsScopeSentence() {
   const sentence = (
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
       {(pathname === "/schedules" && environments.length <= 1) ||
+      (pathname === "/settings/archived" && environments.length <= 1 && !hasCheckouts) ||
       (pathname === "/connectors" && !hasCheckouts) ? (
         // Natron: with one box there is only the project to choose; Connectors has its own box switch.
         <>

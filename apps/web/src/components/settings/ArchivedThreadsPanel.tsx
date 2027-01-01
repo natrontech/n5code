@@ -5,15 +5,26 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { Spinner } from "~/components/ui/spinner";
-import { ArchiveIcon, ArchiveX, CheckCheckIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  CheckCheckIcon,
+  SearchIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+import {
+  type EnvironmentThreadShell,
+  presentThreadShell,
+} from "@t3tools/client-runtime/state/shell";
 import { threadSearchSubject } from "@t3tools/client-runtime/state/thread-search";
 import {
   foldSearchQuery,
   projectSearchPathTerm,
   scoreThreadSearch,
 } from "@t3tools/shared/paletteSearch";
+import { scheduledTaskIdOfOrigin } from "@t3tools/shared/scheduleOrigin";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -51,7 +62,7 @@ const ARCHIVE_ACTIONS = [
     label: msg("Unarchive"),
     threadLabel: ({ title }: { title: string }) => msg`Unarchive ${{ title }}`,
     failureTitle: msg("Failed to unarchive thread"),
-    Icon: ArchiveX,
+    Icon: ArchiveRestoreIcon,
   },
   {
     action: "delete",
@@ -215,6 +226,20 @@ export function ArchivedThreadsPanel() {
     return { groups: sortedGroups, hasMultipleEnvironments };
   })();
 
+  const own = useOwnPerson();
+  const starterName = useStarterName();
+  // Natron: everyone on a box shares its archive, so rows say when a thread is a colleague's or a
+  // schedule's, and the search finds them by that.
+  const originLabels = (
+    thread: Pick<EnvironmentThreadShell, "environmentId" | "createdByClient">,
+  ) => {
+    const starter = starterName(thread);
+    return [
+      ...(scheduledTaskIdOfOrigin(thread.createdByClient) === null ? [] : [gt`Scheduled`]),
+      ...(starter === "" || starter === own ? [] : [starter]),
+    ];
+  };
+
   const filteredGroups = (() => {
     const query = foldSearchText(searchQuery.trim());
     const foldedQuery = foldSearchQuery(searchQuery);
@@ -232,6 +257,8 @@ export function ArchivedThreadsPanel() {
             if (
               matches(thread.project.title) ||
               matches(thread.project.searchPath) ||
+              originLabels(thread).some(matches) ||
+              matches(thread.createdByClient?.putAwayBy ?? "") ||
               (hasMultipleEnvironments && matches(thread.environmentLabel))
             ) {
               strong = true;
@@ -331,12 +358,8 @@ export function ArchivedThreadsPanel() {
     reportFailure(result, gt`Archived thread action failed`);
   };
 
-  const own = useOwnPerson();
-  const starterName = useStarterName();
   const renderRow = (thread: ArchivedThread) => {
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-    // Natron: everyone on a box shares its archive, so colleagues' threads carry their name.
-    const starter = starterName(thread);
     const archivedBy = thread.createdByClient?.putAwayBy;
     return (
       <SettingsRow
@@ -350,11 +373,15 @@ export function ArchivedThreadsPanel() {
             contextMenuSourceOf(event),
           );
         }}
-        title={<span dir={textDirection(thread.title)}>{thread.title}</span>}
+        title={
+          <span className="wrap-anywhere" dir={textDirection(thread.title)}>
+            {thread.title}
+          </span>
+        }
         description={
-          <span className={hasMultipleEnvironments ? "block truncate" : undefined}>
+          <>
             {hasMultipleEnvironments ? `${thread.environmentLabel} · ` : null}
-            {starter === "" || starter === own ? null : `${starter} · `}
+            {originLabels(thread).map((label) => `${label} · `)}
             {archivedBy === undefined ? (
               <T>
                 Archived{" "}
@@ -379,7 +406,7 @@ export function ArchivedThreadsPanel() {
                 </Var>
               </T>
             )}
-          </span>
+          </>
         }
         control={
           <div className="flex shrink-0 items-center gap-2">
@@ -390,7 +417,7 @@ export function ArchivedThreadsPanel() {
                   <Button
                     type="button"
                     variant={action === "delete" ? "destructive-outline" : "outline"}
-                    size="icon-sm"
+                    size={action === "delete" ? "icon-sm" : "sm"}
                     aria-label={m(threadLabel({ title: thread.title }))}
                     disabled={pendingKeys.has(threadKey)}
                     onClick={() => void handleThreadAction(action, thread)}
@@ -399,6 +426,7 @@ export function ArchivedThreadsPanel() {
                 label={m(label)}
               >
                 <Icon className="size-3.5" />
+                {action === "delete" ? null : m(label)}
               </SharedTooltipTrigger>
             ))}
           </div>
