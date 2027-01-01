@@ -1,0 +1,2 @@
+- **Asking a colleague works with many of them.** The list of names scrolls by itself, so the field for your message stays in view on a phone. Long names are shown on two lines, and a tap anywhere in a row picks that person.
+- **You see what you answer.** "Answer" shows your colleague's message above the field. Before, the dialog covered it.
