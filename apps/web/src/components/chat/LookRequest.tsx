@@ -29,6 +29,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Radio, RadioGroup } from "../ui/radio-group";
+import { ScrollArea } from "../ui/scroll-area";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 import { askDialog, openAskDialog } from "./askDialogState";
@@ -70,9 +71,15 @@ function useSetLookRequest({ environmentId, threadId }: ThreadProps) {
 }
 
 /** Picks a colleague and says what to look at. */
-function AskDialog(props: ThreadProps & { readonly to?: string; readonly onClose: () => void }) {
+function AskDialog(
+  props: ThreadProps & {
+    readonly to?: string;
+    readonly question?: string | undefined;
+    readonly onClose: () => void;
+  },
+) {
   const gt = useGT();
-  const { onClose, to } = props;
+  const { onClose, question, to } = props;
   const { set, pending } = useSetLookRequest(props);
   const colleagues = useColleagues(props.environmentId);
   const threadRef = scopeThreadRef(props.environmentId, props.threadId);
@@ -106,20 +113,38 @@ function AskDialog(props: ThreadProps & { readonly to?: string; readonly onClose
         </DialogHeader>
         <DialogPanel>
           <div className="flex flex-col gap-4">
+            {question === undefined ? null : (
+              <ScrollArea scrollFade chainVerticalScroll radius="none" className="h-auto max-h-32">
+                <blockquote className="border-s-2 px-3 text-sm whitespace-pre-wrap wrap-anywhere">
+                  {question}
+                </blockquote>
+              </ScrollArea>
+            )}
             {to !== undefined ? null : (
-              <RadioGroup
-                aria-label={gt`Colleague to ask`}
-                value={chosen ?? ""}
-                onValueChange={(value) => setPicked(String(value))}
+              <ScrollArea
+                scrollFade
+                chainVerticalScroll
+                className="h-auto max-h-[30dvh] sm:max-h-[min(23.5rem,45dvh)]"
               >
-                {colleagues.map((name) => (
-                  <label key={name} className="flex min-w-0 items-center gap-2.5 text-sm">
-                    <Radio value={name} />
-                    <PersonMark label={name} />
-                    <span className="truncate">{name}</span>
-                  </label>
-                ))}
-              </RadioGroup>
+                <RadioGroup
+                  aria-label={gt`Colleague to ask`}
+                  value={chosen ?? ""}
+                  onValueChange={(value) => setPicked(String(value))}
+                >
+                  <div className="flex flex-col">
+                    {colleagues.map((name) => (
+                      <label
+                        key={name}
+                        className="flex min-h-11 shrink-0 items-center gap-2.5 py-1 text-sm sm:min-h-9"
+                      >
+                        <Radio value={name} />
+                        <PersonMark label={name} />
+                        <span className="line-clamp-2 min-w-0 wrap-anywhere">{name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </RadioGroup>
+              </ScrollArea>
             )}
             <Textarea
               aria-label={gt`Message`}
@@ -196,7 +221,9 @@ export function LookRequestRow(
   );
 }
 
-function BannerActions(props: ThreadProps & { readonly by: string }) {
+function BannerActions(
+  props: ThreadProps & { readonly by: string; readonly question: string | undefined },
+) {
   const gt = useGT();
   const [answering, setAnswering] = useState(false);
   const { set, pending } = useSetLookRequest(props);
@@ -237,6 +264,13 @@ export function useLookRequestBanner(
           {request.note}
         </p>
       ),
-    actions: <BannerActions environmentId={environmentId} threadId={thread.id} by={request.by} />,
+    actions: (
+      <BannerActions
+        environmentId={environmentId}
+        threadId={thread.id}
+        by={request.by}
+        question={request.note}
+      />
+    ),
   };
 }
