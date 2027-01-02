@@ -10346,6 +10346,7 @@
   "855b8ea5de8616f2": "Ścieżka checkoutu",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "Co agent ma robić przy każdym uruchomieniu?",
+  "80f273720f6d5340": "Podaj prompt.",
   "01782108a7ae1111": [["webhookDenial"], " Przełącz to zadanie na godzinę lub interwał albo je wyłącz, aby je zapisać."],
   "a8803e28c879f5a2": ["Każde żądanie uruchamia prompt. Użyj w prompcie ", ["bodyPath"], ", ", ["headerName"], ", ", ["queryName"], ", ", ["body"], " lub ", ["request"], "; do agenta trafia tylko to, co wskażesz."],
   "8df605370a81a1fa": "Pomiń żądania starsze niż",

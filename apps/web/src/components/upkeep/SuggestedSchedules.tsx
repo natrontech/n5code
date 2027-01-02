@@ -80,7 +80,7 @@ export function SuggestedSchedules(props: {
             <CalendarClockIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm">{schedule.name}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs wrap-anywhere text-muted-foreground">
                 {scheduleLabel(
                   { type: "interval", everyMs: schedule.everyMinutes * 60_000 },
                   timestampFormat,

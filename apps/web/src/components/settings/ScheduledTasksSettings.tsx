@@ -159,6 +159,7 @@ import { useRepeatTemplate } from "~/components/schedules/useRepeatTemplate";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { EnvironmentRow, useEnvironmentTransportLabel } from "./EnvironmentRow";
 import { SettingsGroup } from "./SettingsGroup";
+import { FieldProblem } from "./SettingsItemRow";
 import { settingsScopeEnvironmentLabel, settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import {
   WEBHOOK_SIGNATURE_DEFAULTS,
@@ -1899,6 +1900,12 @@ function ScheduledTaskEditorForm({
   // Natron: folded while everything in it is as usual.
   const [moreOpen, setMoreOpen] = useState(() => hasMoreOptions(draft, EMPTY_DRAFT));
   const submissionPending = useRef(false);
+  // Natron: an empty name or prompt is marked at the field, once someone tried to save.
+  const [attempted, setAttempted] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  const titleMissing = attempted && !draft.title.trim();
+  const promptMissing = attempted && !draft.prompt.trim();
   const editingTaskMissing =
     draft.editingId !== null &&
     tasksQuery.data !== null &&
@@ -1981,13 +1988,13 @@ function ScheduledTaskEditorForm({
       automaticBaseRefLoading
     )
       return;
+    setAttempted(true);
+    if (!draft.title.trim() || !draft.prompt.trim()) {
+      (draft.title.trim() ? promptRef : titleRef).current?.focus();
+      return;
+    }
     const selection = activeSelection;
-    if (
-      !draft.title.trim() ||
-      !draft.prompt.trim() ||
-      !projects.some((project) => project.id === selectedProjectId) ||
-      selection === null
-    ) {
+    if (!projects.some((project) => project.id === selectedProjectId) || selection === null) {
       reportFailure(gt`Scheduled task is incomplete`, gt`Add a title, prompt, project, and model.`);
       return;
     }
@@ -2190,7 +2197,9 @@ function ScheduledTaskEditorForm({
           ) : null}
           <Field label={gt`Name`} htmlFor="scheduled-task-title">
             <Input
+              ref={titleRef}
               id="scheduled-task-title"
+              aria-invalid={titleMissing}
               dir={textDirection(draft.title)}
               placeholder={gt`e.g. Check for Sentry issues`}
               value={draft.title}
@@ -2198,11 +2207,14 @@ function ScheduledTaskEditorForm({
                 setDraft((current) => ({ ...current, title: event.target.value }))
               }
             />
+            <FieldProblem>{titleMissing ? gt`Enter a name.` : null}</FieldProblem>
           </Field>
 
           <Field label={gt`Prompt`} htmlFor="scheduled-task-prompt">
             <Textarea
+              ref={promptRef}
               id="scheduled-task-prompt"
+              aria-invalid={promptMissing}
               className="max-h-64 overflow-y-auto"
               placeholder={gt`What should the agent do each time this runs?`}
               dir={markdownProseDirection(draft.prompt)}
@@ -2211,6 +2223,7 @@ function ScheduledTaskEditorForm({
                 setDraft((current) => ({ ...current, prompt: event.target.value }))
               }
             />
+            <FieldProblem>{promptMissing ? gt`Enter a prompt.` : null}</FieldProblem>
             {task === null ? (
               <ScheduleExamples
                 examples={TASK_EXAMPLES}
@@ -2332,13 +2345,13 @@ function ScheduledTaskEditorForm({
                 </T>
               </p>
             ) : null}
-            {/* Wraps the toggle below the label when both don't fit, as on phones. */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Wraps the toggle below the label when both don't fit, as on phones. Natron: the English types need 2px more than a phone has. */}
+            <div className="flex flex-wrap items-center justify-between gap-2 max-sm:-me-1">
               <Label>
                 <T>Schedule</T>
               </Label>
               <ToggleGroup
-                className="max-w-full"
+                className="max-w-full flex-wrap"
                 aria-label={gt`Schedule type`}
                 value={[draft.scheduleMode]}
                 onValueChange={(values) => {
@@ -2614,40 +2627,42 @@ function ScheduledTaskEditorForm({
                       {runAtZone}
                     </span>
                   )}
+                </div>
+                <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
                     <T context="between the run time and the weekday buttons, as in Run at 9:00 on Mon Wed">
                       on
                     </T>
                   </span>
-                </div>
-                <ToggleGroup
-                  multiple
-                  variant="outline"
-                  size="sm"
-                  aria-label={gt`Days to run`}
-                  value={[...draft.weekdays].map(String)}
-                  onValueChange={(values) => {
-                    if (values.length === 0) return;
-                    setDraft((current) => ({
-                      ...current,
-                      weekdays: new Set(values.map(Number)),
-                    }));
-                  }}
-                >
-                  {WEEKDAY_ORDER.map((day) => (
-                    <Toggle
-                      key={day}
-                      value={String(day)}
-                      aria-label={weekdayShortLabel(day, locale)}
-                    >
-                      <span
-                        className={draft.weekdays.has(day) ? undefined : "text-muted-foreground"}
+                  <ToggleGroup
+                    multiple
+                    variant="outline"
+                    size="sm"
+                    aria-label={gt`Days to run`}
+                    value={[...draft.weekdays].map(String)}
+                    onValueChange={(values) => {
+                      if (values.length === 0) return;
+                      setDraft((current) => ({
+                        ...current,
+                        weekdays: new Set(values.map(Number)),
+                      }));
+                    }}
+                  >
+                    {WEEKDAY_ORDER.map((day) => (
+                      <Toggle
+                        key={day}
+                        value={String(day)}
+                        aria-label={weekdayShortLabel(day, locale)}
                       >
-                        {messages(WEEKDAY_SHORT[day])}
-                      </span>
-                    </Toggle>
-                  ))}
-                </ToggleGroup>
+                        <span
+                          className={draft.weekdays.has(day) ? undefined : "text-muted-foreground"}
+                        >
+                          {messages(WEEKDAY_SHORT[day])}
+                        </span>
+                      </Toggle>
+                    ))}
+                  </ToggleGroup>
+                </div>
               </div>
             ) : (
               <div className="flex items-center gap-2">

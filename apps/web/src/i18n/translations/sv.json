@@ -9442,6 +9442,7 @@
   "855b8ea5de8616f2": "Sökväg till utcheckning",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "Vad ska agenten göra varje gång den här körs?",
+  "80f273720f6d5340": "Ange en prompt.",
   "01782108a7ae1111": [["webhookDenial"], " Byt uppgiften till en tid eller ett intervall, eller stäng av den, för att spara den."],
   "a8803e28c879f5a2": ["Varje begäran kör prompten. Använd ", ["bodyPath"], ", ", ["headerName"], ", ", ["queryName"], ", ", ["body"], " eller ", ["request"], " i prompten; bara det den nämner når agenten."],
   "8df605370a81a1fa": "Hoppa över begäranden äldre än",

@@ -1,0 +1,2 @@
+- **A new schedule says what is missing.** Without a name or a prompt, the field itself is marked and the cursor goes there. Before, a message covered the top of the form on a phone, asked for a "title", and stayed after the schedule was saved.
+- **The schedule form reads well on a phone.** "More options" shows its whole summary, the days stand next to their "on", and in German and other languages every kind of schedule is in view. Long paths in "Suggested for this box" no longer run out of their card.

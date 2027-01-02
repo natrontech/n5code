@@ -9170,6 +9170,7 @@
   "855b8ea5de8616f2": "Checkout path",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "What should the agent do each time this runs?",
+  "80f273720f6d5340": "Enter a prompt.",
   "01782108a7ae1111": [["webhookDenial"], " Switch this task to a time or an interval, or turn it off, to save it."],
   "a8803e28c879f5a2": ["Each request runs the prompt. Use ", ["bodyPath"], ", ", ["headerName"], ", ", ["queryName"], ", ", ["body"], " or ", ["request"], " in the prompt; only what it names reaches the agent."],
   "8df605370a81a1fa": "Skip requests older than",

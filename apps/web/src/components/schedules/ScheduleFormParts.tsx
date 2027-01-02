@@ -103,11 +103,13 @@ export function ScheduleMoreOptions(props: {
           />
         }
       >
-        <span className="shrink-0 text-sm font-medium">
-          <T>More options</T>
-        </span>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {open ? null : props.summary.join(", ")}
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+          <span className="text-sm font-medium">
+            <T>More options</T>
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {open ? null : props.summary.join(", ")}
+          </span>
         </span>
         <ChevronDownIcon
           aria-hidden

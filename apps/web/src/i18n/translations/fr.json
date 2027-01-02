@@ -9754,6 +9754,7 @@
   "855b8ea5de8616f2": "Chemin du checkout",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "Que doit faire l’agent à chaque exécution ?",
+  "80f273720f6d5340": "Saisissez un prompt.",
   "01782108a7ae1111": [["webhookDenial"], " Passez cette tâche sur une heure ou un intervalle, ou désactivez-la, pour l’enregistrer."],
   "a8803e28c879f5a2": ["Chaque requête exécute le prompt. Utilisez ", ["bodyPath"], ", ", ["headerName"], ", ", ["queryName"], ", ", ["body"], " ou ", ["request"], " dans le prompt ; seul ce qu’il nomme parvient à l’agent."],
   "8df605370a81a1fa": "Ignorer les requêtes de plus de",

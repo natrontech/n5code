@@ -322,6 +322,25 @@ describe("ScheduledTasksSettings", () => {
     },
   );
 
+  it("marks an empty name or prompt and puts the cursor there instead of saving", async () => {
+    setupEffortTask();
+    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
+    const name = page.getByRole("textbox", { name: "Name" });
+    const prompt = page.getByRole("textbox", { name: "Prompt", exact: true });
+    const save = page.getByRole("button", { name: "Save schedule" });
+    await userEvent.clear(name);
+    await userEvent.clear(prompt);
+    await save.click();
+    await expect.element(name).toHaveFocus();
+    await expect.element(name).toBeInvalid();
+    await userEvent.fill(name, "Nightly check");
+    await expect.element(name).toBeValid();
+    await save.click();
+    await expect.element(prompt).toHaveFocus();
+    await expect.element(page.getByText("Enter a prompt.")).toBeVisible();
+    expect(state.upsert).not.toHaveBeenCalled();
+  });
+
   it("saves a changed effort and drops options when switching models", async () => {
     const selection = setupEffortTask();
     state.settings = { ...state.settings, defaultRuntimeMode: "auto" };
