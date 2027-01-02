@@ -9940,6 +9940,7 @@
   "855b8ea5de8616f2": "Checkout-Pfad",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "Was soll der Agent bei jeder Ausführung tun?",
+  "80f273720f6d5340": "Gib einen Prompt ein.",
   "01782108a7ae1111": [["webhookDenial"], " Stelle diese Aufgabe auf eine Uhrzeit oder ein Intervall um oder schalte sie aus, um sie zu speichern."],
   "a8803e28c879f5a2": ["Jede Anfrage führt den Prompt aus. Verwende ", ["bodyPath"], ", ", ["headerName"], ", ", ["queryName"], ", ", ["body"], " oder ", ["request"], " im Prompt; nur was er nennt, erreicht den Agenten."],
   "8df605370a81a1fa": "Anfragen überspringen, die älter sind als",
